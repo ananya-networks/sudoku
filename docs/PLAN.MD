@@ -43,15 +43,16 @@ Implement the mobile Sudoku game described in this document. Inspect the reposit
 
 ### Input and board controls
 
-- Place an input-mode toggle button below the board. It switches between Cell First and Number First.
-- Cell First: the player may select any editable cell, whether it is empty or already contains a digit, then select a keypad digit to enter it in that cell.
-- Number First: when a digit is selected on the keypad, tapping an empty cell enters that digit in the cell. When no keypad digit is selected, tapping an empty cell selects it and highlights its row, column, and 3×3 box.
-- In either input mode, whenever the player selects a cell containing a valid digit, highlight every cell containing that same digit across the whole board, including cells in other rows and columns.
+- Provide Cell First and Number First input modes, with Cell First as the default. Include an input-mode toggle below the board.
+- Cell First: select an editable cell, whether empty or already containing a digit, then select a keypad digit to enter it in that cell.
+- Number First: select a keypad digit, then tap an empty cell to enter it. When no keypad digit is selected, tapping an empty cell selects it.
+- In either input mode, selecting an empty cell highlights its row, column, and 3×3 box. Selecting a filled cell does not apply this peer highlight.
+- In either mode, selecting a cell containing a valid digit highlights every cell containing that same digit across the whole board, including cells in other rows and columns.
 - Pencil: select a keypad digit, then tap cells to add or remove that digit as a note. Notes are not validated.
 - Fast Pencil fills possible candidate notes in all empty cells in smaller text. Skip cells that already contain a value.
 - Treat an entered value as invalid if it duplicates another value in its row, column, or 3×3 box, or if that digit is not allowed in the cell by any valid completion consistent with the current board. Keep an invalid value visible and show it in an error or warning color. Flash conflicting values for duplicate errors; for a cell-only invalid value, flash the entered cell.
 - If an entered value creates no duplicate and is allowed by at least one valid completion, show it in the default, success, or info color, even if it differs from a canonical stored solution.
-- When Pencil is turned off and a value is committed, clear notes in that cell and remove matching candidate notes from peer cells in the same row, column, or box, whether the committed value is valid or invalid.
+- When Pencil is turned off and a value is committed, clear notes in the selected cell. If the entry is valid, also remove matching candidate notes from peer cells in the same row, column, or box. If the entry is invalid, keep that digit in peer-cell notes.
 - Erase clears the selected editable cell and its notes.
 - Undo is unlimited and reverses actions one at a time, including mistakes and Smart Hints. Undoing a hint does not refund the hint. Disable Undo while Auto Complete is running.
 - Remove a digit from the keypad once all nine correct occurrences are placed.
@@ -93,10 +94,16 @@ Implement the mobile Sudoku game described in this document. Inspect the reposit
 
 ### Deferred
 
+- The fuller win experience and rewards shown in the reference: a dedicated results page with performance details, technique unlocks, weekly-best information, progress bonuses, and coin/rank rewards. Define the final result flow and reward rules in a later scope update.
+- Home’s featured-content carousel, resource counters, event cards, and promotional modules.
 - Daily challenges and unique daily trophies.
+- Explore content and alternate Sudoku modes, including Ice Sudoku and Killer Sudoku.
+- Battle destination, invitations, and multiplayer behavior.
 - Seasonal events and medals.
 - Daily check-ins, daily-play streaks, tournament ranking, and global rank.
 - Currency, progress bonuses, weekly-best features, and technique proficiency.
+- Strategy lessons/catalog with technique explanations, illustrated examples, and proficiency progress.
+- Additional Settings options beyond the current core scope, including audio effects, vibration, notifications, dark mode selection, timer/remaining-number visibility, highlight controls, score/tournament display, and gameplay/celebration animations.
 - Premium entry or purchases.
 - Ads and their provider, audience, and consent setup.
 - Google cloud saving and any other cross-device sync.
