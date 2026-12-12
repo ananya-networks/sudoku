@@ -41,6 +41,12 @@ Implement the mobile Sudoku game described in this document. Inspect the reposit
 - Multiple valid solutions are allowed. Any fully completed board that follows Sudoku rules is a win, including a valid solution different from a canonical solution stored with the puzzle.
 - The bundled puzzle catalog must contain at least 10,000 solvable, pre-rated puzzles and work offline. Avoid repeats within a difficulty until its catalog is exhausted, then reshuffle and reuse puzzles.
 
+### Difficulty progression
+
+- Treat Beginner, Easy, Medium, Hard, Expert, and Extreme as separate difficulty modes. Divide each mode into sequential levels.
+- Each level contains 25 puzzles. The player must win all 25 puzzles in the current level to unlock the next level in that mode.
+- Increase puzzle difficulty as the player advances through levels within a mode.
+
 ### Input and board controls
 
 - Provide Cell First and Number First input modes, with Cell First as the default. Include an input-mode toggle below the board.
@@ -87,6 +93,7 @@ Implement the mobile Sudoku game described in this document. Inspect the reposit
 
 - Implement Home/Profile navigation and the screens listed under Requirements.
 - Build the responsive Sudoku board and controls, including both input modes and all Rules above.
+- Implement 25-puzzle sequential levels within each difficulty mode, increasing puzzle difficulty at each level as described in Rules.
 - Prepare, pre-rate, and bundle the puzzle catalog.
 - Implement local saves, stats, achievements, hint limits, themes, number sizing, and Reset Progress.
 - Keep core gameplay fully offline.
@@ -132,6 +139,7 @@ Local consecutive-win statistics and achievements remain in the current scope; d
 - Sentry error reporting is verified and does not block offline gameplay.
 - CodeRabbit has reviewed implementation changes; actionable findings are resolved or documented.
 - All six difficulties start playable offline puzzles.
+- Each difficulty mode has sequential 25-puzzle levels with increasing difficulty and progression unlocks as described in Rules.
 - Local progress survives backgrounding and relaunch; the timer pauses in the background.
 - Profile, stats, achievements, history, hint balance, and Reset Progress work as specified.
 - Phone portrait and tablet portrait/landscape layouts work.
