@@ -1,0 +1,66 @@
+$skill-creator
+
+Create the following 15 skills for my React Native
+mobile application development environment.
+
+1. mobile-ui-ux-design
+2. mobile-design-system
+3. mobile-screen-design
+4. react-native-architecture
+5. expo-architecture
+6. typescript-development
+7. react-native-ui-development
+8. expo-router-navigation
+9. zustand-state-management
+10. tanstack-query
+11. mobile-testing-strategy
+12. react-native-testing-library
+13. maestro-mobile-testing
+14. mobile-code-review
+15. expo-eas-build
+
+Requirements:
+
+- Use React Native, Expo and TypeScript.
+- Make each skill independently reusable.
+- Include objective, trigger conditions and workflow.
+- Include development guidelines.
+- Include implementation examples where useful.
+- Include testing requirements.
+- Include acceptance criteria.
+- Follow current library APIs and Expo compatibility.
+- Avoid outdated or deprecated APIs.
+
+Save every skill under:
+.agents/skills/<skill-name>/SKILL.md
+
+Do not modify the application source code.
+
+--------------------------------------------------------------------------------
+
+Design
+[x] mobile-ui-ux-design
+[x] mobile-design-system
+[x] mobile-screen-design
+
+Architecture
+[x] react-native-architecture
+[x] expo-architecture
+[x] typescript-development
+
+Development
+[x] react-native-ui-development
+[x] expo-router-navigation
+[x] zustand-state-management
+[x] tanstack-query
+
+Testing
+[x] mobile-testing-strategy
+[x] react-native-testing-library
+[x] maestro-mobile-testing
+
+Quality and deployment
+[x] mobile-code-review
+[x] expo-eas-build
+
+--------------------------------------------------------------------------------
