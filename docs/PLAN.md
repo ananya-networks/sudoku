@@ -15,6 +15,7 @@
 
 - Deliver an offline-first 9×9 Sudoku app for iOS and Android. Phones are portrait-only; tablets support portrait and landscape. Do not build web.
 - Include exactly the six listed difficulties: Beginner, Easy, Medium, Hard, Expert and Extreme. Do not add Fast or 16×16.
+- Each difficulty mode starts at Level 1 and has sequential levels of 20 games each. Advance after 20 wins; puzzle difficulty increases as levels rise without changing the selected named mode.
 - Use Home and Personal/Profile as primary tabs. Battle and Explore are deferred.
 - Support both input modes, defaulting to Cell First.
 - Default mistake limit is five. Default score is 200, reduced by 10 per invalid-entry mistake with a floor of 50.
@@ -33,11 +34,13 @@
 - [ ] Read the Expo major version and consult its matching versioned documentation before using Expo/React Native APIs.
 - [ ] Confirm the Expo Router route structure and native-generation constraints.
 - [ ] Define the puzzle data format and validation rules, including support for multiple valid solutions.
+- [ ] Define how pre-rated puzzle difficulty maps to levels within each mode and how puzzle difficulty increases as levels rise.
 
 **Exit criteria**
 
 - [ ] Repository constraints and SDK documentation are recorded for implementation.
 - [ ] Puzzle data schema is agreed.
+- [ ] Level progression and per-level difficulty mapping are agreed.
 - [ ] Phase 1 work can begin without unresolved architecture choices.
 
 **Phase complete:** [ ]
@@ -48,6 +51,9 @@
 **Depends on:** Phase 0
 
 - [ ] Set up Expo Router routes under `src/app/`; keep reusable code outside route files.
+- [ ] Install the runtime and development dependencies required for Phase 1, using versions compatible with the project's Expo SDK.
+- [ ] Configure ESLint for the project and add a lint script.
+- [ ] Add Prettier configuration, ignore rules and formatting scripts.
 - [ ] Build the Home and Personal/Profile primary-tab shell.
 - [ ] Add routes or screen containers for game, settings, stats, achievements, results history, How to Play, congrats and mistake-limit loss.
 - [ ] Add Settings entry points from the game board and Personal/Profile.
@@ -60,6 +66,7 @@
 
 - [ ] All current-scope screens are reachable through the defined navigation.
 - [ ] Phone and tablet navigation containers respect safe areas and orientation rules.
+- [ ] Required Phase 1 dependencies are installed, and lint and formatting commands are configured.
 - [ ] No deferred destinations are presented as active features.
 
 **Phase complete:** [ ]
@@ -72,6 +79,7 @@
 - [ ] Generate reviewable screen designs or annotated wireframes for Home, Personal/Profile, New Game, gameplay, Settings, Stats, achievements, results history, congrats, mistake-limit loss and How to Play.
 - [ ] Define the visual system: colors, typography, spacing, icons, surfaces, grid lines, cell states, keypad and reusable component styles.
 - [ ] Specify gameplay states for selection, peer/matching highlights, clues, user values, notes, invalid entries, disabled digits and both input modes.
+- [ ] Show level progress as wins completed out of 20 and document the level-up transition after the twentieth win.
 - [ ] Specify empty, loading, confirmation, restart, no-hint, win and loss states.
 - [ ] Define phone portrait and tablet portrait/landscape responsive layouts.
 - [ ] Review the designs against the source design document and resolve visual/interaction questions before building the polished UI.
@@ -96,13 +104,15 @@ This phase creates design artifacts only; it does not implement screens or game 
 - [ ] Implement the “allowed by at least one valid completion” check for entered values.
 - [ ] Support multiple valid solutions; any fully completed legal board is a win.
 - [ ] Implement candidate calculation for Fast Pencil.
-- [ ] Create difficulty metadata for Beginner, Easy, Medium, Hard, Expert and Extreme.
+- [ ] Create difficulty metadata for Beginner, Easy, Medium, Hard, Expert and Extreme, including a progressive puzzle-rating target for levels within each mode.
+- [ ] Define level progression as Level 1 upward, with 20 wins required per level and no upper level limit in the progression model.
 - [ ] Keep all Sudoku rules and state transitions in the engine/domain layer; do not put rule logic in UI components.
 
 **Exit criteria**
 
 - [ ] Engine operations are deterministic and have no UI-layer dependency.
 - [ ] Engine exposes clear inputs/outputs for puzzle validation, candidate calculation, moves and completion.
+- [ ] Progression advances a mode by one level only after 20 wins in the current level; losses and abandoned games do not count.
 
 **Phase complete:** [ ]
 
@@ -113,7 +123,7 @@ This phase creates design artifacts only; it does not implement screens or game 
 
 - [ ] Generate and pre-rate 10,000 or more solvable puzzles across the six difficulties, validate the catalog, and save the complete catalog in one bundled human-readable text file.
 
-The single catalog feature is complete only when the text file contains stable puzzle IDs, difficulty and puzzle data; every record parses and is solvable; difficulty ratings are present; repeats are avoided within each difficulty until that pool is exhausted; and all six pools load offline. A text-based JSON Lines file is a candidate format; confirm the format during Phase 0.
+The single catalog feature is complete only when the text file contains stable puzzle IDs, mode, puzzle-rating metadata and puzzle data; every record parses and is solvable; rating metadata supports increasing difficulty as levels rise within each mode; repeats are avoided within each difficulty until that pool is exhausted; and all six pools load offline. A text-based JSON Lines file is a candidate format; confirm the format during Phase 0.
 
 **Exit criteria**
 
@@ -216,6 +226,7 @@ The single catalog feature is complete only when the text file contains stable p
 - [ ] Keep records indefinitely until reset or app data removal.
 - [ ] Add Reset Progress with confirmation; clear progress-related local data.
 - [ ] Track per-difficulty games started/completed, wins, Perfect Wins, best/average time, best score, mistake-free wins, hint-free wins and best win streak.
+- [ ] Persist the current level and wins completed within that level separately for each difficulty mode.
 - [ ] Show wins only in Profile’s results history while retaining failed attempts locally.
 - [ ] Save failed attempts locally, but exclude losses from Profile results history.
 - [ ] Add global milestones: first value/cell, first completed row, first completed box and first puzzle win.
