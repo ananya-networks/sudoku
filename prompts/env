@@ -1,0 +1,12 @@
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=<your_clerk_publishable_key>
+CLERK_SECRET_KEY=<your_clerk_secret_key>
+CLERK_WEBHOOK_SIGNING_SECRET=<your_clerk_webhook_signing_secret>
+DATABASE_URL=<your_neon_postgres_database_url>
+OPENAI_API_KEY=<your_openai_api_key>
+UNSPLASH_ACCESS_KEY=<your_unsplash_access_key>
+UNSPLASH_SECRET_KEY=<your_unsplash_secret_key>
+INNGEST_DEV=<your_inngest_dev_value>
+IMAGEKIT_PRIVATE_KEY=<your_imagekit_private_key>
+IMAGEKIT_PUBLIC_KEY=<your_imagekit_public_key>
+IMAGEKIT_URL_ENDPOINT=<your_imagekit_url_endpoint>
+SENTRY_AUTH_TOKEN=<your_sentry_auth_token>

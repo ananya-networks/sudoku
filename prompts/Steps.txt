@@ -1,0 +1,57 @@
+1) Plan and describe the project.
+    Define ideas, goals, features, pages, user flow and tech stack.
+
+2) Generate UI Design
+
+3) Break into features
+
+4) Build one feature -> Self check -> AI Code review -> Fix issues
+    Feature complete -> Yes Save progress
+    Feature not complete -> build feature again.
+
+5) More features go to step 4)
+
+6) Project complete.
+
+------------------------------------------------------------------------------------------
+*) Generate Prompt, where AI is going to interview you and ask all the questions to 
+    generate the plan, ask AI to save the plan in PLAN.md.
+
+PLAN.MD:
+    Save the plan in PLAN.md file with ever single phase and list of todo's.    
+    As we complete any of these features , we will mark them as completed.
+    so for now dont reall implement anything other than building plan.md file.
+
+-----------------------------------------------------------------------------------------
+*) Generate UI Design:
+    generate me a Prompt for ui design image generattion for my app based on @plan.md.
+
+    Go to CHAT GPT and paste the prompt to get design image
+    Save the image as app-ui-design-inspiration.png in design folder under project.
+
+    generate an image of design system for this app like colors, font, font family, 
+    components, animations, themes etc 
+    Save the image as design-system.png in design folder under project.
+
+    auth-ui-design.png
+    upscale or downscale the image.
+-----------------------------------------------------------------------------------------
+*) AGENTS.md
+  depending on our project what should we have in our adgents.md file, like tech stack,
+  using native tabs awaays etc ?
+  build the agents.md file.
+-----------------------------------------------------------------------------------------
+*) For Authentication/Authorization:
+    Install clerk skills -> AI Coding agents get specialized knowledge about clerk.
+-----------------------------------------------------------------------------------------
+*) Install expo dev client to test on the mobile.
+-----------------------------------------------------------------------------------------
+*) Build each features
+    *) Upscale the image
+    *) Implement the feature
+    *) Take screenshot and compare the screenshot with original
+    *) Keep building the feature until the feature is complete.
+    *) use code rabbit to do code review.
+-----------------------------------------------------------------------------------------
+SKILLS: USe skills to implement it.
+-----------------------------------------------------------------------------------------

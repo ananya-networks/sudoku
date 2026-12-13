@@ -1,0 +1,114 @@
+# Task: Audit Existing Mobile UI/UX Designs
+
+Use the following skills:
+
+- `$mobile-ui-ux-design`
+- `$mobile-design-system`
+- `$mobile-screen-design`
+
+## Context
+
+I have already generated UI/UX designs for my mobile application.
+
+The designs are stored as PNG images inside this repository, in designs/layout folder
+
+I want you to revisit and evaluate the existing designs, not create a completely new design from scratch.
+
+## Instructions
+
+### 1. Discover existing designs
+
+- Search the entire repository for PNG files related to application UI/UX.
+- Identify all design images.
+- Group them by screen or feature.
+- Record their relative file paths and image dimensions.
+- Open and visually inspect every relevant PNG.
+- Do not rely solely on filenames or image metadata.
+
+### 2. Evaluate each screen
+
+Evaluate:
+
+- Visual hierarchy.
+- Layout and spacing.
+- Typography.
+- Color consistency.
+- Button placement and usability.
+- Navigation.
+- Touch target sizes.
+- Information density.
+- Accessibility.
+- Android and iOS compatibility.
+- Responsive behaviour.
+- Consistency between screens.
+
+### 3. Evaluate the overall application
+
+Check:
+
+- Whether all screens follow a consistent design system.
+- Whether navigation flows are logical.
+- Whether screens have consistent headers and footers.
+- Whether components are reused consistently.
+- Whether any screens or application states are missing.
+- Whether the design is suitable for a production mobile application.
+
+### 4. Identify missing UI states
+
+Check whether the designs cover:
+
+- Initial state.
+- Loading state.
+- Empty state.
+- Error state.
+- Success state.
+- Disabled state.
+- Selected state.
+- Confirmation dialogs.
+- Offline state.
+
+Only identify states relevant to the application's functionality.
+
+### 5. Prepare an audit report
+
+For every screen provide:
+
+- Existing design reference.
+- What is good.
+- What needs improvement.
+- Usability issues.
+- Visual inconsistencies.
+- Recommended changes.
+- Priority: Critical, High, Medium or Low.
+
+### 6. Overall recommendation
+
+Provide:
+
+- Overall design assessment.
+- Design consistency assessment.
+- Missing screens.
+- Missing UI states.
+- Recommended design system improvements.
+- Recommended navigation improvements.
+
+## Important restrictions
+
+- Do not modify existing PNG files.
+- Do not modify application source code.
+- Do not generate replacement designs yet.
+- Do not discard existing design decisions without justification.
+
+## Deliverables
+
+Save the report in:
+
+`docs/design/ui-ux-audit.md`
+
+Also create:
+
+`docs/design/screen-inventory.md`
+
+The inventory must map every inspected PNG to its corresponding application screen.
+
+Wait for my approval before implementing any design changes.

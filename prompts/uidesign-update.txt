@@ -1,0 +1,71 @@
+# Task: Revise Existing Mobile UI/UX Design
+
+Use the following skills:
+
+- `$mobile-ui-ux-design`
+- `$mobile-design-system`
+- `$mobile-screen-design`
+
+## Reference material
+
+Use the existing PNG designs  in designs/layout folder and the approved audit report:
+
+`docs/design/ui-ux-audit.md`
+
+`docs/design/screen-inventory.md`
+
+## Objective
+
+Improve the existing UI/UX designs while preserving the original application's visual identity and intended user experience.
+
+## Requirements
+
+1. Address the approved audit findings.
+2. Establish a consistent design system.
+3. Improve screen layouts and visual hierarchy.
+4. Standardize typography, spacing, colors and components.
+5. Improve navigation and interactions.
+6. Improve usability on Android and iOS.
+7. Define missing screens and UI states.
+8. Ensure visual consistency across the entire application.
+
+## Design system deliverables
+
+Document:
+
+- Color palette.
+- Typography scale.
+- Spacing scale.
+- Border radius.
+- Shadows and elevation.
+- Buttons.
+- Input fields.
+- Cards.
+- Dialogs.
+- Navigation components.
+- Reusable UI components.
+
+## Screen deliverables
+
+For every screen:
+
+- Screen purpose.
+- Layout structure.
+- Component hierarchy.
+- Interaction behaviour.
+- Navigation behaviour.
+- Loading, empty and error states where applicable.
+
+## Important
+
+Do not overwrite the original PNG designs.
+
+Keep original designs unchanged.
+
+Create revised design specifications under:
+
+`docs/design/revised/`
+
+Provide a list of recommended visual changes and their justification.
+
+Do not modify application source code until I approve the revised specifications.

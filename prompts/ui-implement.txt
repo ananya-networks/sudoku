@@ -1,0 +1,68 @@
+# Task: Implement Approved Mobile UI/UX Designs
+
+Use these skills:
+
+- `$react-native-architecture`
+- `$expo-architecture`
+- `$typescript-development`
+- `$react-native-ui-development`
+- `$expo-router-navigation`
+- `$zustand-state-management`
+
+## Reference documents
+
+Follow:
+
+- `AGENTS.md`
+- `docs/design/revised/`
+- `docs/design/screen-inventory.md`
+- `docs/architecture/`
+
+## Implementation requirements
+
+1. Inspect the existing project before making changes.
+2. Follow the approved architecture.
+3. Implement the approved screens.
+4. Create reusable components.
+5. Follow the approved design system.
+6. Use React Native and Expo.
+7. Use TypeScript strict typing.
+8. Support Android and iOS.
+9. Implement navigation and interactions.
+10. Handle loading, empty and error states.
+
+## Visual requirements
+
+Use the approved PNG mockups as visual references.
+
+Compare the implemented screens against the approved designs.
+
+Pay attention to:
+
+- Spacing.
+- Typography.
+- Colors.
+- Dimensions.
+- Alignment.
+- Component sizes.
+- Icons.
+- Navigation.
+- Responsive behaviour.
+
+Do not introduce a different visual design without approval.
+
+## Testing
+
+- Run TypeScript checks.
+- Run ESLint.
+- Run component tests.
+- Verify Android and iOS layouts.
+- Report any visual differences.
+
+## Deliverables
+
+Implement the screens and reusable components.
+
+Update relevant documentation.
+
+Provide a summary of implemented screens, modified files, test results and outstanding issues.
