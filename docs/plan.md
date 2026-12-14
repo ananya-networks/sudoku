@@ -4,7 +4,7 @@
 
 **Purpose:** Track implementation work by feature area. Detailed product behavior remains in the design document.
 
-**Status:** Not started
+**Status:** In progress
 
 ## Planning approach
 
@@ -32,13 +32,13 @@
 
 ## Workstream 0 — App foundation
 
-**Status:** Not started
+**Status:** In progress
 
 ### Tasks
 
-- [ ] Inspect the repository and confirm the Expo, React Native, React, and TypeScript versions.
-- [ ] Read the matching Expo versioned documentation before using Expo, EAS, or React Native APIs.
-- [ ] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
+- [x] Inspect the repository and confirm the Expo, React Native, React, and TypeScript versions.
+- [x] Read the matching Expo versioned documentation before using Expo, EAS, or React Native APIs.
+- [x] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
 - [ ] Keep domain modules and reusable UI outside route files.
 - [ ] Establish the app shell for Home, Gameplay, Settings, and Profile.
 - [ ] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
