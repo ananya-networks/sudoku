@@ -1,6 +1,6 @@
 # Classic Sudoku — Version 1 Delivery Plan
 
-**Source of requirements:** [design-document.MD](./design-document.MD)
+**Source of requirements:** [design-document.md](./design-document.md)
 
 **Purpose:** Track implementation work by feature area. Detailed product behavior remains in the design document.
 

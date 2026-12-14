@@ -2,7 +2,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## Product requirements and implementation plan
 
-- Read `docs/design-document.MD` for the Version 1 product requirements and game rules.
+- Read `docs/design-document.md` for the Version 1 product requirements and game rules.
 - Read `docs/plan.md` for the implementation workstreams, dependencies, and completion criteria.
 - Treat the design document as the source of truth. When requirements change, update it first and then keep the plan aligned.
 
