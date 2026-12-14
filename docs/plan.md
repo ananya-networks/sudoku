@@ -40,9 +40,9 @@
 - [x] Read the matching Expo versioned documentation before using Expo, EAS, or React Native APIs.
 - [x] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
 - [x] Keep domain modules and reusable UI outside route files.
-- [ ] Establish the app shell for Home, Gameplay, Settings, and Profile.
-- [ ] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
-- [ ] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
+- [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
+- [x] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
+- [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
 - [ ] Define SQLite schema and migrations for active game state, settings, hint balance, achievements, stats, results, and per-mode puzzle progress.
 - [ ] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
 - [ ] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
