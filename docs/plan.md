@@ -15,18 +15,18 @@
 
 ## Workstream overview
 
-| # | Workstream | Depends on |
-| --- | --- | --- |
-| 0 | App foundation | — |
-| 1 | Sudoku engine | 0 |
-| 2 | Separate puzzle-generator app and catalog | 1 |
-| 3 | Layout and design system | 0 |
-| 4 | Home page | 0, 2, 3 |
-| 5 | Game board — basic | 1, 2, 3 |
-| 6 | Game board — gameplay features | 5 |
-| 7 | Settings | 3, 6 |
-| 8 | Profile / Personal Stats | 4, 6, 7 |
-| 9 | Local persistence and release verification | 4–8 |
+| #   | Workstream                                 | Depends on |
+| --- | ------------------------------------------ | ---------- |
+| 0   | App foundation                             | —          |
+| 1   | Sudoku engine                              | 0          |
+| 2   | Separate puzzle-generator app and catalog  | 1          |
+| 3   | Layout and design system                   | 0          |
+| 4   | Home page                                  | 0, 2, 3    |
+| 5   | Game board — basic                         | 1, 2, 3    |
+| 6   | Game board — gameplay features             | 5          |
+| 7   | Settings                                   | 3, 6       |
+| 8   | Profile / Personal Stats                   | 4, 6, 7    |
+| 9   | Local persistence and release verification | 4–8        |
 
 ---
 
@@ -45,7 +45,7 @@
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
 - [x] Define SQLite schema and migrations for active game state, settings, hint balance, achievements, stats, results, and per-mode puzzle progress.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
-- [ ] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
+- [x] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
 - [ ] Confirm phone portrait and tablet portrait/landscape behavior without adding web support.
 
 ### Exit criteria
@@ -122,19 +122,19 @@
 
 ### Reusable component inventory
 
-| Component | Reusable states / behavior | Planned motion |
-| --- | --- | --- |
-| Button and icon button | Primary, secondary, pressed, disabled | Short press feedback |
-| Card and stat card | Default, emphasized, empty | Subtle appear/update transition |
-| Sudoku board cell | Clue, entered value, note, selected, peer, matching digit, invalid | Selection feedback, invalid/conflict animation, value-entry feedback |
-| Digit key | Available, selected, disabled, remaining-count label | Selection feedback; count update |
-| Segmented control | Cell First / Number First, selected, unselected | Selection indicator transition |
-| Game control | Pencil, Fast Pencil, Erase, Undo, Smart Hint, Auto Complete; enabled/disabled | Press feedback and state change |
-| Progress and status indicator | Fill progress, mistakes, timer, score | Progress/status update |
-| Dialog and feedback banner | Confirm, error, hint explanation, loss | Enter/exit transition |
-| Achievement/reward item | Newly earned, already earned, unavailable | Earned-state emphasis on congrats |
-| Tab item | Active, inactive, disabled Explore | Active indicator transition |
-| Typography | Screen title, section title, subtitle, body, caption | Theme-aware text styles; adjustable board-number size |
+| Component                     | Reusable states / behavior                                                    | Planned motion                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Button and icon button        | Primary, secondary, pressed, disabled                                         | Short press feedback                                                 |
+| Card and stat card            | Default, emphasized, empty                                                    | Subtle appear/update transition                                      |
+| Sudoku board cell             | Clue, entered value, note, selected, peer, matching digit, invalid            | Selection feedback, invalid/conflict animation, value-entry feedback |
+| Digit key                     | Available, selected, disabled, remaining-count label                          | Selection feedback; count update                                     |
+| Segmented control             | Cell First / Number First, selected, unselected                               | Selection indicator transition                                       |
+| Game control                  | Pencil, Fast Pencil, Erase, Undo, Smart Hint, Auto Complete; enabled/disabled | Press feedback and state change                                      |
+| Progress and status indicator | Fill progress, mistakes, timer, score                                         | Progress/status update                                               |
+| Dialog and feedback banner    | Confirm, error, hint explanation, loss                                        | Enter/exit transition                                                |
+| Achievement/reward item       | Newly earned, already earned, unavailable                                     | Earned-state emphasis on congrats                                    |
+| Tab item                      | Active, inactive, disabled Explore                                            | Active indicator transition                                          |
+| Typography                    | Screen title, section title, subtitle, body, caption                          | Theme-aware text styles; adjustable board-number size                |
 
 ### Exit criteria
 
