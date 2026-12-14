@@ -1,5 +1,11 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Product requirements and implementation plan
+
+- Read `docs/design-document.MD` for the Version 1 product requirements and game rules.
+- Read `docs/plan.md` for the implementation workstreams, dependencies, and completion criteria.
+- Treat the design document as the source of truth. When requirements change, update it first and then keep the plan aligned.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

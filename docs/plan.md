@@ -1,0 +1,295 @@
+# Classic Sudoku — Version 1 Delivery Plan
+
+**Source of requirements:** [design-document.MD](./design-document.MD)
+
+**Purpose:** Track implementation work by feature area. Detailed product behavior remains in the design document.
+
+**Status:** Not started
+
+## Planning approach
+
+- Keep each workstream below independently trackable, with its own dependencies and exit criteria.
+- Use the design document as the source of truth. If requirements change, update it first, then revise this plan.
+- Shared layout, domain, and persistence work should be implemented once and reused by the relevant pages.
+- Do not implement features listed as deferred in the design document during Version 1.
+
+## Workstream overview
+
+| # | Workstream | Depends on |
+| --- | --- | --- |
+| 0 | App foundation | — |
+| 1 | Sudoku engine | 0 |
+| 2 | Separate puzzle-generator app and catalog | 1 |
+| 3 | Layout and design system | 0 |
+| 4 | Home page | 0, 2, 3 |
+| 5 | Game board — basic | 1, 2, 3 |
+| 6 | Game board — gameplay features | 5 |
+| 7 | Settings | 3, 6 |
+| 8 | Profile / Personal Stats | 4, 6, 7 |
+| 9 | Local persistence and release verification | 4–8 |
+
+---
+
+## Workstream 0 — App foundation
+
+**Status:** Not started
+
+### Tasks
+
+- [ ] Inspect the repository and confirm the Expo, React Native, React, and TypeScript versions.
+- [ ] Read the matching Expo versioned documentation before using Expo, EAS, or React Native APIs.
+- [ ] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
+- [ ] Keep domain modules and reusable UI outside route files.
+- [ ] Establish the app shell for Home, Gameplay, Settings, and Profile.
+- [ ] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
+- [ ] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
+- [ ] Define SQLite schema and migrations for active game state, settings, hint balance, achievements, stats, results, and per-mode puzzle progress.
+- [ ] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
+- [ ] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
+- [ ] Confirm phone portrait and tablet portrait/landscape behavior without adding web support.
+
+### Exit criteria
+
+- [ ] The app starts with the agreed route structure and project conventions.
+- [ ] The Expo SDK requirements and native-generation constraints are documented for implementation.
+- [ ] Phone and tablet orientation behavior is established.
+
+---
+
+## Workstream 1 — Sudoku engine
+
+**Status:** Not started
+
+### Tasks
+
+- [ ] Define UI-independent types for puzzles, givens, player entries, notes, attempts, difficulty modes, levels, and completion state.
+- [ ] Implement row, column, and 3×3-box validation.
+- [ ] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
+- [ ] Support multiple valid solutions; any fully completed, rule-valid board is a win.
+- [ ] Implement candidate calculation for Fast Pencil and Auto Complete eligibility.
+- [ ] Implement game-session transitions for entries, mistakes, score, undo, hints, win, and loss.
+- [ ] Implement per-mode level progress: Level 1 start, 20 puzzle wins per level, and no advancement for losses or abandoned attempts.
+- [ ] Keep Sudoku rules and state transitions out of React Native page components.
+
+### Exit criteria
+
+- [ ] Engine functions can be used without rendering UI.
+- [ ] Validation, candidate calculation, scoring, and win detection match Sections 4–5 of the design document.
+- [ ] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
+
+---
+
+## Workstream 2 — Separate puzzle-generator app and catalog
+
+**Status:** Not started  
+**Depends on:** Workstream 1
+
+### Tasks
+
+- [ ] Build the puzzle-generator app separately from the mobile game.
+- [ ] Generate 1,500 solvable puzzles for each of the six difficulty modes, for 9,000 puzzles total.
+- [ ] Validate and pre-rate the puzzles for their assigned mode.
+- [ ] Group each mode's puzzles into 75 sequential level batches of 20 distinct puzzles.
+- [ ] Set Level 1 to the entry difficulty for its mode and increase puzzle difficulty progressively across the mode's batches.
+- [ ] Export stable puzzle IDs, givens, solution/reference data, mode, rating, and batch assignment in a format the mobile game can bundle.
+- [ ] Verify that the mobile game can load all six pools without network access and avoid repeats until a mode's pool is exhausted.
+
+### Exit criteria
+
+- [ ] The generator produces the required per-mode counts and level batches.
+- [ ] Every exported puzzle parses and is solvable under the engine's rules.
+- [ ] The game can use the exported catalog fully offline.
+
+---
+
+## Workstream 3 — Layout and design system
+
+**Status:** Not started
+
+### Tasks
+
+- [ ] Review the visual references under `docs/layout/` against the requirements in the design document.
+- [ ] Define shared color, typography, spacing, sizing, and component guidance for Version 1.
+- [ ] Create a reusable-component inventory with props, states, theme behavior, and animation requirements before screen implementation, following Section 3.7 of the design document.
+- [ ] Design Home, Gameplay, Settings, and Profile layouts for phone portrait and tablet portrait/landscape.
+- [ ] Specify the Sudoku grid, 3×3 boundaries, keypad, per-digit remaining counts, notes, selected cells, warnings, and disabled controls.
+- [ ] Define semantic theme tokens and multiple theme variants; require reusable components and screens to consume the active theme.
+- [ ] Define adjustable board-number sizing and verify it works across all themes and supported layouts.
+- [ ] Specify shared motion patterns for pressed/selected states, valid and invalid entry feedback, progress changes, screen transitions, and win/reward celebrations.
+- [ ] Specify a short congratulatory sound effect for wins and how the Settings sound toggle controls playback.
+- [ ] Include greeting/quote placement, Weekly Play visibility, empty states, confirmations, congrats, and mistake-limit loss states.
+- [ ] Keep designs focused on the current Version 1 scope; Explore remains visible but disabled.
+
+### Reusable component inventory
+
+| Component | Reusable states / behavior | Planned motion |
+| --- | --- | --- |
+| Button and icon button | Primary, secondary, pressed, disabled | Short press feedback |
+| Card and stat card | Default, emphasized, empty | Subtle appear/update transition |
+| Sudoku board cell | Clue, entered value, note, selected, peer, matching digit, invalid | Selection feedback, invalid/conflict animation, value-entry feedback |
+| Digit key | Available, selected, disabled, remaining-count label | Selection feedback; count update |
+| Segmented control | Cell First / Number First, selected, unselected | Selection indicator transition |
+| Game control | Pencil, Fast Pencil, Erase, Undo, Smart Hint, Auto Complete; enabled/disabled | Press feedback and state change |
+| Progress and status indicator | Fill progress, mistakes, timer, score | Progress/status update |
+| Dialog and feedback banner | Confirm, error, hint explanation, loss | Enter/exit transition |
+| Achievement/reward item | Newly earned, already earned, unavailable | Earned-state emphasis on congrats |
+| Tab item | Active, inactive, disabled Explore | Active indicator transition |
+| Typography | Screen title, section title, subtitle, body, caption | Theme-aware text styles; adjustable board-number size |
+
+### Exit criteria
+
+- [ ] The four page layouts and required interaction states are reviewable before page implementation.
+- [ ] Grid and controls remain legible and usable across supported phone/tablet orientations.
+- [ ] Reusable components, their states, theme behavior, and motion are documented for page workstreams.
+- [ ] Theme changes preserve clear board and control states, and adjustable board-number size works across themes.
+
+---
+
+## Workstream 4 — Home page
+
+**Status:** Not started  
+**Depends on:** Workstreams 0, 2, and 3
+
+### Tasks
+
+- [ ] Implement the Home, disabled Explore, and Personal/Profile primary tabs.
+- [ ] Show a greeting and place an inspirational quote directly beneath it.
+- [ ] Show the Weekly Play card only when there is at least one win in the current week.
+- [ ] Show this week's total wins across all modes and the best completion time across those wins.
+- [ ] Provide Continue when an active puzzle exists.
+- [ ] Provide New Game and difficulty-mode selection.
+- [ ] Confirm before replacing an in-progress puzzle.
+- [ ] On mode selection, start the next puzzle in its current level, or the first puzzle in that level if none has been started.
+
+### Exit criteria
+
+- [ ] Home content and navigation match Section 3.1 of the design document.
+- [ ] Continue opens the active game, and New Game uses the selected mode's current level; relaunch restoration is verified in Workstream 9.
+- [ ] Explore is visible and cannot navigate to an implemented Explore experience.
+
+---
+
+## Workstream 5 — Game board: basic
+
+**Status:** Not started  
+**Depends on:** Workstreams 1, 2, and 3
+
+### Tasks
+
+- [ ] Render the responsive 9×9 board with clear 3×3 box boundaries.
+- [ ] Add the game title with selected difficulty alongside it, plus Home and Settings navigation.
+- [ ] Show timer, score, mistakes, and filled-cell progress.
+- [ ] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
+- [ ] Implement clue rendering and basic cell selection.
+- [ ] Implement Cell First entry as the default mode.
+- [ ] Build the board, keypad, status, and game-control UI from the reusable themed components defined in Workstream 3.
+- [ ] Apply theme selection and board-number size settings.
+
+### Exit criteria
+
+- [ ] A player can start a catalog puzzle and enter digits using Cell First.
+- [ ] The board and keypad fit the supported phone/tablet layouts.
+- [ ] The header, progress, digit counts, and navigation show the correct game state.
+
+---
+
+## Workstream 6 — Game board: gameplay features
+
+**Status:** Not started  
+**Depends on:** Workstream 5
+
+### Tasks
+
+- [ ] Add Number First input and its no-digit-selected cell-selection behavior.
+- [ ] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
+- [ ] Add Pencil notes, Fast Pencil candidates, and Erase.
+- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color and conflict animation for invalid or duplicate entries.
+- [ ] Implement the specified reusable motion patterns for cell selection, entry feedback, progress updates, screen transitions, and win/reward celebration.
+- [ ] Play the short congratulatory sound when a win occurs and sound effects are enabled.
+- [ ] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
+- [ ] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
+- [ ] Implement the five-mistake default limit and its Settings override.
+- [ ] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
+- [ ] Pause the timer while the app is backgrounded.
+- [ ] Add Smart Hint, hint earning/spending limits, and its explanation.
+- [ ] Add Auto Complete at the specified correctness threshold.
+- [ ] Implement win/loss outcomes: congrats and celebration for every win, applicable earned achievements/rewards, Restart, and Home.
+
+### Exit criteria
+
+- [ ] Gameplay controls and outcomes match Sections 4–5 of the design document.
+- [ ] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding.
+- [ ] Valid alternate solutions still win; Auto Complete uses a compatible completion.
+
+---
+
+## Workstream 7 — Settings
+
+**Status:** Not started  
+**Depends on:** Workstreams 3 and 6
+
+### Tasks
+
+- [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
+- [ ] Add the sound-effects on/off setting, enabled by default.
+- [ ] Add theme selection and adjustable board-number size.
+- [ ] Add Reset Progress with confirmation.
+- [ ] Provide Settings entry points on Gameplay and Profile.
+- [ ] Connect settings and Reset Progress to the local data boundary established in Workstream 0.
+
+### Exit criteria
+
+- [ ] Settings are reachable from both required pages and affect gameplay.
+- [ ] Settings affect the active app session; relaunch persistence and reset behavior are verified in Workstream 9.
+
+---
+
+## Workstream 8 — Profile / Personal Stats
+
+**Status:** Not started  
+**Depends on:** Workstreams 4, 6, and 7
+
+### Tasks
+
+- [ ] Add Profile access to Stats, achievements, and results history.
+- [ ] Track the per-mode statistics defined in Section 4.10 of the design document.
+- [ ] Implement global milestones and difficulty-specific achievements, including unbounded win-streak milestones.
+- [ ] Show wins only in results history; retain failed attempts locally without displaying them there.
+- [ ] Show newly earned achievements and applicable rewards on the congrats page.
+- [ ] Add the Settings entry point to Profile.
+
+### Exit criteria
+
+- [ ] Profile metrics and achievements reconcile with game outcomes.
+- [ ] Results history lists wins only; failed attempts remain stored locally.
+- [ ] Profile views expose the required statistics, achievements, and win-only history; persistence is verified in Workstream 9.
+
+---
+
+## Workstream 9 — Local persistence, integration, and release checks
+
+**Status:** Not started  
+**Depends on:** Workstreams 4–8
+
+### Tasks
+
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, stats, results, and per-mode puzzle progress on-device.
+- [ ] Pause elapsed time when the app is backgrounded and restore it correctly on return.
+- [ ] Verify offline gameplay and local catalog loading with network access unavailable.
+- [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.
+- [ ] Use CodeRabbit to review implementation changes and resolve or document actionable findings.
+- [ ] Run the repository's lint and typecheck commands; record their actual results.
+- [ ] Verify phone portrait and tablet portrait/landscape layouts.
+- [ ] Prepare and verify the EAS build configuration used for Version 1 distribution.
+
+### Exit criteria
+
+- [ ] Persistence, privacy, offline behavior, and supported layouts meet the design document.
+- [ ] Sentry failure cannot block gameplay.
+- [ ] Code review, lint, and typecheck outcomes are recorded truthfully.
+
+---
+
+## Deferred from Version 1
+
+Daily Challenges, Tournaments, and Daily Streak are planned for the next version. Other deferred work is listed in Section 2.2 of the design document. Do not add deferred features to the workstreams above unless the source requirements are updated.

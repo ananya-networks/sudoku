@@ -1,15 +1,13 @@
 # Classic Sudoku — Product and Game Architecture
 
-**Status:** Requirements baseline for implementation planning  
-**Derived from:** [`design-document.MD`](./design-document.MD)  
+**Status:** Version 1 requirements baseline and source of truth
+**Implementation plan:** [`plan.md`](./plan.md)
 **Product:** Offline-first Sudoku for iOS and Android  
 **Platforms:** Phones (portrait), tablets (portrait and landscape)
 
 ## 1. Purpose
 
-This document turns the product brief into a structured requirements baseline for product behavior, Sudoku rules, the game-board experience, local data, and implementation boundaries. It is intended to make ownership and acceptance criteria clear before implementation.
-
-This planning document has been merged into [`design-document.MD`](./design-document.MD), which is now the project source of truth. Keep this file as the architecture/planning copy.
+This document defines the Version 1 product behavior, Sudoku rules, game-board experience, local data, dependencies, and implementation boundaries. It is the source of truth for requirements. Track implementation work in [`plan.md`](./plan.md).
 
 ### Requirement language
 
@@ -24,8 +22,9 @@ This planning document has been merged into [`design-document.MD`](./design-docu
 - The app must work on iOS and Android phones and tablets.
 - Age guidance is 7+ for now. Review store-specific labels and ad-audience requirements if advertising is added in a later scope.
 - Six named difficulty modes: Beginner, Easy, Medium, Hard, Expert, and Extreme.
-- A bundled, offline puzzle catalog; its allocation is defined in Section 4.1.
+- A bundled, offline puzzle catalog; its allocation is defined in Section 3.5.2.
 - Player-facing scope is grouped into the four page requirements in Section 3.
+- A short congratulatory sound effect on puzzle wins, with a player setting to turn sound effects on or off.
 - Optional Sentry error/crash reporting. Telemetry must be best-effort, limited to diagnostics, and must not include puzzle contents or player-entered values.
 
 ### 2.2 Out of scope
@@ -72,7 +71,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Place a Cell First / Number First input-mode toggle below the board.
 - Provide Pencil, Fast Pencil, Erase, Undo, Smart Hint, and Auto Complete controls. Control behavior and availability follow Section 4.
 - Support multiple themes and adjustable number size.
-- A win opens the congrats page, shows a celebration animation, and returns the player to Home. Display any newly earned achievements and other in-scope rewards when applicable.
+- A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
 - Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home**.
 - Restart behavior follows Sections 4.2 and 4.7. Failed-attempt storage and history visibility follow Sections 4.10 and 6.
 
@@ -93,6 +92,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 #### 3.4.1 Gameplay and appearance settings
 
 - Provide a control to enable or disable the mistake limit, as specified in Section 4.7.
+- Provide a sound-effects on/off control; sound effects are on by default.
 - Allow theme selection and board-number size adjustment.
 - Make Settings reachable from both the Gameplay page and Profile.
 
@@ -119,6 +119,23 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Track achievements and statistics according to Section 4.10 and display them in Profile.
 - On a win, show the celebration animation and any newly earned achievement or other in-scope reward on the congrats page, as specified in Section 3.2.2.
 - Currency and rank rewards are excluded from the current release.
+
+### 3.7 Reusable UI component inventory
+
+Build shared components from semantic theme tokens so they work across all supported themes, phone/tablet layouts, and light/dark or color variations defined by the selected theme. Components expose only the states and behavior relevant to their role.
+
+| Component group | Components | Reusable states / behavior |
+| --- | --- | --- |
+| Typography | Screen title, section title, subtitle, body text, caption, value label | Semantic text styles, theme colors, adjustable board-number size where applicable |
+| Surfaces | Card, stat card, achievement/reward card | Default, emphasized, empty, earned |
+| Actions | Button, icon button, game control, toggle/switch | Primary/secondary, pressed, selected, disabled, loading where needed |
+| Navigation | Tab item, segmented control | Active, inactive, disabled; Cell First / Number First selection |
+| Feedback | Dialog, confirmation sheet, feedback banner, progress indicator | Confirmation, error, hint, win/loss, progress states |
+| Sudoku board | Sudoku grid, board cell, digit keypad, digit key | Clue/value/note, selected, peer, matching digit, invalid, disabled and remaining count |
+| Game status | Timer, score, mistake count, filled-cell progress | Current value and progress updates |
+| Results | Result-history row, achievement item, congrats summary | Win record, newly earned state, applicable reward |
+
+Use React Native `StyleSheet` with shared typed theme tokens for visual styling. Use the animation dependency in Section 7 for interaction motion and the win celebration. Keep game state and Sudoku rules outside these presentation components.
 
 ## 4. Game rules and domain requirements
 
@@ -223,7 +240,7 @@ Determine the starting score from the selected difficulty and the number of empt
 | Expert | 45 | 725 |
 | Extreme | 50 | 850 |
 
-For example, a Hard puzzle with 45 empty cells starts at `400 + (45 × 5) = 625` points.
+For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600` points.
 
 - Subtract 10 points for each invalid-entry mistake, with a minimum score of 50.
 - Elapsed time does not reduce score.
@@ -233,6 +250,7 @@ For example, a Hard puzzle with 45 empty cells starts at `400 + (45 × 5) = 625`
 - The device is the source of truth. Save and restore the active puzzle, settings, hint balance, achievements, stats, and results locally.
 - Keep records indefinitely unless the player resets progress or removes app data.
 - Reset Progress clears progress-related local data only after confirmation.
+- Persist the sound-effects setting locally and apply it to the congratulatory sound on wins.
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
 - Save failed attempts locally, even though they are not included in the visible results history.
 - Do not include puzzle contents or player-entered values in Sentry telemetry. Error reporting is optional and must not block play or require connectivity.
@@ -247,14 +265,18 @@ The following table distinguishes the declared project stack from requirements t
 | Mobile framework | Expo SDK with React Native; iOS and Android targets. | `package.json` declares `expo ~58.1.2`, `react-native 0.88.2`, and `expo-status-bar ~58.0.6`. |
 | UI runtime | React Native with React. | `package.json` declares `react 19.3.0`. |
 | Language | TypeScript for app, UI, and domain code. | `typescript ~6.0.3` and `@types/react` are declared; `tsconfig.json` exists. |
-| Navigation | Expo Router, as required by repository instructions. | Expo Router is not currently listed in `package.json`; add an Expo-SDK-compatible version during app-foundation work. |
+| Navigation | Expo Router with its Expo SDK-compatible peers: `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants`, and `expo-status-bar`. Install with `npx expo install`. | `expo-status-bar` is declared; the other packages are not currently listed in `package.json`. |
+| Styling and themes | React Native `StyleSheet` plus shared typed semantic theme tokens. No external styling library is planned. | `StyleSheet` is built into React Native; no theme library is selected or needed. |
+| Animation | `react-native-reanimated` and its `react-native-worklets` dependency for board feedback, transitions, and win/reward celebration. Install with `npx expo install react-native-reanimated react-native-worklets`. | Neither package is currently declared. Expo SDK 58 docs recommend Reanimated `4.7.1`; verify SDK compatibility during installation. |
+| Sound effects | `expo-audio` for the local congratulatory win sound. Install with `npx expo install expo-audio`. | `expo-audio` is not currently declared. Expo SDK 58 docs recommend `~58.0.12`; verify during installation. |
 | Linting | ESLint with Expo's config; run `npx expo lint` and `npx tsc --noEmit` before implementation is considered complete. | `eslint ^9.0.0` and `eslint-config-expo ~58.0.4` are declared. `package.json` currently has no lint script. |
 | Formatting | **Recommended:** adopt Prettier with a shared config and format/check scripts. | Prettier is not currently declared or configured. This is a tooling recommendation, not a runtime dependency or product requirement. |
 | Package manager | npm / `npx` unless the repository adopts Bun. | `package-lock.json` exists; no Bun lockfile was found. |
-| Local persistence | Use an Expo-compatible on-device store that meets active-save, history, and reset requirements. | No persistence library is selected or declared. Choose after confirming data shape, migration needs, and catalog size. |
-| Client state | Keep domain state ownership clear; select a state library only if the implementation needs one. | No state-management library is selected or declared. |
+| Local persistence | `expo-sqlite` for active saves, settings, achievements, stats, win history, and per-mode puzzle progress. Keep the generated puzzle catalog as a bundled offline data asset. Install with `npx expo install expo-sqlite`. | No persistence library is currently declared. Expo SDK 58 docs recommend `~58.0.18`. |
+| Client state | Zustand for in-memory shared game/session state, with narrow selectors. SQLite remains the durable source of truth; do not duplicate persistent ownership in a Zustand persistence adapter. Install with `npm install zustand`. | Zustand is not currently declared. Use a stable version compatible with the installed React version. |
+| Sudoku rules and puzzle generation | Implement the engine and generator as project-owned TypeScript modules; do not add a third-party Sudoku rules package. | No Sudoku engine package is declared or planned. |
 | Error diagnostics | Sentry for error/crash diagnostics only, best-effort and privacy-limited. | No Sentry package is currently declared. Select the SDK/integration supported by the verified Expo version. |
 | Builds and distribution | Use EAS Build/Submit/Update for cloud builds, signing, submission, and OTA updates where applicable. | EAS project/profile configuration was not established by this requirements review. |
-| Automated tests | Cover domain rules, UI behavior, and critical user flows with appropriate unit/component/device checks. | No test framework or E2E tool is selected in this document. Decide during foundation planning; do not infer a test dependency from this architecture document. |
+| Automated tests | Use Jest 30 with `jest-expo` for unit tests and React Native Testing Library 14 or later for component tests. Use Maestro for critical device flows if E2E coverage is implemented. | Test packages are not currently declared. Expo SDK 58 requires Jest 30 for `jest-expo`; install versions compatible with SDK 58. |
 
-Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in a Continuous Native Generation project. Do not add a state, storage, UI, or test library solely because it appears in a planning table; record a concrete need and check SDK compatibility first.
+Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in a Continuous Native Generation project. Planned runtime dependencies for this release are Expo Router, Expo SQLite, Zustand, Reanimated with Worklets, and Expo Audio in addition to the existing Expo/React Native stack. Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with the project package manager and verify peer compatibility before adding them.
