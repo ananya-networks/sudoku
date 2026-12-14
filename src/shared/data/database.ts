@@ -113,16 +113,18 @@ const migrations: Migration[] = [
 const latestSchemaVersion = migrations.at(-1)?.version ?? 0;
 
 export async function migrateDatabase(database: SQLiteDatabase): Promise<void> {
-  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  await database.execAsync(
+    'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;',
+  );
 
   const result = await database.getFirstAsync<{ user_version: number }>(
-    'PRAGMA user_version'
+    'PRAGMA user_version',
   );
   const currentVersion = result?.user_version ?? 0;
 
   if (currentVersion > latestSchemaVersion) {
     throw new Error(
-      `Database schema ${currentVersion} is newer than supported schema ${latestSchemaVersion}.`
+      `Database schema ${currentVersion} is newer than supported schema ${latestSchemaVersion}.`,
     );
   }
 

@@ -7,10 +7,14 @@ import { colors } from '../shared/theme/tokens';
 export default function SettingsRoute() {
   return (
     <AppScreen>
-      <Link href="/" style={styles.backLink}>Home</Link>
+      <Link href="/" style={styles.backLink}>
+        Home
+      </Link>
       <Text style={styles.title}>Settings</Text>
       <SurfaceCard title="Preferences">
-        <Text style={styles.body}>Game, sound, and appearance preferences will be available here.</Text>
+        <Text style={styles.body}>
+          Game, sound, and appearance preferences will be available here.
+        </Text>
       </SurfaceCard>
     </AppScreen>
   );

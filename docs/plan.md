@@ -43,8 +43,8 @@
 - [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
 - [x] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
-- [ ] Define SQLite schema and migrations for active game state, settings, hint balance, achievements, stats, results, and per-mode puzzle progress.
-- [ ] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
+- [x] Define SQLite schema and migrations for active game state, settings, hint balance, achievements, stats, results, and per-mode puzzle progress.
+- [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
 - [ ] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
 - [ ] Confirm phone portrait and tablet portrait/landscape behavior without adding web support.
 
