@@ -39,7 +39,7 @@
 - [x] Inspect the repository and confirm the Expo, React Native, React, and TypeScript versions.
 - [x] Read the matching Expo versioned documentation before using Expo, EAS, or React Native APIs.
 - [x] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
-- [ ] Keep domain modules and reusable UI outside route files.
+- [x] Keep domain modules and reusable UI outside route files.
 - [ ] Establish the app shell for Home, Gameplay, Settings, and Profile.
 - [ ] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
 - [ ] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
