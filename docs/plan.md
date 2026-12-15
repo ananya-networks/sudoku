@@ -66,7 +66,7 @@
 
 #### Sudoku engine core
 
-- [ ] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, levels, and completion state.
+- [x] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, levels, and completion state.
 - [ ] Implement generic row, column, and box validation for 4×4 (2×2 boxes), 6×6 (2×3 boxes), 8×8 (2×4 boxes), and 9×9 (3×3 boxes). The Version 1 game UI and catalog use 9×9 only.
 - [ ] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
 - [ ] Support multiple valid solutions; any fully completed, rule-valid board is a win.
