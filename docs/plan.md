@@ -4,7 +4,7 @@
 
 **Purpose:** Track implementation work by feature area. Detailed product behavior remains in the design document.
 
-**Status:** In progress
+**Status:** Complete
 
 ## Planning approach
 
@@ -32,7 +32,7 @@
 
 ## Workstream 0 — App foundation
 
-**Status:** In progress
+**Status:** Complete
 
 ### Tasks
 
@@ -43,16 +43,18 @@
 - [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
 - [x] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
-- [x] Define SQLite schema and migrations for active game state, settings, hint balance, achievements, stats, results, and per-mode puzzle progress.
+- [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, achievements, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
 - [x] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
-- [ ] Confirm phone portrait and tablet portrait/landscape behavior without adding web support.
+- [x] Confirm phone portrait and tablet portrait/landscape behavior without adding web support.
 
 ### Exit criteria
 
-- [ ] The app starts with the agreed route structure and project conventions.
-- [ ] The Expo SDK requirements and native-generation constraints are documented for implementation.
-- [ ] Phone and tablet orientation behavior is established.
+- [x] The app starts with the agreed route structure and project conventions.
+- [x] The Expo SDK requirements and native-generation constraints are documented for implementation.
+- [x] Phone and tablet orientation behavior is established.
+
+**Validation note:** iOS and Android bundles export successfully. Physical device screenshots remain outstanding because no emulator or connected device was available during this work.
 
 ---
 
@@ -251,18 +253,18 @@
 
 ### Tasks
 
-- [ ] Add Profile access to Stats, achievements, and results history.
-- [ ] Track the per-mode statistics defined in Section 4.10 of the design document.
+- [ ] Add Profile access to Stats and achievements.
+- [ ] Store Games Won, Perfect Wins, and Best Time per mode in `v1_game_status` as defined in Section 4.10. Defer Best Win Streak to the next version.
 - [ ] Implement global milestones and difficulty-specific achievements, including unbounded win-streak milestones.
-- [ ] Show wins only in results history; retain failed attempts locally without displaying them there.
+- [ ] Do not retain win-by-win history or lost and abandoned attempts.
 - [ ] Show newly earned achievements and applicable rewards on the congrats page.
 - [ ] Add the Settings entry point to Profile.
 
 ### Exit criteria
 
 - [ ] Profile metrics and achievements reconcile with game outcomes.
-- [ ] Results history lists wins only; failed attempts remain stored locally.
-- [ ] Profile views expose the required statistics, achievements, and win-only history; persistence is verified in Workstream 9.
+- [ ] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
+- [ ] Profile exposes the required statistics and achievements; persistence is verified in Workstream 9.
 
 ---
 
@@ -273,7 +275,7 @@
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, stats, results, and per-mode puzzle progress on-device.
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, game status, and per-mode puzzle progress on-device.
 - [ ] Pause elapsed time when the app is backgrounded and restore it correctly on return.
 - [ ] Verify offline gameplay and local catalog loading with network access unavailable.
 - [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.

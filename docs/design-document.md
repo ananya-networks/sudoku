@@ -73,19 +73,18 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Support multiple themes and adjustable number size.
 - A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
 - Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home**.
-- Restart behavior follows Sections 4.2 and 4.7. Failed-attempt storage and history visibility follow Sections 4.10 and 6.
+- Restart behavior follows Sections 4.2 and 4.7. Attempts that end in a loss or abandonment are not stored.
 
 ### 3.3 Profile Page Requirements
 
 #### 3.3.1 Profile destinations
 
-- Provide access to Stats, achievements, and results history.
+- Provide access to Stats and achievements.
 - Provide a Settings entry point.
 
-#### 3.3.2 Stats, achievements, and results
+#### 3.3.2 Stats and achievements
 
-- Show statistics and achievements defined in Section 4.10.
-- Results history lists wins only. Failed attempts remain local but are not shown in this history.
+- Show the statistics and achievements defined in Section 4.10.
 
 ### 3.4 Settings Page Requirements
 
@@ -207,10 +206,11 @@ This section defines behavior independently from the presentation of the board. 
 - Auto Complete wins count toward completion stats, milestones, win streaks, and hint earning.
 - A Perfect Win has no mistakes and uses no Smart Hints. Auto Complete may still qualify if both conditions hold.
 
-### 4.10 Stats, history, and achievements
+### 4.10 Stats and achievements
 
-- Track per difficulty: games started, games completed, wins, Perfect Wins, best time, average time, best score, mistake-free wins, hint-free wins, and best win streak.
-- Profile's results history contains wins only. Keep failed-attempt records locally but do not show them in this history.
+- Store these per-difficulty stats in `v1_game_status`: Games Won, Perfect Wins, and Best Time.
+- Defer Best Win Streak to the next version. Do not add other per-difficulty summary stats in Version 1.
+- Do not keep win-by-win history or store lost and abandoned attempts. Update the per-mode stats when a game is won, then clear the active game.
 - Include global milestones for the first cell/value entered, first row completed, first box completed, and first puzzle won.
 - Include difficulty-specific achievements for wins/completions, best times, mistake-free solves, hint-free solves, and consecutive wins.
 - Win-streak achievement milestones are 3, 5, 10, and 20 wins, then every 10 wins thereafter, without a maximum.
@@ -247,36 +247,36 @@ For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600`
 
 ## 6. Local data and privacy requirements
 
-- The device is the source of truth. Save and restore the active puzzle, settings, hint balance, achievements, stats, and results locally.
-- Keep records indefinitely unless the player resets progress or removes app data.
+- The device is the source of truth. Save and restore the active puzzle, settings, hint balance, achievements, game status, and per-mode puzzle progress locally.
+- Do not retain records for lost, abandoned, or won games. The active game is saved only while it is in progress.
 - Reset Progress clears progress-related local data only after confirmation.
 - Persist the sound-effects setting locally and apply it to the congratulatory sound on wins.
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
-- Save failed attempts locally, even though they are not included in the visible results history.
+- Do not save lost or abandoned attempts or build a win-by-win results history.
 - Do not include puzzle contents or player-entered values in Sentry telemetry. Error reporting is optional and must not block play or require connectivity.
 - The source explicitly says not to add screen-reader support. This is retained as a product constraint here, but requires explicit review before release because it excludes a core mobile accessibility capability. Other accessibility behavior (for example, contrast, scalable text, and touch target sizing) is not specified in the source.
 
 ## 7. Stack and development tooling
 
-The following table distinguishes the declared project stack from requirements that are planned but not yet installed or selected. Recheck package versions before implementation; the Expo SDK and compatible package versions can change.
+The following table records the Version 1 stack requirements and current repository evidence. Recheck versions before implementation because the Expo SDK and compatible package versions can change.
 
 | Area | Baseline / plan | Current repository evidence |
 | --- | --- | --- |
-| Mobile framework | Expo SDK with React Native; iOS and Android targets. | `package.json` declares `expo ~58.1.2`, `react-native 0.88.2`, and `expo-status-bar ~58.0.6`. |
-| UI runtime | React Native with React. | `package.json` declares `react 19.3.0`. |
-| Language | TypeScript for app, UI, and domain code. | `typescript ~6.0.3` and `@types/react` are declared; `tsconfig.json` exists. |
-| Navigation | Expo Router with its Expo SDK-compatible peers: `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants`, and `expo-status-bar`. Install with `npx expo install`. | `expo-status-bar` is declared; the other packages are not currently listed in `package.json`. |
-| Styling and themes | React Native `StyleSheet` plus shared typed semantic theme tokens. No external styling library is planned. | `StyleSheet` is built into React Native; no theme library is selected or needed. |
-| Animation | `react-native-reanimated` and its `react-native-worklets` dependency for board feedback, transitions, and win/reward celebration. Install with `npx expo install react-native-reanimated react-native-worklets`. | Neither package is currently declared. Expo SDK 58 docs recommend Reanimated `4.7.1`; verify SDK compatibility during installation. |
-| Sound effects | `expo-audio` for the local congratulatory win sound. Install with `npx expo install expo-audio`. | `expo-audio` is not currently declared. Expo SDK 58 docs recommend `~58.0.12`; verify during installation. |
-| Linting | ESLint with Expo's config; run `npx expo lint` and `npx tsc --noEmit` before implementation is considered complete. | `eslint ^9.0.0` and `eslint-config-expo ~58.0.4` are declared. `package.json` currently has no lint script. |
-| Formatting | **Recommended:** adopt Prettier with a shared config and format/check scripts. | Prettier is not currently declared or configured. This is a tooling recommendation, not a runtime dependency or product requirement. |
+| Mobile framework | Expo SDK with React Native; iOS and Android targets. | `expo ~58.1.2`, `react-native 0.88.2`, and `expo-status-bar ~58.0.6` are declared. `app.json` enables iPad support and leaves orientation unlocked for responsive layouts. Expo config resolves native targets to iOS and Android. |
+| UI runtime | React Native with React. | `react 19.3.0` is declared. |
+| Language | TypeScript for app, UI, and domain code. | `typescript ~6.0.3`, `@types/react ~19.3.0`, and a strict `tsconfig.json` are declared. |
+| Navigation | Expo Router with its Expo SDK-compatible peers: `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants`, and `expo-status-bar`. Install with `npx expo install`. | Dependencies are installed; `package.json` uses `expo-router/entry`, `app.json` configures the Router plugin and typed routes, and route files live in `src/app/`. |
+| Styling and themes | React Native `StyleSheet` plus shared typed semantic theme tokens. No external styling library is planned. | Shared tokens are in `src/shared/theme/tokens.ts`; reusable UI is outside the route directory. |
+| Animation | `react-native-reanimated` and its `react-native-worklets` dependency for board feedback, transitions, and win/reward celebration. Install with `npx expo install react-native-reanimated react-native-worklets`. | Reanimated `4.7.1` and Worklets `0.13.0` are installed. |
+| Sound effects | `expo-audio` for the local congratulatory win sound. Install with `npx expo install expo-audio`. | Expo Audio `~58.0.12` is installed. Its config disables microphone permissions and background recording/playback. |
+| Linting | ESLint with Expo's config; run `npx expo lint` and `npx tsc --noEmit` before implementation is considered complete. | `npm run lint` runs Expo lint and `npm run typecheck` runs TypeScript. ESLint 9 and Expo's config are installed. |
+| Formatting | **Recommended:** adopt Prettier with a shared config and format/check scripts. | Prettier `3.10.2` is installed with `.prettierrc.json`, `npm run format`, and `npm run format:check`. |
 | Package manager | npm / `npx` unless the repository adopts Bun. | `package-lock.json` exists; no Bun lockfile was found. |
-| Local persistence | `expo-sqlite` for active saves, settings, achievements, stats, win history, and per-mode puzzle progress. Keep the generated puzzle catalog as a bundled offline data asset. Install with `npx expo install expo-sqlite`. | No persistence library is currently declared. Expo SDK 58 docs recommend `~58.0.18`. |
-| Client state | Zustand for in-memory shared game/session state, with narrow selectors. SQLite remains the durable source of truth; do not duplicate persistent ownership in a Zustand persistence adapter. Install with `npm install zustand`. | Zustand is not currently declared. Use a stable version compatible with the installed React version. |
+| Local persistence | `expo-sqlite` for active saves, settings, achievements, game status, and per-mode puzzle progress. Keep the generated puzzle catalog as a bundled offline data asset. Install with `npx expo install expo-sqlite`. | Expo SQLite `~58.0.19` is installed. Keep the database schema at version 1 and use the `v1_` prefix for all Version 1 tables and indexes until a production release; introduce schema versions 2 and later after production. |
+| Client state | Zustand for in-memory shared game/session state, with narrow selectors. SQLite remains the durable source of truth; do not duplicate persistent ownership in a Zustand persistence adapter. Install with `npm install zustand`. | Zustand `^5.1.0` is installed; feature stores are not implemented yet. |
 | Sudoku rules and puzzle generation | Implement the engine and generator as project-owned TypeScript modules; do not add a third-party Sudoku rules package. | No Sudoku engine package is declared or planned. |
 | Error diagnostics | Sentry for error/crash diagnostics only, best-effort and privacy-limited. | No Sentry package is currently declared. Select the SDK/integration supported by the verified Expo version. |
 | Builds and distribution | Use EAS Build/Submit/Update for cloud builds, signing, submission, and OTA updates where applicable. | EAS project/profile configuration was not established by this requirements review. |
-| Automated tests | Use Jest 30 with `jest-expo` for unit tests and React Native Testing Library 14 or later for component tests. Use Maestro for critical device flows if E2E coverage is implemented. | Test packages are not currently declared. Expo SDK 58 requires Jest 30 for `jest-expo`; install versions compatible with SDK 58. |
+| Automated tests | Use Jest 30 with `jest-expo` for unit tests and React Native Testing Library 14 or later for component tests. Use Maestro for critical device flows if E2E coverage is implemented. | Jest `~30.5.2`, `jest-expo ~58.0.16`, React Native Testing Library `^14.1.1`, and `@react-native/jest-preset ^0.88.2` are installed. The Jest preset and TypeScript globals are configured; no tests have been added yet. |
 
-Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in a Continuous Native Generation project. Planned runtime dependencies for this release are Expo Router, Expo SQLite, Zustand, Reanimated with Worklets, and Expo Audio in addition to the existing Expo/React Native stack. Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with the project package manager and verify peer compatibility before adding them.
+Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in this Continuous Native Generation project. The `ios/` and `android/` directories are absent and generated by Expo; do not create or edit them manually. Configure native behavior in `app.json` or config plugins. Installed runtime dependencies for this release include Expo Router, Expo SQLite, Zustand, Reanimated with Worklets, and Expo Audio. Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with npm and verify peer compatibility before adding them. The current Expo config targets iOS and Android only.
