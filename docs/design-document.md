@@ -103,7 +103,9 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 #### 3.5.1 Sudoku engine
 
-- Implement Sudoku validation, candidate calculation, compatible-solution reasoning, win detection, and game-session rules independently from the page UI, as detailed in Section 4.
+- The UI-independent Sudoku engine must support 4×4, 6×6, 8×8, and 9×9 boards using the box dimensions in Section 4.1. Version 1 gameplay and its bundled catalog use 9×9 only.
+- Implement board validation, candidate calculation, compatible-solution reasoning, and valid-board win detection in the Sudoku engine, independently from the page UI.
+- Implement game-session transitions and per-mode progression in separate UI-independent domain logic, as detailed in Section 4.11.
 
 #### 3.5.2 Separate puzzle-generator app
 
@@ -111,7 +113,27 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Validate and pre-rate the puzzles for their assigned difficulty mode.
 - For each mode, group its 1,500 puzzles into 75 sequential level batches, with 20 distinct puzzles in each batch.
 - Set Level 1's batch to the entry difficulty for its selected mode, then increase puzzle difficulty progressively across that mode's batches without changing its mode.
-- Export the validated, rated, and batched puzzle data in a format the mobile game can bundle for offline play.
+- Record the solving techniques applied by the puzzle-rating solver and the hardest technique used for each puzzle; technique tags describe the rated solve path and do not restrict other valid solve paths.
+- Export the validated, rated, technique-tagged, and batched puzzle data in a format the mobile game can bundle for offline play.
+
+#### 3.5.3 Puzzle technique tags
+
+Use canonical technique IDs for puzzle metadata, with player-friendly descriptions:
+
+- **Full House (last missing value):** a row, column, or box has one empty cell.
+- **Naked Single:** one candidate remains in a cell.
+- **Hidden Single:** a digit has only one possible cell in a row, column, or box.
+- **Hidden Pair:** two digits can occupy only the same two cells within a unit.
+- **Naked Pair:** two cells in a unit contain the same two candidates and no others.
+- **Naked Triple:** three cells in a unit contain only three candidate digits between them; those digits can be removed from other cells in the unit.
+- **Hidden Triple:** three digits occur as candidates only in the same three cells of a unit; other candidates can be removed from those cells.
+- **Pointing (box to line):** a candidate in a box is confined to one row or column, so it can be removed from the rest of that line.
+- **Claiming (line to box):** a candidate in a row or column is confined to one box, so it can be removed from the rest of that box.
+- **X-Wing:** for one digit, two rows (or columns) each have candidates in the same two columns (or rows); remove that digit from other cells in those columns (or rows).
+- **Swordfish:** for one digit, three rows (or columns) confine its candidates to the same three columns (or rows); remove it from other cells in those columns (or rows).
+- **XY-Wing:** a two-candidate pivot sees two wings with candidate pairs XY, XZ, and YZ; remove Z from cells that see both wings.
+
+“Applying a naked pair” and “discovering a naked pair” refer to the same technique; use one canonical Naked Pair tag. Pointing and claiming are the two directions of locked candidates.
 
 ### 3.6 Rewards and Achievements Requirements
 
@@ -138,11 +160,12 @@ Use React Native `StyleSheet` with shared typed theme tokens for visual styling.
 
 ## 4. Game rules and domain requirements
 
-This section defines behavior independently from the presentation of the board. Sudoku validation, progression, scoring, hints, and outcome decisions belong to game/domain logic and must not depend on rendered UI state.
+This section defines gameplay behavior independently from the presentation of the board. Sudoku rules and game-session decisions must not depend on rendered UI state. The implementation responsibilities are defined in Section 4.11.
 
 ### 4.1 Board validity and solutions
 
-- A puzzle is a 9×9 grid. Digits 1–9 cannot repeat in a row, column, or 3×3 box.
+- The Version 1 game board and bundled puzzle catalog use a 9×9 grid. The UI-independent Sudoku engine must also support 4×4, 6×6, and 8×8 grids.
+- A grid of size N uses digits 1–N, with no repeats in a row, column, or box. Use 2×2 boxes for 4×4, 2×3 boxes for 6×6, 2×4 boxes for 8×8, and 3×3 boxes for 9×9. Represent grid size and box dimensions as puzzle/domain data so engine rules do not hardcode 9×9 dimensions.
 - Multiple valid solutions are allowed. Any completely filled board that obeys Sudoku rules is a win, including a valid solution different from the puzzle's stored canonical solution.
 - Puzzle selection must avoid repeats within a mode's pool until that pool is exhausted. On exhaustion, reshuffle and reuse from the pool.
 
@@ -215,6 +238,15 @@ This section defines behavior independently from the presentation of the board. 
 - Include difficulty-specific achievements for wins/completions, best times, mistake-free solves, hint-free solves, and consecutive wins.
 - Win-streak achievement milestones are 3, 5, 10, and 20 wins, then every 10 wins thereafter, without a maximum.
 - Do not award currency or rank rewards.
+
+### 4.11 Gameplay architecture responsibilities
+
+- **Sudoku engine:** Keep board-rule operations UI-independent. It validates rows, columns, and boxes; calculates candidates; checks compatible completions; and determines whether a completed board is a valid win. It receives game data and returns results without rendering screens or updating React state.
+- **Game-session domain:** Keep player-action transitions outside both the engine core and UI. It applies entries, mistakes, score changes, undo, hints, Auto Complete, and win/loss outcomes by calling the Sudoku engine where needed.
+- **Progression domain:** Keep per-mode puzzle assignment and level advancement outside the UI. A win completes one batch slot; 20 wins advance that mode to the next level. Loss or abandonment does not advance it. This logic reads and updates persisted progress through the data layer.
+- **Domain types:** Define puzzles, grid size and box dimensions, player entries, notes, session state, difficulty modes, levels, and completion state in UI-independent domain modules. These are shared data types, not screen components or Sudoku algorithms.
+- **UI:** Render the current domain state, collect player actions, and send those actions to the game-session domain. Screens and components do not decide validity, score, outcomes, or level progression.
+- **Persistence:** Store the active session and durable per-mode progress. Do not store a history of completed, lost, or abandoned attempts in Version 1, as specified in Sections 4.10 and 6.
 
 ## 5. Scores
 

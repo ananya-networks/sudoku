@@ -18,7 +18,7 @@
 | #   | Workstream                                 | Depends on |
 | --- | ------------------------------------------ | ---------- |
 | 0   | App foundation                             | —          |
-| 1   | Sudoku engine                              | 0          |
+| 1   | Sudoku engine and game-session domain      | 0          |
 | 2   | Separate puzzle-generator app and catalog  | 1          |
 | 3   | Layout and design system                   | 0          |
 | 4   | Home page                                  | 0, 2, 3    |
@@ -54,30 +54,37 @@
 - [x] The Expo SDK requirements and native-generation constraints are documented for implementation.
 - [x] Phone and tablet orientation behavior is established.
 
-**Validation note:** The app opened on Android phone and tablet emulators. Screenshots: [phone](./validation/android-phone-emulator.png), [tablet portrait](./validation/android-tablet-portrait.png), and [tablet landscape](./validation/android-tablet-landscape.png). No physical-device or iOS simulator screenshot has been captured.
-
 ---
 
-## Workstream 1 — Sudoku engine
+## Workstream 1 — Sudoku engine and game-session domain
 
 **Status:** Not started
 
+**Boundary:** This workstream contains UI-independent Sudoku rules, game-session transitions, and progression logic. It does not contain React Native screens or components.
+
 ### Tasks
 
-- [ ] Define UI-independent types for puzzles, givens, player entries, notes, attempts, difficulty modes, levels, and completion state.
-- [ ] Implement row, column, and 3×3-box validation.
+#### Sudoku engine core
+
+- [ ] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, levels, and completion state.
+- [ ] Implement generic row, column, and box validation for 4×4 (2×2 boxes), 6×6 (2×3 boxes), 8×8 (2×4 boxes), and 9×9 (3×3 boxes). The Version 1 game UI and catalog use 9×9 only.
 - [ ] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
 - [ ] Support multiple valid solutions; any fully completed, rule-valid board is a win.
 - [ ] Implement candidate calculation for Fast Pencil and Auto Complete eligibility.
-- [ ] Implement game-session transitions for entries, mistakes, score, undo, hints, win, and loss.
-- [ ] Implement per-mode level progress: Level 1 start, 20 puzzle wins per level, and no advancement for losses or abandoned attempts.
-- [ ] Keep Sudoku rules and state transitions out of React Native page components.
+
+#### Game-session and progression domain
+
+- [ ] Implement UI-independent session transitions for entries, mistakes, score, undo, hints, Auto Complete, win, and loss, using the Sudoku engine for rule results.
+- [ ] Implement per-mode level progress: Level 1 start, 20 puzzle wins per level, and no advancement for losses or abandoned sessions.
+- [ ] Keep puzzle assignment, restart behavior, and progression decisions in the domain/data layers; do not put them in React Native page components.
 
 ### Exit criteria
 
-- [ ] Engine functions can be used without rendering UI.
-- [ ] Validation, candidate calculation, scoring, and win detection match Sections 4–5 of the design document.
+- [ ] Engine, session, and progression functions can be used without rendering UI.
+- [ ] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
+- [ ] Session scoring, undo, hints, outcomes, and progression match Sections 4–5 of the design document.
 - [ ] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
+- [ ] React Native screens render domain state and dispatch actions without implementing game rules or progression.
 
 ---
 
@@ -91,15 +98,17 @@
 - [ ] Build the puzzle-generator app separately from the mobile game.
 - [ ] Generate 1,500 solvable puzzles for each of the six difficulty modes, for 9,000 puzzles total.
 - [ ] Validate and pre-rate the puzzles for their assigned mode.
+- [ ] Use the canonical technique tags in Section 3.5.3; record techniques applied by the rating solver and the hardest technique used for each puzzle.
 - [ ] Group each mode's puzzles into 75 sequential level batches of 20 distinct puzzles.
 - [ ] Set Level 1 to the entry difficulty for its mode and increase puzzle difficulty progressively across the mode's batches.
-- [ ] Export stable puzzle IDs, givens, solution/reference data, mode, rating, and batch assignment in a format the mobile game can bundle.
+- [ ] Export stable puzzle IDs, givens, solution/reference data, mode, rating, technique tags, and batch assignment in a format the mobile game can bundle.
 - [ ] Verify that the mobile game can load all six pools without network access and avoid repeats until a mode's pool is exhausted.
 
 ### Exit criteria
 
 - [ ] The generator produces the required per-mode counts and level batches.
 - [ ] Every exported puzzle parses and is solvable under the engine's rules.
+- [ ] Every exported puzzle includes technique tags and its hardest technique from the rating solver's solve path.
 - [ ] The game can use the exported catalog fully offline.
 
 ---
@@ -184,6 +193,7 @@
 - [ ] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
 - [ ] Implement clue rendering and basic cell selection.
 - [ ] Implement Cell First entry as the default mode.
+- [ ] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
 - [ ] Build the board, keypad, status, and game-control UI from the reusable themed components defined in Workstream 3.
 - [ ] Apply theme selection and board-number size settings.
 
@@ -216,6 +226,7 @@
 - [ ] Add Smart Hint, hint earning/spending limits, and its explanation.
 - [ ] Add Auto Complete at the specified correctness threshold.
 - [ ] Implement win/loss outcomes: congrats and celebration for every win, applicable earned achievements/rewards, Restart, and Home.
+- [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI.
 
 ### Exit criteria
 
