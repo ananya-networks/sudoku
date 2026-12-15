@@ -54,7 +54,7 @@
 - [x] The Expo SDK requirements and native-generation constraints are documented for implementation.
 - [x] Phone and tablet orientation behavior is established.
 
-**Validation note:** iOS and Android bundles export successfully. Physical device screenshots remain outstanding because no emulator or connected device was available during this work.
+**Validation note:** The app opened on Android phone and tablet emulators. Screenshots: [phone](./validation/android-phone-emulator.png), [tablet portrait](./validation/android-tablet-portrait.png), and [tablet landscape](./validation/android-tablet-landscape.png). No physical-device or iOS simulator screenshot has been captured.
 
 ---
 

@@ -36,9 +36,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 920,
     alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.md,
     gap: spacing.lg,
   },
 });
