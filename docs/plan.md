@@ -66,7 +66,7 @@
 
 #### Sudoku engine core
 
-- [x] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, levels, and completion state.
+- [ ] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, per-mode pool selection, and completion state; remove level-specific types.
 - [x] Implement generic row, column, and box validation for 4×4 (2×2 boxes), 6×6 (2×3 boxes), 8×8 (2×4 boxes), and 9×9 (3×3 boxes). The Version 1 game UI and catalog use 9×9 only.
 - [x] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
 - [x] Support multiple valid solutions; any fully completed, rule-valid board is a win.
@@ -75,14 +75,14 @@
 #### Game-session and progression domain
 
 - [x] Implement UI-independent session transitions for entries, mistakes, score, undo, hints, Auto Complete, win, and loss, using the Sudoku engine for rule results.
-- [x] Implement per-mode level progress: Level 1 start, 20 puzzle wins per level, and no advancement for losses or abandoned sessions.
+- [ ] Replace level-based progress with independent shuffled puzzle pools per mode, no repeats until pool exhaustion, and cumulative win counts without level gates.
 - [x] Keep puzzle assignment, restart behavior, and progression decisions in the domain/data layers; do not put them in React Native page components.
 
 ### Exit criteria
 
 - [x] Engine, session, and progression functions can be used without rendering UI.
 - [x] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
-- [x] Session scoring, undo, hints, outcomes, and progression match Sections 4–5 of the design document.
+- [ ] Session scoring, undo, hints, outcomes, and level-free puzzle rotation match Sections 4–5 of the design document.
 - [x] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
 - [ ] React Native screens render domain state and dispatch actions without implementing game rules or progression.
 
@@ -99,14 +99,13 @@
 - [ ] Generate 1,500 solvable puzzles for each of the six difficulty modes, for 9,000 puzzles total.
 - [ ] Validate and pre-rate the puzzles for their assigned mode.
 - [ ] Use the canonical technique tags in Section 3.5.3; record techniques applied by the rating solver and the hardest technique used for each puzzle.
-- [ ] Group each mode's puzzles into 75 sequential level batches of 20 distinct puzzles.
-- [ ] Set Level 1 to the entry difficulty for its mode and increase puzzle difficulty progressively across the mode's batches.
-- [ ] Export stable puzzle IDs, givens, solution/reference data, mode, rating, technique tags, and batch assignment in a format the mobile game can bundle.
+- [ ] Keep each mode's puzzles in one pool with a suitable range of ratings; do not divide pools into levels or batches.
+- [ ] Export stable puzzle IDs, givens, solution/reference data, mode, rating, and technique tags in a format the mobile game can bundle.
 - [ ] Verify that the mobile game can load all six pools without network access and avoid repeats until a mode's pool is exhausted.
 
 ### Exit criteria
 
-- [ ] The generator produces the required per-mode counts and level batches.
+- [ ] The generator produces the required per-mode puzzle pools and metadata without level batches.
 - [ ] Every exported puzzle parses and is solvable under the engine's rules.
 - [ ] Every exported puzzle includes technique tags and its hardest technique from the rating solver's solve path.
 - [ ] The game can use the exported catalog fully offline.
@@ -170,12 +169,12 @@
 - [ ] Provide Continue when an active puzzle exists.
 - [ ] Provide New Game and difficulty-mode selection.
 - [ ] Confirm before replacing an in-progress puzzle.
-- [ ] On mode selection, start the next puzzle in its current level, or the first puzzle in that level if none has been started.
+- [ ] On mode selection, start the next unused puzzle from that mode's shuffled pool.
 
 ### Exit criteria
 
 - [ ] Home content and navigation match Section 3.1 of the design document.
-- [ ] Continue opens the active game, and New Game uses the selected mode's current level; relaunch restoration is verified in Workstream 9.
+- [ ] Continue opens the active game, and New Game uses the selected mode's next unused puzzle; relaunch restoration is verified in Workstream 9.
 - [ ] Explore is visible and cannot navigate to an implemented Explore experience.
 
 ---
@@ -286,7 +285,7 @@
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, game status, and per-mode puzzle progress on-device.
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, game status, and per-mode used-pool state on-device; remove level and batch progress fields.
 - [ ] Pause elapsed time when the app is backgrounded and restore it correctly on return.
 - [ ] Verify offline gameplay and local catalog loading with network access unavailable.
 - [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.

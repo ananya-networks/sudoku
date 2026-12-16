@@ -50,7 +50,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Show **New Game** to start a new attempt.
 - If a puzzle is in progress, require confirmation before replacing it with a new game.
 - Before gameplay, allow the player to choose one of the six difficulty modes.
-- When a mode is selected, pick the next puzzle in that mode's current level; if no puzzle has been started in that level, pick its first puzzle in that level.
+- When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not show level numbers or require a set number of wins before offering another puzzle.
 - Show a greeting message with an inspirational quote directly below it.
 - Show a **Weekly Play** summary with the total wins across all difficulty modes for the current week and the best completion time across those wins.
 - Show the Weekly Play card only when at least one win exists in the current week.
@@ -111,10 +111,9 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 - Provide a separate app, distinct from the mobile game, that generates 1,500 solvable Sudoku puzzles for each of the six difficulty modes (9,000 puzzles total).
 - Validate and pre-rate the puzzles for their assigned difficulty mode.
-- For each mode, group its 1,500 puzzles into 75 sequential level batches, with 20 distinct puzzles in each batch.
-- Set Level 1's batch to the entry difficulty for its selected mode, then increase puzzle difficulty progressively across that mode's batches without changing its mode.
+- Keep each mode's 1,500 puzzles as one pool. Rate each puzzle for its assigned mode and include a suitable range of ratings within that mode; do not divide a mode's pool into levels or sequential batches.
 - Record the solving techniques applied by the puzzle-rating solver and the hardest technique used for each puzzle; technique tags describe the rated solve path and do not restrict other valid solve paths.
-- Export the validated, rated, technique-tagged, and batched puzzle data in a format the mobile game can bundle for offline play.
+- Export the validated, rated, technique-tagged puzzle data in a format the mobile game can bundle for offline play.
 
 #### 3.5.3 Puzzle technique tags
 
@@ -170,13 +169,13 @@ This section defines gameplay behavior independently from the presentation of th
 - Puzzle selection must avoid repeats within a mode's pool until that pool is exhausted. On exhaustion, reshuffle and reuse from the pool.
 
 
-### 4.2 Difficulty modes and level progression
+### 4.2 Difficulty modes and puzzle rotation
 
-- Each mode has its own level sequence, beginning at Level 1. The level batch structure is defined by the puzzle-generator requirements in Section 3.5.2.
-- The player works through the current level's batch; completing all 20 puzzles as wins advances that mode to the next level and presents its next batch.
-- Continue restores the assigned active puzzle. Restart after a loss replays that same assigned puzzle from the beginning.
-- Only a win completes a batch slot. A lost or abandoned attempt leaves the slot incomplete and does not advance the level.
-- Keep per-mode level progress independent.
+- Keep the six difficulty modes as the player's way to choose a comfortable challenge. Do not add level numbers, level gates, or fixed win thresholds for unlocking the next puzzle.
+- Maintain a separate shuffled puzzle pool for each mode. Assign the next unused puzzle from the selected mode; avoid repeats until that mode's pool is exhausted, then reshuffle and start a new cycle.
+- Mark a puzzle as used when it is assigned so abandoning it does not cause the same puzzle to appear immediately again. Continue restores the active puzzle, and Restart after a loss replays that same puzzle from the beginning.
+- Keep the selected mode fixed for the puzzle. Variation in puzzle ratings may provide variety within that mode, but the app does not present that variation as a sequence the player must climb.
+- Use the existing Games Won stat and achievements to show progress. A win increments the selected mode's win count; a loss or abandonment does not. Do not keep a win-by-win history.
 
 ### 4.3 Board input and entry validation
 
@@ -243,9 +242,9 @@ This section defines gameplay behavior independently from the presentation of th
 
 - **Sudoku engine:** Keep board-rule operations UI-independent. It validates rows, columns, and boxes; calculates candidates; checks compatible completions; and determines whether a completed board is a valid win. It receives game data and returns results without rendering screens or updating React state.
 - **Game-session domain:** Keep player-action transitions outside both the engine core and UI. It applies entries, mistakes, score changes, undo, hints, Auto Complete, and win/loss outcomes by calling the Sudoku engine where needed.
-- **Progression domain:** Keep per-mode puzzle assignment and level advancement outside the UI. A win completes one batch slot; 20 wins advance that mode to the next level. Loss or abandonment does not advance it. This logic reads and updates persisted progress through the data layer.
-- **Domain types:** Define puzzles, grid size and box dimensions, player entries, notes, session state, difficulty modes, levels, and completion state in UI-independent domain modules. These are shared data types, not screen components or Sudoku algorithms.
-- **UI:** Render the current domain state, collect player actions, and send those actions to the game-session domain. Screens and components do not decide validity, score, outcomes, or level progression.
+- **Progression domain:** Keep per-mode shuffled pool assignment and puzzle-cycle state outside the UI. Puzzle assignment avoids repeats until the selected mode's pool is exhausted; wins update existing per-mode stats. This logic reads and updates persisted progress through the data layer.
+- **Domain types:** Define puzzles, grid size and box dimensions, player entries, notes, session state, difficulty modes, pool-selection state, and completion state in UI-independent domain modules. These are shared data types, not screen components or Sudoku algorithms.
+- **UI:** Render the current domain state, collect player actions, and send those actions to the game-session domain. Screens and components do not decide validity, score, outcomes, or puzzle assignment.
 - **Persistence:** Store the active session and durable per-mode progress. Do not store a history of completed, lost, or abandoned attempts in Version 1, as specified in Sections 4.10 and 6.
 
 ## 5. Scores
