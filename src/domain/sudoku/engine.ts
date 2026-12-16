@@ -1,6 +1,7 @@
 import type {
   BoardValidationResult,
   CellPosition,
+  CompatibleCompletionResult,
   GridGeometry,
   SudokuBoard,
   SudokuConflict,
@@ -12,16 +13,11 @@ import type {
  * Empty cells are allowed. The board and geometry are checked at runtime so
  * persisted or generated data cannot silently bypass the domain boundary.
  */
-export function validateBoard(
-  board: SudokuBoard,
-  geometry: GridGeometry,
-): BoardValidationResult {
+export function validateBoard(board: SudokuBoard, geometry: GridGeometry): BoardValidationResult {
   const size = geometry.size;
   const expectedBox = getSupportedBoxDimensions(size);
   const hasValidGeometry =
-    expectedBox !== null &&
-    geometry.box.rows === expectedBox.rows &&
-    geometry.box.columns === expectedBox.columns;
+    expectedBox !== null && geometry.box.rows === expectedBox.rows && geometry.box.columns === expectedBox.columns;
 
   if (!hasValidGeometry || board.length !== size) {
     return { isValid: false, conflicts: [], invalidCells: [] };
@@ -44,10 +40,7 @@ export function validateBoard(
     }
   }
 
-  const addUnitConflicts = (
-    unit: SudokuUnitKind,
-    cells: readonly CellPosition[],
-  ): void => {
+  const addUnitConflicts = (unit: SudokuUnitKind, cells: readonly CellPosition[]): void => {
     const cellsByDigit = new Map<number, CellPosition[]>();
     for (const cell of cells) {
       const value = board[cell.row]?.[cell.column];
@@ -86,7 +79,10 @@ export function validateBoard(
       const boxCells: CellPosition[] = [];
       for (let rowOffset = 0; rowOffset < geometry.box.rows; rowOffset += 1) {
         for (let columnOffset = 0; columnOffset < geometry.box.columns; columnOffset += 1) {
-          boxCells.push({ row: boxRow + rowOffset, column: boxColumn + columnOffset });
+          boxCells.push({
+            row: boxRow + rowOffset,
+            column: boxColumn + columnOffset,
+          });
         }
       }
       addUnitConflicts('box', boxCells);
@@ -97,9 +93,7 @@ export function validateBoard(
   for (const cell of invalidCells) {
     uniqueInvalidCells.set(`${cell.row}:${cell.column}`, cell);
   }
-  const sortedInvalidCells = [...uniqueInvalidCells.values()].sort(
-    (a, b) => a.row - b.row || a.column - b.column,
-  );
+  const sortedInvalidCells = [...uniqueInvalidCells.values()].sort((a, b) => a.row - b.row || a.column - b.column);
 
   return {
     isValid: sortedInvalidCells.length === 0,
@@ -108,9 +102,89 @@ export function validateBoard(
   };
 }
 
-function getSupportedBoxDimensions(
-  size: GridGeometry['size'],
-): GridGeometry['box'] | null {
+/**
+ * Find one valid completion compatible with every value already on the board.
+ * To check a proposed entry, pass a copy of the current board with that entry
+ * applied. The input board is never mutated.
+ */
+export function findCompatibleCompletion(board: SudokuBoard, geometry: GridGeometry): CompatibleCompletionResult {
+  if (!validateBoard(board, geometry).isValid) {
+    return { hasCompletion: false };
+  }
+
+  const workingBoard: (number | null)[][] = board.map((row) => [...row]);
+  const completion = solveBoard(workingBoard, geometry);
+
+  return completion ? { hasCompletion: true, completion } : { hasCompletion: false };
+}
+
+function solveBoard(board: (number | null)[][], geometry: GridGeometry): SudokuBoard | null {
+  let nextCell: CellPosition | null = null;
+  let nextCandidates: number[] | null = null;
+
+  for (let row = 0; row < geometry.size; row += 1) {
+    for (let column = 0; column < geometry.size; column += 1) {
+      if (board[row]?.[column] !== null) {
+        continue;
+      }
+
+      const candidates = getCellCandidates(board, geometry, { row, column });
+      if (candidates.length === 0) {
+        return null;
+      }
+      if (nextCandidates === null || candidates.length < nextCandidates.length) {
+        nextCell = { row, column };
+        nextCandidates = candidates;
+      }
+    }
+  }
+
+  if (nextCell === null || nextCandidates === null) {
+    return board.map((row) => [...row]);
+  }
+
+  for (const candidate of nextCandidates) {
+    board[nextCell.row]![nextCell.column] = candidate;
+    const completion = solveBoard(board, geometry);
+    if (completion !== null) {
+      board[nextCell.row]![nextCell.column] = null;
+      return completion;
+    }
+    board[nextCell.row]![nextCell.column] = null;
+  }
+
+  return null;
+}
+
+function getCellCandidates(board: (number | null)[][], geometry: GridGeometry, cell: CellPosition): number[] {
+  const usedDigits = new Set<number>();
+
+  for (let index = 0; index < geometry.size; index += 1) {
+    const rowValue = board[cell.row]?.[index];
+    const columnValue = board[index]?.[cell.column];
+    if (rowValue !== null && rowValue !== undefined) {
+      usedDigits.add(rowValue);
+    }
+    if (columnValue !== null && columnValue !== undefined) {
+      usedDigits.add(columnValue);
+    }
+  }
+
+  const firstBoxRow = Math.floor(cell.row / geometry.box.rows) * geometry.box.rows;
+  const firstBoxColumn = Math.floor(cell.column / geometry.box.columns) * geometry.box.columns;
+  for (let rowOffset = 0; rowOffset < geometry.box.rows; rowOffset += 1) {
+    for (let columnOffset = 0; columnOffset < geometry.box.columns; columnOffset += 1) {
+      const boxValue = board[firstBoxRow + rowOffset]?.[firstBoxColumn + columnOffset];
+      if (boxValue !== null && boxValue !== undefined) {
+        usedDigits.add(boxValue);
+      }
+    }
+  }
+
+  return Array.from({ length: geometry.size }, (_, index) => index + 1).filter((digit) => !usedDigits.has(digit));
+}
+
+function getSupportedBoxDimensions(size: GridGeometry['size']): GridGeometry['box'] | null {
   switch (size) {
     case 4:
       return { rows: 2, columns: 2 };
