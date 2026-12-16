@@ -1,0 +1,451 @@
+import {
+  calculateCandidates,
+  findCompatibleCompletion,
+  isAutoCompleteEligible,
+  isWinningBoard,
+  validateBoard,
+} from './engine';
+import type {
+  CellPosition,
+  DifficultyMode,
+  EntriesGrid,
+  GridGeometry,
+  NotesGrid,
+  PlayerEntry,
+  SudokuPuzzle,
+  SudokuSessionState,
+} from './types';
+
+interface UndoFrame {
+  readonly entries: EntriesGrid;
+  readonly notes: NotesGrid;
+  readonly mistakes: number;
+  readonly score: number;
+  readonly selectedCell: CellPosition | null;
+}
+
+export interface GameSession {
+  readonly state: SudokuSessionState;
+  readonly availableHints: number;
+  readonly undoStack: readonly UndoFrame[];
+}
+
+export interface CreateGameSessionOptions {
+  readonly mistakeLimit?: number | null;
+  readonly availableHints?: number;
+}
+
+export interface SmartHint {
+  readonly cell: CellPosition;
+  readonly digit: number;
+  readonly explanation: string;
+}
+
+export interface SmartHintResult {
+  readonly session: GameSession;
+  readonly hint: SmartHint | null;
+}
+
+const BASE_SCORE: Record<DifficultyMode, number> = {
+  beginner: 100,
+  easy: 200,
+  medium: 300,
+  hard: 400,
+  expert: 500,
+  extreme: 600,
+};
+
+/** Create an in-progress session with its difficulty-based starting score. */
+export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessionOptions = {}): GameSession {
+  if (!validateBoard(puzzle.givens, puzzle.geometry).isValid) {
+    throw new Error('Cannot start a session with an invalid puzzle board.');
+  }
+
+  const size = puzzle.geometry.size;
+  const entries: EntriesGrid = Array.from({ length: size }, () => Array.from({ length: size }, () => null));
+  const notes: NotesGrid = Array.from({ length: size }, () => Array.from({ length: size }, () => []));
+  const emptyCells = puzzle.givens.flat().filter((value) => value === null).length;
+  const mistakeLimit = normalizeMistakeLimit(options.mistakeLimit);
+
+  return {
+    state: {
+      puzzle,
+      entries,
+      notes,
+      selectedCell: null,
+      mistakes: 0,
+      mistakeLimit,
+      score: BASE_SCORE[puzzle.difficulty] + emptyCells * 5,
+      elapsedSeconds: 0,
+      hintsUsed: 0,
+      undoDepth: 0,
+      autoComplete: 'idle',
+      completion: { status: 'in-progress' },
+    },
+    availableHints: normalizeHintBalance(options.availableHints),
+    undoStack: [],
+  };
+}
+
+/** Update the selection without adding an undo step. */
+export function selectCell(session: GameSession, cell: CellPosition | null): GameSession {
+  if (!isInProgress(session) || (cell !== null && !isInBounds(cell, session.state.puzzle.geometry))) {
+    return session;
+  }
+  return { ...session, state: { ...session.state, selectedCell: cell } };
+}
+
+/** Enter a player digit and apply validity, mistake, score, and outcome rules. */
+export function enterValue(
+  session: GameSession,
+  cell: CellPosition,
+  digit: number,
+  completedAt = Date.now(),
+): GameSession {
+  if (!isInProgress(session) || !isEditable(session.state, cell)) {
+    return session;
+  }
+
+  const currentEntry = session.state.entries[cell.row]?.[cell.column];
+  if (currentEntry?.validity === 'valid' && currentEntry.value === digit) {
+    return session;
+  }
+
+  const boardWithAttempt = getBoardWithValidEntries(session.state, cell);
+  boardWithAttempt[cell.row]![cell.column] = digit;
+  const isValidEntry = findCompatibleCompletion(boardWithAttempt, session.state.puzzle.geometry).hasCompletion;
+  const entry: PlayerEntry = {
+    value: digit,
+    validity: isValidEntry ? 'valid' : 'invalid',
+    source: 'player',
+  };
+  const entries = setEntry(session.state.entries, cell, entry);
+  const notes = clearCellNotes(session.state.notes, cell);
+  const withoutCellNotes = isValidEntry
+    ? removeDigitFromPeerNotes(notes, session.state.puzzle.geometry, cell, digit)
+    : notes;
+  const mistakes = session.state.mistakes + (isValidEntry ? 0 : 1);
+  const score = isValidEntry ? session.state.score : Math.max(50, session.state.score - 10);
+  const nextState: SudokuSessionState = {
+    ...session.state,
+    entries,
+    notes: withoutCellNotes,
+    selectedCell: cell,
+    mistakes,
+    score,
+  };
+
+  if (!isValidEntry && nextState.mistakeLimit !== null && mistakes >= nextState.mistakeLimit) {
+    return pushUndoFrame(session, {
+      ...nextState,
+      completion: { status: 'lost', completedAt, reason: 'mistake-limit' },
+    });
+  } else {
+    return pushUndoFrame(session, markWinIfComplete(nextState, completedAt));
+  }
+}
+
+/** Toggle an unvalidated pencil note in an empty editable cell. */
+export function togglePencilNote(session: GameSession, cell: CellPosition, digit: number): GameSession {
+  const geometry = session.state.puzzle.geometry;
+  if (!isInProgress(session) || !isEditable(session.state, cell) || !isValidDigit(digit, geometry)) {
+    return session;
+  }
+  if (session.state.entries[cell.row]?.[cell.column] !== null) {
+    return session;
+  }
+
+  const notes: number[][][] = session.state.notes.map((row) => row.map((cellNotes) => [...cellNotes]));
+  const cellNotes = [...(notes[cell.row]?.[cell.column] ?? [])];
+  const noteIndex = cellNotes.indexOf(digit);
+  if (noteIndex >= 0) {
+    cellNotes.splice(noteIndex, 1);
+  } else {
+    cellNotes.push(digit);
+    cellNotes.sort((a, b) => a - b);
+  }
+  notes[cell.row]![cell.column] = cellNotes;
+
+  return pushUndoFrame(session, { ...session.state, notes });
+}
+
+/** Fill possible candidate notes in every empty editable cell. */
+export function applyFastPencil(session: GameSession): GameSession {
+  if (!isInProgress(session)) {
+    return session;
+  }
+
+  const state = session.state;
+  const candidates = calculateCandidates(getBoardWithValidEntries(state), state.puzzle.geometry);
+  const notes = state.notes.map((row, rowIndex) =>
+    row.map((_, columnIndex) => {
+      if (state.puzzle.givens[rowIndex]?.[columnIndex] !== null || state.entries[rowIndex]?.[columnIndex] !== null) {
+        return [];
+      }
+      return [...(candidates[rowIndex]?.[columnIndex] ?? [])];
+    }),
+  );
+
+  return pushUndoFrame(session, { ...state, notes });
+}
+
+/** Clear an editable value and its notes. */
+export function eraseCell(session: GameSession, cell: CellPosition): GameSession {
+  if (!isInProgress(session) || !isEditable(session.state, cell)) {
+    return session;
+  }
+  if (
+    session.state.entries[cell.row]?.[cell.column] === null &&
+    (session.state.notes[cell.row]?.[cell.column]?.length ?? 0) === 0
+  ) {
+    return session;
+  }
+
+  const entries = setEntry(session.state.entries, cell, null);
+  const notes = clearCellNotes(session.state.notes, cell);
+  return pushUndoFrame(session, { ...session.state, entries, notes, selectedCell: cell });
+}
+
+/** Undo one action. Hint inventory is intentionally not restored. */
+export function undoLastAction(session: GameSession): GameSession {
+  if (!isInProgress(session) || session.state.autoComplete === 'running' || session.undoStack.length === 0) {
+    return session;
+  }
+
+  const frame = session.undoStack[session.undoStack.length - 1];
+  if (!frame) {
+    return session;
+  }
+  const undoStack = session.undoStack.slice(0, -1);
+  return {
+    ...session,
+    undoStack,
+    state: {
+      ...session.state,
+      entries: frame.entries,
+      notes: frame.notes,
+      mistakes: frame.mistakes,
+      score: frame.score,
+      selectedCell: frame.selectedCell,
+      undoDepth: undoStack.length,
+    },
+  };
+}
+
+/** Reveal a compatible digit in an editable cell and spend one held hint. */
+export function useSmartHint(session: GameSession, cell: CellPosition, completedAt = Date.now()): SmartHintResult {
+  if (
+    !isInProgress(session) ||
+    session.availableHints <= 0 ||
+    !isEditable(session.state, cell) ||
+    session.state.entries[cell.row]?.[cell.column]?.validity === 'valid'
+  ) {
+    return { session, hint: null };
+  }
+
+  const completion = findCompatibleCompletion(
+    getBoardWithValidEntries(session.state, cell),
+    session.state.puzzle.geometry,
+  );
+  if (!completion.hasCompletion) {
+    return { session, hint: null };
+  }
+
+  const digit = completion.completion[cell.row]?.[cell.column];
+  if (digit === null || digit === undefined) {
+    return { session, hint: null };
+  }
+
+  const entry: PlayerEntry = { value: digit, validity: 'valid', source: 'hint' };
+  const entries = setEntry(session.state.entries, cell, entry);
+  const notes = removeDigitFromPeerNotes(
+    clearCellNotes(session.state.notes, cell),
+    session.state.puzzle.geometry,
+    cell,
+    digit,
+  );
+  const nextState: SudokuSessionState = {
+    ...session.state,
+    entries,
+    notes,
+    selectedCell: cell,
+    hintsUsed: session.state.hintsUsed + 1,
+  };
+  const completedState = markWinIfComplete(nextState, completedAt);
+
+  return {
+    session: {
+      ...pushUndoFrame(session, completedState),
+      availableHints: session.availableHints - 1,
+    },
+    hint: {
+      cell,
+      digit,
+      explanation: 'This value fits the row, column, and box and preserves a valid completion.',
+    },
+  };
+}
+
+/** Begin Auto Complete only when its correctness threshold is met. */
+export function startAutoComplete(session: GameSession): GameSession {
+  if (
+    !isInProgress(session) ||
+    session.state.autoComplete !== 'idle' ||
+    !isAutoCompleteEligible(session.state.puzzle.givens, session.state.entries, session.state.puzzle.geometry)
+  ) {
+    return session;
+  }
+
+  return { ...session, state: { ...session.state, autoComplete: 'running' } };
+}
+
+/** Fill every editable cell from a compatible completion and win the session. */
+export function finishAutoComplete(session: GameSession, completedAt = Date.now()): GameSession {
+  if (session.state.completion.status !== 'in-progress' || session.state.autoComplete !== 'running') {
+    return session;
+  }
+
+  const { state } = session;
+  const completion = findCompatibleCompletion(getBoardWithValidEntries(state), state.puzzle.geometry);
+  if (!completion.hasCompletion) {
+    return { ...session, state: { ...state, autoComplete: 'idle' } };
+  }
+
+  const entries: EntriesGrid = state.entries.map((row, rowIndex) =>
+    row.map((entry, columnIndex) => {
+      if (state.puzzle.givens[rowIndex]?.[columnIndex] !== null) {
+        return null;
+      }
+      if (entry?.validity === 'valid') {
+        return entry;
+      }
+      const value = completion.completion[rowIndex]?.[columnIndex];
+      return value === null || value === undefined ? null : { value, validity: 'valid', source: 'auto-complete' };
+    }),
+  );
+  const notes: NotesGrid = state.notes.map((row) => row.map(() => []));
+
+  return {
+    ...session,
+    state: {
+      ...state,
+      entries,
+      notes,
+      autoComplete: 'idle',
+      completion: { status: 'won', completedAt, elapsedSeconds: state.elapsedSeconds },
+    },
+  };
+}
+
+function markWinIfComplete(state: SudokuSessionState, completedAt: number): SudokuSessionState {
+  const board = getBoardWithValidEntries(state);
+  if (isWinningBoard(board, state.puzzle.geometry)) {
+    return {
+      ...state,
+      completion: { status: 'won', completedAt, elapsedSeconds: state.elapsedSeconds },
+    };
+  }
+  return state;
+}
+
+function getBoardWithValidEntries(state: SudokuSessionState, omitCell?: CellPosition): (number | null)[][] {
+  return state.puzzle.givens.map((row, rowIndex) =>
+    row.map((given, columnIndex) => {
+      if (given !== null) {
+        return given;
+      }
+      if (omitCell?.row === rowIndex && omitCell.column === columnIndex) {
+        return null;
+      }
+      const entry = state.entries[rowIndex]?.[columnIndex];
+      return entry?.validity === 'valid' ? entry.value : null;
+    }),
+  );
+}
+
+function pushUndoFrame(session: GameSession, state: SudokuSessionState): GameSession {
+  const frame: UndoFrame = {
+    entries: cloneEntries(session.state.entries),
+    notes: cloneNotes(session.state.notes),
+    mistakes: session.state.mistakes,
+    score: session.state.score,
+    selectedCell: session.state.selectedCell,
+  };
+  const undoStack = [...session.undoStack, frame];
+  return {
+    ...session,
+    undoStack,
+    state: { ...state, undoDepth: undoStack.length },
+  };
+}
+
+function setEntry(entries: EntriesGrid, cell: CellPosition, entry: PlayerEntry | null): EntriesGrid {
+  return entries.map((row, rowIndex) =>
+    row.map((current, columnIndex) => (rowIndex === cell.row && columnIndex === cell.column ? entry : current)),
+  );
+}
+
+function clearCellNotes(notes: NotesGrid, cell: CellPosition): NotesGrid {
+  return notes.map((row, rowIndex) =>
+    row.map((cellNotes, columnIndex) => (rowIndex === cell.row && columnIndex === cell.column ? [] : [...cellNotes])),
+  );
+}
+
+function removeDigitFromPeerNotes(
+  notes: NotesGrid,
+  geometry: GridGeometry,
+  cell: CellPosition,
+  digit: number,
+): NotesGrid {
+  return notes.map((row, rowIndex) =>
+    row.map((cellNotes, columnIndex) => {
+      const sharesRowOrColumn = rowIndex === cell.row || columnIndex === cell.column;
+      const sharesBox =
+        Math.floor(rowIndex / geometry.box.rows) === Math.floor(cell.row / geometry.box.rows) &&
+        Math.floor(columnIndex / geometry.box.columns) === Math.floor(cell.column / geometry.box.columns);
+      return sharesRowOrColumn || sharesBox ? cellNotes.filter((note) => note !== digit) : [...cellNotes];
+    }),
+  );
+}
+
+function cloneEntries(entries: EntriesGrid): EntriesGrid {
+  return entries.map((row) => row.map((entry) => (entry === null ? null : { ...entry })));
+}
+
+function cloneNotes(notes: NotesGrid): NotesGrid {
+  return notes.map((row) => row.map((cellNotes) => [...cellNotes]));
+}
+
+function isEditable(state: SudokuSessionState, cell: CellPosition): boolean {
+  return isInBounds(cell, state.puzzle.geometry) && state.puzzle.givens[cell.row]?.[cell.column] === null;
+}
+
+function isInBounds(cell: CellPosition, geometry: GridGeometry): boolean {
+  return (
+    Number.isInteger(cell.row) &&
+    Number.isInteger(cell.column) &&
+    cell.row >= 0 &&
+    cell.column >= 0 &&
+    cell.row < geometry.size &&
+    cell.column < geometry.size
+  );
+}
+
+function isValidDigit(digit: number, geometry: GridGeometry): boolean {
+  return Number.isInteger(digit) && digit >= 1 && digit <= geometry.size;
+}
+
+function isInProgress(session: GameSession): boolean {
+  return session.state.completion.status === 'in-progress' && session.state.autoComplete === 'idle';
+}
+
+function normalizeMistakeLimit(limit: number | null | undefined): number | null {
+  if (limit === null) {
+    return null;
+  }
+  return limit === undefined || !Number.isInteger(limit) || limit < 1 ? 5 : limit;
+}
+
+function normalizeHintBalance(balance: number | undefined): number {
+  return balance === undefined || !Number.isInteger(balance) || balance < 0 ? 0 : Math.min(balance, 25);
+}

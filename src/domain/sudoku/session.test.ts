@@ -1,0 +1,167 @@
+import {
+  applyFastPencil,
+  createGameSession,
+  eraseCell,
+  enterValue,
+  finishAutoComplete,
+  startAutoComplete,
+  togglePencilNote,
+  undoLastAction,
+  useSmartHint,
+} from './session';
+import type { GridGeometry, SudokuBoard, SudokuPuzzle } from './types';
+
+const geometry4: GridGeometry = { size: 4, box: { rows: 2, columns: 2 } };
+const twoBlankPuzzle: SudokuPuzzle = {
+  id: 'two-blank-4x4',
+  geometry: geometry4,
+  givens: [
+    [1, null, 3, 4],
+    [3, 4, 1, null],
+    [2, 1, 4, 3],
+    [4, 3, 2, 1],
+  ],
+  difficulty: 'easy',
+};
+
+describe('game session transitions', () => {
+  it('scores entries, records mistakes, and undoes the mistake without mutating the puzzle', () => {
+    const session = createGameSession(twoBlankPuzzle);
+    expect(session.state.score).toBe(210);
+
+    const mistaken = enterValue(session, { row: 0, column: 1 }, 4, 100);
+    expect(mistaken.state.entries[0]?.[1]).toEqual({
+      value: 4,
+      validity: 'invalid',
+      source: 'player',
+    });
+    expect(mistaken.state.mistakes).toBe(1);
+    expect(mistaken.state.score).toBe(200);
+
+    const undone = undoLastAction(mistaken);
+    expect(undone.state.entries[0]?.[1]).toBeNull();
+    expect(undone.state.mistakes).toBe(0);
+    expect(undone.state.score).toBe(210);
+    expect(twoBlankPuzzle.givens[0]?.[1]).toBeNull();
+  });
+
+  it('ends the attempt at the configured mistake limit', () => {
+    const session = createGameSession(twoBlankPuzzle, { mistakeLimit: 1 });
+    const lost = enterValue(session, { row: 0, column: 1 }, 4, 1234);
+
+    expect(lost.state.completion).toEqual({
+      status: 'lost',
+      completedAt: 1234,
+      reason: 'mistake-limit',
+    });
+    expect(enterValue(lost, { row: 0, column: 1 }, 2)).toBe(lost);
+  });
+
+  it('keeps the score floor at 50 after repeated mistakes', () => {
+    let session = createGameSession(twoBlankPuzzle, { mistakeLimit: null });
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      session = enterValue(session, { row: 0, column: 1 }, 4, 200 + attempt);
+    }
+
+    expect(session.state.score).toBe(50);
+    expect(session.state.mistakes).toBe(20);
+  });
+
+  it('clears notes on entry and removes a valid digit from peer notes', () => {
+    let session = createGameSession(twoBlankPuzzle);
+    session = togglePencilNote(session, { row: 0, column: 2 }, 2);
+    session = togglePencilNote(session, { row: 1, column: 3 }, 2);
+    session = enterValue(session, { row: 0, column: 1 }, 2, 200);
+
+    expect(session.state.notes[0]?.[2]).toEqual([]);
+    expect(session.state.notes[1]?.[3]).toEqual([2]);
+    expect(session.state.entries[0]?.[1]?.validity).toBe('valid');
+  });
+
+  it('fills Fast Pencil notes only in empty cells', () => {
+    const session = applyFastPencil(createGameSession(twoBlankPuzzle));
+
+    expect(session.state.notes[0]?.[1]).toEqual([2]);
+    expect(session.state.notes[1]?.[3]).toEqual([2]);
+    expect(session.state.notes[0]?.[0]).toEqual([]);
+  });
+
+  it('erases an editable cell and its notes, with undo restoring the notes', () => {
+    const withNote = togglePencilNote(createGameSession(twoBlankPuzzle), { row: 0, column: 1 }, 3);
+    const erased = eraseCell(withNote, { row: 0, column: 1 });
+
+    expect(erased.state.entries[0]?.[1]).toBeNull();
+    expect(erased.state.notes[0]?.[1]).toEqual([]);
+    expect(undoLastAction(erased).state.notes[0]?.[1]).toEqual([3]);
+  });
+
+  it('does not refund a Smart Hint when the action is undone', () => {
+    const session = createGameSession(twoBlankPuzzle, { availableHints: 1 });
+    const hinted = useSmartHint(session, { row: 0, column: 1 }, 300);
+    expect(hinted.hint).toEqual({
+      cell: { row: 0, column: 1 },
+      digit: 2,
+      explanation: 'This value fits the row, column, and box and preserves a valid completion.',
+    });
+    expect(hinted.session.availableHints).toBe(0);
+    expect(hinted.session.state.hintsUsed).toBe(1);
+
+    const undone = undoLastAction(hinted.session);
+    expect(undone.state.entries[0]?.[1]).toBeNull();
+    expect(undone.state.hintsUsed).toBe(1);
+    expect(undone.availableHints).toBe(0);
+  });
+
+  it('runs Auto Complete at 95% correct editable cells and prevents undo while running', () => {
+    const geometry: GridGeometry = { size: 6, box: { rows: 2, columns: 3 } };
+    const solution: SudokuBoard = [
+      [1, 2, 3, 4, 5, 6],
+      [4, 5, 6, 1, 2, 3],
+      [2, 3, 4, 5, 6, 1],
+      [5, 6, 1, 2, 3, 4],
+      [3, 4, 5, 6, 1, 2],
+      [6, 1, 2, 3, 4, 5],
+    ];
+    const givens: SudokuBoard = solution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex * 6 + columnIndex < 16 ? value : null)),
+    );
+    const puzzle: SudokuPuzzle = {
+      id: 'nineteen-of-twenty-correct',
+      geometry,
+      givens,
+      difficulty: 'medium',
+    };
+    let session = createGameSession(puzzle);
+    let editableCells = 0;
+
+    for (let row = 0; row < 6; row += 1) {
+      for (let column = 0; column < 6; column += 1) {
+        if (givens[row]?.[column] === null) {
+          if (editableCells < 19) {
+            const value = solution[row]?.[column];
+            if (value !== undefined && value !== null) {
+              session = enterValue(session, { row, column }, value, 400);
+            }
+          }
+          editableCells += 1;
+        }
+      }
+    }
+
+    const running = startAutoComplete(session);
+    expect(running.state.autoComplete).toBe('running');
+    expect(undoLastAction(running)).toBe(running);
+
+    const completed = finishAutoComplete(running, 500);
+    expect(completed.state.completion).toEqual({
+      status: 'won',
+      completedAt: 500,
+      elapsedSeconds: 0,
+    });
+    expect(completed.state.entries[5]?.[5]).toEqual({
+      value: 5,
+      validity: 'valid',
+      source: 'auto-complete',
+    });
+  });
+});

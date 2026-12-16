@@ -66,13 +66,6 @@ export type SolvingTechnique =
   | 'swordfish'
   | 'xy-wing';
 
-export interface PuzzleLevel {
-  /** One-based level in the selected difficulty's sequence. */
-  readonly number: number;
-  /** Stable IDs for this level's puzzle batch. */
-  readonly puzzleIds: readonly string[];
-}
-
 export interface PuzzleRating {
   readonly score: number;
   /** Techniques encountered by the rating solver, in solve order. */
@@ -86,7 +79,6 @@ export interface SudokuPuzzle {
   readonly geometry: GridGeometry;
   readonly givens: SudokuBoard;
   readonly difficulty: DifficultyMode;
-  readonly level: number;
   readonly rating?: PuzzleRating;
   /** Optional canonical solution for catalog integrity checks and hints. */
   readonly referenceSolution?: SudokuBoard;
@@ -128,10 +120,11 @@ export interface SudokuSessionState {
   readonly completion: CompletionState;
 }
 
-/** Progress is independent for each difficulty and advances only on wins. */
+/** Puzzle rotation is independent for each difficulty. */
 export interface DifficultyProgress {
   readonly difficulty: DifficultyMode;
-  readonly currentLevel: number;
-  readonly completedPuzzleIds: readonly string[];
-  readonly assignedPuzzleIds: readonly string[];
+  /** Puzzle IDs already assigned during the current no-repeat cycle. */
+  readonly usedPuzzleIds: readonly string[];
+  /** Kept assigned through a loss so Restart can replay the same puzzle. */
+  readonly assignedPuzzleId: string | null;
 }

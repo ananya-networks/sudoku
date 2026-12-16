@@ -66,7 +66,7 @@
 
 #### Sudoku engine core
 
-- [ ] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, per-mode pool selection, and completion state; remove level-specific types.
+- [x] Define UI-independent types for puzzles, grid size, box dimensions, givens, entries, notes, difficulty modes, per-mode pool selection, and completion state; remove level-specific types.
 - [x] Implement generic row, column, and box validation for 4×4 (2×2 boxes), 6×6 (2×3 boxes), 8×8 (2×4 boxes), and 9×9 (3×3 boxes). The Version 1 game UI and catalog use 9×9 only.
 - [x] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
 - [x] Support multiple valid solutions; any fully completed, rule-valid board is a win.
@@ -75,14 +75,14 @@
 #### Game-session and progression domain
 
 - [x] Implement UI-independent session transitions for entries, mistakes, score, undo, hints, Auto Complete, win, and loss, using the Sudoku engine for rule results.
-- [ ] Replace level-based progress with independent shuffled puzzle pools per mode, no repeats until pool exhaustion, and cumulative win counts without level gates.
+- [x] Replace level-based progress with independent shuffled puzzle pools per mode, no repeats until pool exhaustion, and cumulative win counts without level gates.
 - [x] Keep puzzle assignment, restart behavior, and progression decisions in the domain/data layers; do not put them in React Native page components.
 
 ### Exit criteria
 
 - [x] Engine, session, and progression functions can be used without rendering UI.
 - [x] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
-- [ ] Session scoring, undo, hints, outcomes, and level-free puzzle rotation match Sections 4–5 of the design document.
+- [x] Session scoring, undo, hints, outcomes, and level-free puzzle rotation match Sections 4–5 of the design document.
 - [x] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
 - [ ] React Native screens render domain state and dispatch actions without implementing game rules or progression.
 

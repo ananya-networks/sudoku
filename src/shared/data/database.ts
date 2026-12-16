@@ -26,12 +26,8 @@ const initialSchemaSql = `
 
   CREATE TABLE v1_mode_progress (
     mode TEXT PRIMARY KEY CHECK (mode IN ('beginner', 'easy', 'medium', 'hard', 'expert', 'extreme')),
-    current_level INTEGER NOT NULL DEFAULT 1 CHECK (current_level BETWEEN 1 AND 75),
-    wins_in_level INTEGER NOT NULL DEFAULT 0 CHECK (wins_in_level BETWEEN 0 AND 19),
-    next_puzzle_index INTEGER NOT NULL DEFAULT 0 CHECK (next_puzzle_index BETWEEN 0 AND 1499),
     used_puzzle_ids_json TEXT NOT NULL DEFAULT '[]',
-    assigned_puzzle_id TEXT,
-    assigned_slot_index INTEGER CHECK (assigned_slot_index BETWEEN 0 AND 19)
+    assigned_puzzle_id TEXT
   );
 
   INSERT INTO v1_mode_progress (mode) VALUES
@@ -57,7 +53,6 @@ const initialSchemaSql = `
     id INTEGER PRIMARY KEY CHECK (id = 1),
     puzzle_id TEXT NOT NULL,
     mode TEXT NOT NULL CHECK (mode IN ('beginner', 'easy', 'medium', 'hard', 'expert', 'extreme')),
-    level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 75),
     entries_json TEXT NOT NULL,
     notes_json TEXT NOT NULL,
     selected_cell_index INTEGER CHECK (selected_cell_index BETWEEN 0 AND 80),
