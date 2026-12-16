@@ -1,7 +1,9 @@
 import type {
   BoardValidationResult,
+  CandidateGrid,
   CellPosition,
   CompatibleCompletionResult,
+  EntriesGrid,
   GridGeometry,
   SudokuBoard,
   SudokuConflict,
@@ -111,6 +113,53 @@ export function isWinningBoard(board: SudokuBoard, geometry: GridGeometry): bool
   return board.every((row) => row.every((value) => value !== null));
 }
 
+/** Calculate Fast Fill candidates for each empty cell; filled cells have no candidates. */
+export function calculateCandidates(board: SudokuBoard, geometry: GridGeometry): CandidateGrid {
+  return board.map((row, rowIndex) =>
+    row.map((value, columnIndex) =>
+      value === null ? getCellCandidates(board, geometry, { row: rowIndex, column: columnIndex }) : [],
+    ),
+  );
+}
+
+/**
+ * Check Auto Complete's separate correctness threshold. Invalid entries are
+ * ignored; valid entries must still admit a shared compatible completion.
+ */
+export function isAutoCompleteEligible(givens: SudokuBoard, entries: EntriesGrid, geometry: GridGeometry): boolean {
+  if (!validateBoard(givens, geometry).isValid || entries.length !== geometry.size) {
+    return false;
+  }
+
+  if (entries.some((row) => row.length !== geometry.size)) {
+    return false;
+  }
+
+  let editableCellCount = 0;
+  let correctEntryCount = 0;
+  const boardWithValidEntries = givens.map((row, rowIndex) =>
+    row.map((given, columnIndex) => {
+      if (given !== null) {
+        return given;
+      }
+
+      editableCellCount += 1;
+      const entry = entries[rowIndex]?.[columnIndex];
+      if (entry?.validity === 'valid') {
+        correctEntryCount += 1;
+        return entry.value;
+      }
+      return null;
+    }),
+  );
+
+  if (editableCellCount === 0 || correctEntryCount * 100 < editableCellCount * 95) {
+    return false;
+  }
+
+  return findCompatibleCompletion(boardWithValidEntries, geometry).hasCompletion;
+}
+
 /**
  * Find one valid completion compatible with every value already on the board.
  * To check a proposed entry, pass a copy of the current board with that entry
@@ -165,7 +214,7 @@ function solveBoard(board: (number | null)[][], geometry: GridGeometry): SudokuB
   return null;
 }
 
-function getCellCandidates(board: (number | null)[][], geometry: GridGeometry, cell: CellPosition): number[] {
+function getCellCandidates(board: SudokuBoard, geometry: GridGeometry, cell: CellPosition): number[] {
   const usedDigits = new Set<number>();
 
   for (let index = 0; index < geometry.size; index += 1) {

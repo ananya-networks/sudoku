@@ -58,7 +58,7 @@
 
 ## Workstream 1 — Sudoku engine and game-session domain
 
-**Status:** Not started
+**Status:** In progress
 
 **Boundary:** This workstream contains UI-independent Sudoku rules, game-session transitions, and progression logic. It does not contain React Native screens or components.
 
@@ -70,20 +70,20 @@
 - [x] Implement generic row, column, and box validation for 4×4 (2×2 boxes), 6×6 (2×3 boxes), 8×8 (2×4 boxes), and 9×9 (3×3 boxes). The Version 1 game UI and catalog use 9×9 only.
 - [x] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
 - [x] Support multiple valid solutions; any fully completed, rule-valid board is a win.
-- [ ] Implement candidate calculation for Fast Pencil and Auto Complete eligibility.
+- [x] Implement candidate calculation for Fast Pencil and Auto Complete eligibility.
 
 #### Game-session and progression domain
 
-- [ ] Implement UI-independent session transitions for entries, mistakes, score, undo, hints, Auto Complete, win, and loss, using the Sudoku engine for rule results.
-- [ ] Implement per-mode level progress: Level 1 start, 20 puzzle wins per level, and no advancement for losses or abandoned sessions.
-- [ ] Keep puzzle assignment, restart behavior, and progression decisions in the domain/data layers; do not put them in React Native page components.
+- [x] Implement UI-independent session transitions for entries, mistakes, score, undo, hints, Auto Complete, win, and loss, using the Sudoku engine for rule results.
+- [x] Implement per-mode level progress: Level 1 start, 20 puzzle wins per level, and no advancement for losses or abandoned sessions.
+- [x] Keep puzzle assignment, restart behavior, and progression decisions in the domain/data layers; do not put them in React Native page components.
 
 ### Exit criteria
 
-- [ ] Engine, session, and progression functions can be used without rendering UI.
-- [ ] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
-- [ ] Session scoring, undo, hints, outcomes, and progression match Sections 4–5 of the design document.
-- [ ] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
+- [x] Engine, session, and progression functions can be used without rendering UI.
+- [x] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
+- [x] Session scoring, undo, hints, outcomes, and progression match Sections 4–5 of the design document.
+- [x] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
 - [ ] React Native screens render domain state and dispatch actions without implementing game rules or progression.
 
 ---

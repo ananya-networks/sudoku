@@ -1,5 +1,11 @@
-import { findCompatibleCompletion, isWinningBoard } from './engine';
-import type { CellPosition, GridGeometry, SudokuBoard } from './types';
+import {
+  calculateCandidates,
+  findCompatibleCompletion,
+  isAutoCompleteEligible,
+  isWinningBoard,
+  validateBoard,
+} from './engine';
+import type { CellPosition, EntriesGrid, GridGeometry, SudokuBoard } from './types';
 
 const geometry: GridGeometry = {
   size: 9,
@@ -132,6 +138,39 @@ describe('findCompatibleCompletion', () => {
     });
     expect(board).toEqual(originalBoard);
   });
+
+  it('rejects a locally legal entry that leaves no compatible completion', () => {
+    const board: SudokuBoard = [
+      [2, null, null, null, null, 9, null, null, null],
+      [null, 9, null, 5, null, null, null, 6, null],
+      [8, 1, 5, null, 7, null, 9, null, null],
+      [1, null, null, null, 6, 7, null, 9, null],
+      [9, null, null, 4, 5, null, null, null, 2],
+      [null, 3, null, null, null, null, null, null, 8],
+      [null, 5, null, null, null, null, 8, 2, null],
+      [4, null, null, null, null, null, null, 1, 6],
+      [3, null, null, 2, null, null, null, null, 7],
+    ];
+    const candidates = calculateCandidates(board, geometry);
+    const impossibleEntry = board.some((row, rowIndex) =>
+      row.some((value, columnIndex) => {
+        if (value !== null) {
+          return false;
+        }
+
+        return (candidates[rowIndex]?.[columnIndex] ?? []).some((candidate) => {
+          const boardWithEntry = board.map((candidateRow, candidateRowIndex) =>
+            candidateRow.map((cell, candidateColumnIndex) =>
+              candidateRowIndex === rowIndex && candidateColumnIndex === columnIndex ? candidate : cell,
+            ),
+          );
+          return !findCompatibleCompletion(boardWithEntry, geometry).hasCompletion;
+        });
+      }),
+    );
+
+    expect(impossibleEntry).toBe(true);
+  });
 });
 
 describe('isWinningBoard', () => {
@@ -170,5 +209,105 @@ describe('isWinningBoard', () => {
     expect(isWinningBoard(alternateSolution, smallGeometry)).toBe(true);
     expect(isWinningBoard(incompleteBoard, smallGeometry)).toBe(false);
     expect(isWinningBoard(invalidBoard, smallGeometry)).toBe(false);
+  });
+});
+
+describe('engine behavior across supported grid sizes', () => {
+  const geometries: GridGeometry[] = [
+    { size: 4, box: { rows: 2, columns: 2 } },
+    { size: 6, box: { rows: 2, columns: 3 } },
+    { size: 8, box: { rows: 2, columns: 4 } },
+    { size: 9, box: { rows: 3, columns: 3 } },
+  ];
+
+  it.each(geometries)('validates, calculates candidates, and detects wins for a $size×$size grid', (gridGeometry) => {
+    const { size, box } = gridGeometry;
+    const solution: SudokuBoard = Array.from({ length: size }, (_, row) =>
+      Array.from(
+        { length: size },
+        (_, column) => ((row * box.columns + Math.floor(row / box.rows) + column) % size) + 1,
+      ),
+    );
+    const partialBoard = solution.map((row) => [...row]);
+    partialBoard[0]![0] = null;
+
+    expect(validateBoard(solution, gridGeometry)).toEqual({ isValid: true, conflicts: [], invalidCells: [] });
+    expect(isWinningBoard(solution, gridGeometry)).toBe(true);
+    expect(isWinningBoard(partialBoard, gridGeometry)).toBe(false);
+    expect(calculateCandidates(partialBoard, gridGeometry)[0]?.[0]).toEqual([solution[0]?.[0]]);
+
+    const duplicateBoard = solution.map((row) => [...row]);
+    duplicateBoard[0]![1] = duplicateBoard[0]![0]!;
+    expect(validateBoard(duplicateBoard, gridGeometry).isValid).toBe(false);
+    expect(isWinningBoard(duplicateBoard, gridGeometry)).toBe(false);
+  });
+});
+
+describe('calculateCandidates', () => {
+  it('returns possible digits for empty cells and no candidates for filled cells', () => {
+    const board: SudokuBoard = [
+      [1, null, 3, 4],
+      [3, 4, 1, null],
+      [2, 1, 4, 3],
+      [4, 3, 2, 1],
+    ];
+    const smallGeometry: GridGeometry = {
+      size: 4,
+      box: { rows: 2, columns: 2 },
+    };
+
+    expect(calculateCandidates(board, smallGeometry)).toEqual([
+      [[], [2], [], []],
+      [[], [], [], [2]],
+      [[], [], [], []],
+      [[], [], [], []],
+    ]);
+  });
+});
+
+describe('isAutoCompleteEligible', () => {
+  const largeGeometry: GridGeometry = {
+    size: 6,
+    box: { rows: 2, columns: 3 },
+  };
+  const solution: SudokuBoard = [
+    [1, 2, 3, 4, 5, 6],
+    [4, 5, 6, 1, 2, 3],
+    [2, 3, 4, 5, 6, 1],
+    [5, 6, 1, 2, 3, 4],
+    [3, 4, 5, 6, 1, 2],
+    [6, 1, 2, 3, 4, 5],
+  ];
+  const givens: SudokuBoard = solution.map((row, rowIndex) =>
+    row.map((value, columnIndex) => (rowIndex * 6 + columnIndex < 16 ? value : null)),
+  );
+
+  function createEntries(correctEntryCount: number, includeIncorrectEntry: boolean): EntriesGrid {
+    let editableIndex = 0;
+    return solution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => {
+        if (givens[rowIndex]?.[columnIndex] !== null) {
+          return null;
+        }
+        if (value === null) {
+          return null;
+        }
+
+        const index = editableIndex;
+        editableIndex += 1;
+        if (index < correctEntryCount) {
+          return { value, validity: 'valid', source: 'player' };
+        }
+        if (includeIncorrectEntry && index === correctEntryCount) {
+          return { value: (value % 6) + 1, validity: 'invalid', source: 'player' };
+        }
+        return null;
+      }),
+    );
+  }
+
+  it('requires 95% correct editable cells, not merely filled cells', () => {
+    expect(isAutoCompleteEligible(givens, createEntries(19, false), largeGeometry)).toBe(true);
+    expect(isAutoCompleteEligible(givens, createEntries(18, true), largeGeometry)).toBe(false);
   });
 });
