@@ -19,24 +19,13 @@ export function BottomNavigation() {
       {tabs.map((tab) => {
         const selected = pathname === tab.href;
         const label = (
-          <Text
-            style={[
-              styles.label,
-              selected && styles.selectedLabel,
-              'disabled' in tab && styles.disabledLabel,
-            ]}
-          >
+          <Text style={[styles.label, selected && styles.selectedLabel, 'disabled' in tab && styles.disabledLabel]}>
             {tab.label}
           </Text>
         );
 
         return 'disabled' in tab ? (
-          <View
-            key={tab.label}
-            style={styles.tab}
-            accessibilityRole="tab"
-            accessibilityState={{ disabled: true }}
-          >
+          <View key={tab.label} style={styles.tab} accessibilityRole="tab" accessibilityState={{ disabled: true }}>
             {label}
           </View>
         ) : (

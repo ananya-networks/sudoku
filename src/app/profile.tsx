@@ -10,9 +10,7 @@ export default function ProfileRoute() {
     <AppScreen footer={<BottomNavigation />}>
       <Text style={styles.title}>Personal</Text>
       <SurfaceCard title="Your progress">
-        <Text style={styles.body}>
-          Your stats, achievements, and completed wins will appear here.
-        </Text>
+        <Text style={styles.body}>Your stats, achievements, and completed wins will appear here.</Text>
       </SurfaceCard>
       <Link href="/settings" style={styles.settingsLink}>
         Settings

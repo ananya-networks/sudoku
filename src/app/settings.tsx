@@ -12,9 +12,7 @@ export default function SettingsRoute() {
       </Link>
       <Text style={styles.title}>Settings</Text>
       <SurfaceCard title="Preferences">
-        <Text style={styles.body}>
-          Game, sound, and appearance preferences will be available here.
-        </Text>
+        <Text style={styles.body}>Game, sound, and appearance preferences will be available here.</Text>
       </SurfaceCard>
     </AppScreen>
   );

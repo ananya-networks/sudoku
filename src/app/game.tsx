@@ -17,9 +17,7 @@ export default function GameRoute() {
         </Link>
       </View>
       <SurfaceCard title="Your game">
-        <Text style={styles.body}>
-          The puzzle board and game controls will be shown here.
-        </Text>
+        <Text style={styles.body}>The puzzle board and game controls will be shown here.</Text>
       </SurfaceCard>
     </AppScreen>
   );

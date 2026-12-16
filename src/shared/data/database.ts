@@ -72,13 +72,9 @@ const initialSchemaSql = `
 `;
 
 export async function initializeDatabase(database: SQLiteDatabase): Promise<void> {
-  await database.execAsync(
-    'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;',
-  );
+  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
-  const result = await database.getFirstAsync<{ user_version: number }>(
-    'PRAGMA user_version',
-  );
+  const result = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const currentVersion = result?.user_version ?? 0;
 
   if (currentVersion === schemaVersion) {

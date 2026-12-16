@@ -19,17 +19,13 @@ export default function HomeRoute() {
         <Text style={styles.subtitle}>A little focus goes a long way.</Text>
       </View>
       <SurfaceCard title="Ready for a puzzle?">
-        <Text style={styles.body}>
-          Start a relaxing Sudoku session at your own pace.
-        </Text>
+        <Text style={styles.body}>Start a relaxing Sudoku session at your own pace.</Text>
         <Link href="/game" style={styles.primaryAction}>
           Start playing
         </Link>
       </SurfaceCard>
       <SurfaceCard title="Weekly Play">
-        <Text style={styles.body}>
-          Your completed games and best times will appear here.
-        </Text>
+        <Text style={styles.body}>Your completed games and best times will appear here.</Text>
       </SurfaceCard>
     </AppScreen>
   );

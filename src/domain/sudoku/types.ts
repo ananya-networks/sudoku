@@ -42,20 +42,12 @@ export interface BoardValidationResult {
 
 /** Result of checking whether the current entries admit any valid completion. */
 export type CompatibleCompletionResult =
-  | { readonly hasCompletion: false }
-  | { readonly hasCompletion: true; readonly completion: SudokuBoard };
+  { readonly hasCompletion: false } | { readonly hasCompletion: true; readonly completion: SudokuBoard };
 
 /** Notes are kept per cell and do not participate in Sudoku validation. */
 export type NotesGrid = SudokuGrid<readonly SudokuDigit[]>;
 
-export const DIFFICULTY_MODES = [
-  'beginner',
-  'easy',
-  'medium',
-  'hard',
-  'expert',
-  'extreme',
-] as const;
+export const DIFFICULTY_MODES = ['beginner', 'easy', 'medium', 'hard', 'expert', 'extreme'] as const;
 
 export type DifficultyMode = (typeof DIFFICULTY_MODES)[number];
 
