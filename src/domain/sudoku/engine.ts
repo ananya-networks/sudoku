@@ -102,6 +102,15 @@ export function validateBoard(board: SudokuBoard, geometry: GridGeometry): Board
   };
 }
 
+/** A win is any complete board that follows the rules for its geometry. */
+export function isWinningBoard(board: SudokuBoard, geometry: GridGeometry): boolean {
+  if (!validateBoard(board, geometry).isValid) {
+    return false;
+  }
+
+  return board.every((row) => row.every((value) => value !== null));
+}
+
 /**
  * Find one valid completion compatible with every value already on the board.
  * To check a proposed entry, pass a copy of the current board with that entry

@@ -1,4 +1,4 @@
-import { findCompatibleCompletion } from './engine';
+import { findCompatibleCompletion, isWinningBoard } from './engine';
 import type { CellPosition, GridGeometry, SudokuBoard } from './types';
 
 const geometry: GridGeometry = {
@@ -131,5 +131,44 @@ describe('findCompatibleCompletion', () => {
       ],
     });
     expect(board).toEqual(originalBoard);
+  });
+});
+
+describe('isWinningBoard', () => {
+  const smallGeometry: GridGeometry = {
+    size: 4,
+    box: { rows: 2, columns: 2 },
+  };
+
+  it('accepts alternate complete solutions and rejects incomplete or invalid boards', () => {
+    const firstSolution: SudokuBoard = [
+      [1, 2, 3, 4],
+      [3, 4, 1, 2],
+      [2, 1, 4, 3],
+      [4, 3, 2, 1],
+    ];
+    const alternateSolution: SudokuBoard = [
+      [2, 1, 3, 4],
+      [3, 4, 2, 1],
+      [1, 2, 4, 3],
+      [4, 3, 1, 2],
+    ];
+    const incompleteBoard: SudokuBoard = [
+      [1, 2, 3, null],
+      [3, 4, 1, 2],
+      [2, 1, 4, 3],
+      [4, 3, 2, 1],
+    ];
+    const invalidBoard: SudokuBoard = [
+      [1, 1, 3, 4],
+      [3, 4, 1, 2],
+      [2, 1, 4, 3],
+      [4, 3, 2, 1],
+    ];
+
+    expect(isWinningBoard(firstSolution, smallGeometry)).toBe(true);
+    expect(isWinningBoard(alternateSolution, smallGeometry)).toBe(true);
+    expect(isWinningBoard(incompleteBoard, smallGeometry)).toBe(false);
+    expect(isWinningBoard(invalidBoard, smallGeometry)).toBe(false);
   });
 });
