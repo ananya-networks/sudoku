@@ -95,7 +95,7 @@
 ### Tasks
 
 - [x] Build the puzzle-generator app separately from the mobile game.
-- [ ] Generate 1,500 solvable puzzles for each of the six difficulty modes, for 9,000 puzzles total.
+- [x] Generate 1,500 solvable puzzles for each of the six difficulty modes, for 9,000 puzzles total.
 - [ ] Validate and pre-rate the puzzles for their assigned mode.
 - [ ] Use the canonical technique tags in Section 3.5.3; record techniques applied by the rating solver and the hardest technique used for each puzzle.
 - [ ] Keep each mode's puzzles in one pool with a suitable range of ratings; do not divide pools into levels or batches.

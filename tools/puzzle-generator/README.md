@@ -4,6 +4,6 @@ This is a standalone TypeScript command-line app for authoring the mobile game's
 
 ## Run
 
-From this directory, use `npm start`. The command compiles the generator and its shared Sudoku domain types, then launches the CLI with Node.js. TypeScript is provided by the repository's development dependencies.
+From this directory, use `npm start`. By default, this generates 1,500 puzzles in each of the six difficulty pools and writes `output/generated-puzzles.json`. TypeScript is provided by the repository's development dependencies.
 
-The CLI currently reports the supported difficulty pools. Puzzle creation, rating, validation, and catalog export are tracked as subsequent Workstream 2 tasks in [`../../docs/plan.md`](../../docs/plan.md).
+Use `npm start -- --count 2 --seed 42 --output /tmp/sample-puzzles.json` to generate a smaller deterministic sample at a chosen location. Every generated puzzle has the mode's target blank count, a stored reference solution, and a unique solution. Difficulty rating and the mobile catalog export format are tracked as subsequent Workstream 2 tasks in [`../../docs/plan.md`](../../docs/plan.md).

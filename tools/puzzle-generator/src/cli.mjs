@@ -1,0 +1,52 @@
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { DIFFICULTY_MODES } = require('../dist/src/domain/sudoku/types.js');
+const { PUZZLES_PER_MODE, generatePuzzlePools } = require('../dist/tools/puzzle-generator/src/generator.js');
+
+function parseArguments(args) {
+  const values = { count: PUZZLES_PER_MODE, seed: 20_261_217, output: null, help: false };
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (argument === '--help' || argument === '-h') {
+      values.help = true;
+      continue;
+    }
+    const value = args[index + 1];
+    if (!value || value.startsWith('--')) throw new Error(`Missing value for ${argument}.`);
+    if (argument === '--count') values.count = Number(value);
+    else if (argument === '--seed') values.seed = Number(value);
+    else if (argument === '--output') values.output = value;
+    else throw new Error(`Unknown option: ${argument}`);
+    index += 1;
+  }
+  if (!Number.isSafeInteger(values.count) || values.count < 1) throw new Error('--count must be a positive integer.');
+  if (!Number.isSafeInteger(values.seed)) throw new Error('--seed must be a safe integer.');
+  return values;
+}
+
+const options = parseArguments(process.argv.slice(2));
+if (options.help) {
+  console.log('Generate unique-solvable Sudoku puzzle pools.');
+  console.log('Options: --count <per-mode count> --seed <integer> --output <file>');
+  process.exit(0);
+}
+
+const pools = generatePuzzlePools({
+  countPerMode: options.count,
+  seed: options.seed,
+  onProgress: (completed, total, difficulty) => {
+    if (completed % 100 === 0 || completed === total) {
+      console.log(`Generated ${completed}/${total} puzzles (latest: ${difficulty}).`);
+    }
+  },
+});
+
+const defaultOutput = resolve(dirname(fileURLToPath(import.meta.url)), '../output/generated-puzzles.json');
+const outputPath = options.output ? resolve(process.cwd(), options.output) : defaultOutput;
+await mkdir(dirname(outputPath), { recursive: true });
+await writeFile(outputPath, `${JSON.stringify({ seed: options.seed, pools })}\n`, 'utf8');
+console.log(`Wrote ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);
