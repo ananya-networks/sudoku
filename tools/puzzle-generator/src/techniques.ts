@@ -27,6 +27,7 @@ export interface TechniqueSolveResult {
   readonly techniques: readonly SolvingTechnique[];
   readonly hardestTechnique: SolvingTechnique;
   readonly logicSolved: boolean;
+  readonly techniqueApplications: Readonly<Record<SolvingTechnique, number>>;
 }
 
 export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
@@ -34,6 +35,7 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
   const candidates = calculateCandidates(givens, GEOMETRY).map((row) => row.map((values) => [...values]));
   const usedTechniques: SolvingTechnique[] = [];
   const techniqueSet = new Set<SolvingTechnique>();
+  const techniqueApplications = emptyTechniqueCounts();
   const units = createUnits();
   const peers = createPeerMap(units);
 
@@ -66,6 +68,7 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
 
   const apply = (technique: SolvingTechnique, operation: () => boolean): boolean => {
     if (!operation()) return false;
+    techniqueApplications[technique] += 1;
     if (!techniqueSet.has(technique)) {
       techniqueSet.add(technique);
       usedTechniques.push(technique);
@@ -122,6 +125,24 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
     techniques: usedTechniques,
     hardestTechnique,
     logicSolved: board.every((row) => row.every((value) => value !== null)),
+    techniqueApplications,
+  };
+}
+
+function emptyTechniqueCounts(): Record<SolvingTechnique, number> {
+  return {
+    'full-house': 0,
+    'naked-single': 0,
+    'hidden-single': 0,
+    'hidden-pair': 0,
+    'naked-pair': 0,
+    'naked-triple': 0,
+    'hidden-triple': 0,
+    pointing: 0,
+    claiming: 0,
+    'x-wing': 0,
+    swordfish: 0,
+    'xy-wing': 0,
   };
 }
 

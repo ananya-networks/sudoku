@@ -5,15 +5,17 @@ import { EMPTY_CELLS_BY_MODE, type GeneratedPuzzle } from './generator';
 import { solveWithTechniques } from './techniques';
 
 export interface PreRating {
-  /** Deterministic score based on forced placements and search effort. */
+  /** Deterministic score based on technique use, candidate pressure, and search effort. */
   readonly score: number;
   readonly emptyCells: number;
+  readonly initialCandidateCount: number;
   readonly searchNodes: number;
   readonly branchDepth: number;
   readonly techniques: readonly SolvingTechnique[];
+  readonly techniqueApplications: Readonly<Record<SolvingTechnique, number>>;
   readonly hardestTechnique: SolvingTechnique;
   readonly logicSolved: boolean;
-  readonly method: 'search-effort-v1';
+  readonly method: 'solver-effort+techniques+candidate-pressure-v2';
 }
 
 export type RatedPuzzle = GeneratedPuzzle & { readonly rating: PreRating };
@@ -24,6 +26,8 @@ export interface ModeRatingSummary {
   readonly count: number;
   readonly scoreRange: { readonly min: number; readonly median: number; readonly max: number };
   readonly searchNodeRange: { readonly min: number; readonly median: number; readonly max: number };
+  readonly distinctRatingCount: number;
+  readonly candidatePressureRange: { readonly min: number; readonly median: number; readonly max: number };
   readonly logicSolvedCount: number;
   readonly hardestTechniques: Readonly<Record<SolvingTechnique, number>>;
 }
@@ -84,15 +88,24 @@ function ratePuzzle(puzzle: GeneratedPuzzle, expectedMode: DifficultyMode, index
     throw new Error(`${location} has ${effort.solutionCount === 0 ? 'no solution' : 'multiple solutions'}.`);
   }
   const techniqueResult = solveWithTechniques(puzzle.givens);
+  const techniqueScore = TECHNIQUE_IDS.reduce(
+    (score, technique) => score + TECHNIQUE_WEIGHTS[technique] * techniqueResult.techniqueApplications[technique],
+    0,
+  );
+  const initialCandidateCount = calculateCandidates(puzzle.givens, { size: 9, box: { rows: 3, columns: 3 } })
+    .flat()
+    .reduce((count, candidates) => count + candidates.length, 0);
   const rating: PreRating = {
-    score: emptyCells + effort.forcedPlacements + effort.searchNodes * 10 + effort.branchDepth * 100,
+    score: techniqueScore + initialCandidateCount * 5 + effort.forcedPlacements + effort.searchNodes * 10 + effort.branchDepth * 100,
     emptyCells,
+    initialCandidateCount,
     searchNodes: effort.searchNodes,
     branchDepth: effort.branchDepth,
     techniques: techniqueResult.techniques,
+    techniqueApplications: techniqueResult.techniqueApplications,
     hardestTechnique: techniqueResult.hardestTechnique,
     logicSolved: techniqueResult.logicSolved,
-    method: 'search-effort-v1',
+    method: 'solver-effort+techniques+candidate-pressure-v2',
   };
   return { ...puzzle, rating };
 }
@@ -155,11 +168,14 @@ function measureUniqueSolve(givens: SudokuBoard): SolveEffort {
 function summarizeMode(difficulty: DifficultyMode, puzzles: readonly RatedPuzzle[]): ModeRatingSummary {
   const scores = puzzles.map(({ rating }) => rating.score).sort((a, b) => a - b);
   const nodes = puzzles.map(({ rating }) => rating.searchNodes).sort((a, b) => a - b);
+  const candidatePressure = puzzles.map(({ rating }) => rating.initialCandidateCount).sort((a, b) => a - b);
   return {
     difficulty,
     count: puzzles.length,
     scoreRange: range(scores),
     searchNodeRange: range(nodes),
+    distinctRatingCount: new Set(scores).size,
+    candidatePressureRange: range(candidatePressure),
     logicSolvedCount: puzzles.filter(({ rating }) => rating.logicSolved).length,
     hardestTechniques: puzzles.reduce(
       (counts, { rating }) => ({ ...counts, [rating.hardestTechnique]: counts[rating.hardestTechnique] + 1 }),
@@ -167,6 +183,36 @@ function summarizeMode(difficulty: DifficultyMode, puzzles: readonly RatedPuzzle
     ),
   };
 }
+
+const TECHNIQUE_WEIGHTS: Readonly<Record<SolvingTechnique, number>> = {
+  'full-house': 1,
+  'naked-single': 2,
+  'hidden-single': 3,
+  'hidden-pair': 5,
+  'naked-pair': 5,
+  'naked-triple': 7,
+  'hidden-triple': 8,
+  pointing: 6,
+  claiming: 6,
+  'x-wing': 9,
+  swordfish: 11,
+  'xy-wing': 10,
+};
+
+const TECHNIQUE_IDS: readonly SolvingTechnique[] = [
+  'full-house',
+  'naked-single',
+  'hidden-single',
+  'hidden-pair',
+  'naked-pair',
+  'naked-triple',
+  'hidden-triple',
+  'pointing',
+  'claiming',
+  'x-wing',
+  'swordfish',
+  'xy-wing',
+];
 
 function emptyTechniqueCounts(): Record<SolvingTechnique, number> {
   return {
