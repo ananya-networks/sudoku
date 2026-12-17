@@ -58,7 +58,7 @@
 
 ## Workstream 1 — Sudoku engine and game-session domain
 
-**Status:** In progress
+**Status:** Complete
 
 **Boundary:** This workstream contains UI-independent Sudoku rules, game-session transitions, and progression logic. It does not contain React Native screens or components.
 
@@ -84,7 +84,6 @@
 - [x] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
 - [x] Session scoring, undo, hints, outcomes, and level-free puzzle rotation match Sections 4–5 of the design document.
 - [x] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
-- [ ] React Native screens render domain state and dispatch actions without implementing game rules or progression.
 
 ---
 
@@ -169,7 +168,7 @@
 - [ ] Provide Continue when an active puzzle exists.
 - [ ] Provide New Game and difficulty-mode selection.
 - [ ] Confirm before replacing an in-progress puzzle.
-- [ ] On mode selection, start the next unused puzzle from that mode's shuffled pool.
+- [ ] On mode selection, request the next unused puzzle from that mode's shuffled pool through the progression domain; keep pool rotation out of the Home screen.
 
 ### Exit criteria
 
@@ -201,6 +200,7 @@
 - [ ] A player can start a catalog puzzle and enter digits using Cell First.
 - [ ] The board and keypad fit the supported phone/tablet layouts.
 - [ ] The header, progress, digit counts, and navigation show the correct game state.
+- [ ] Game screens render domain state and dispatch actions without implementing game rules or puzzle progression.
 
 ---
 
