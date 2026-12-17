@@ -1,7 +1,8 @@
 import { calculateCandidates, isWinningBoard, validateBoard } from '../../../src/domain/sudoku/engine';
 import { DIFFICULTY_MODES } from '../../../src/domain/sudoku/types';
-import type { DifficultyMode, SudokuBoard } from '../../../src/domain/sudoku/types';
+import type { DifficultyMode, SolvingTechnique, SudokuBoard } from '../../../src/domain/sudoku/types';
 import { EMPTY_CELLS_BY_MODE, type GeneratedPuzzle } from './generator';
+import { solveWithTechniques } from './techniques';
 
 export interface PreRating {
   /** Deterministic score based on forced placements and search effort. */
@@ -9,6 +10,9 @@ export interface PreRating {
   readonly emptyCells: number;
   readonly searchNodes: number;
   readonly branchDepth: number;
+  readonly techniques: readonly SolvingTechnique[];
+  readonly hardestTechnique: SolvingTechnique;
+  readonly logicSolved: boolean;
   readonly method: 'search-effort-v1';
 }
 
@@ -20,6 +24,8 @@ export interface ModeRatingSummary {
   readonly count: number;
   readonly scoreRange: { readonly min: number; readonly median: number; readonly max: number };
   readonly searchNodeRange: { readonly min: number; readonly median: number; readonly max: number };
+  readonly logicSolvedCount: number;
+  readonly hardestTechniques: Readonly<Record<SolvingTechnique, number>>;
 }
 
 /** Validate puzzle/reference data and measure repeatable solver effort for every pool item. */
@@ -77,11 +83,15 @@ function ratePuzzle(puzzle: GeneratedPuzzle, expectedMode: DifficultyMode, index
   if (effort.solutionCount !== 1) {
     throw new Error(`${location} has ${effort.solutionCount === 0 ? 'no solution' : 'multiple solutions'}.`);
   }
+  const techniqueResult = solveWithTechniques(puzzle.givens);
   const rating: PreRating = {
     score: emptyCells + effort.forcedPlacements + effort.searchNodes * 10 + effort.branchDepth * 100,
     emptyCells,
     searchNodes: effort.searchNodes,
     branchDepth: effort.branchDepth,
+    techniques: techniqueResult.techniques,
+    hardestTechnique: techniqueResult.hardestTechnique,
+    logicSolved: techniqueResult.logicSolved,
     method: 'search-effort-v1',
   };
   return { ...puzzle, rating };
@@ -150,6 +160,28 @@ function summarizeMode(difficulty: DifficultyMode, puzzles: readonly RatedPuzzle
     count: puzzles.length,
     scoreRange: range(scores),
     searchNodeRange: range(nodes),
+    logicSolvedCount: puzzles.filter(({ rating }) => rating.logicSolved).length,
+    hardestTechniques: puzzles.reduce(
+      (counts, { rating }) => ({ ...counts, [rating.hardestTechnique]: counts[rating.hardestTechnique] + 1 }),
+      emptyTechniqueCounts(),
+    ),
+  };
+}
+
+function emptyTechniqueCounts(): Record<SolvingTechnique, number> {
+  return {
+    'full-house': 0,
+    'naked-single': 0,
+    'hidden-single': 0,
+    'hidden-pair': 0,
+    'naked-pair': 0,
+    'naked-triple': 0,
+    'hidden-triple': 0,
+    pointing: 0,
+    claiming: 0,
+    'x-wing': 0,
+    swordfish: 0,
+    'xy-wing': 0,
   };
 }
 

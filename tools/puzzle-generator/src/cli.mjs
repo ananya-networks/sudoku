@@ -49,7 +49,8 @@ const { pools, summaries } = validateAndRatePools(generatedPools);
 for (const summary of summaries) {
   console.log(
     `${summary.difficulty}: ${summary.count} validated, score ${summary.scoreRange.min}–${summary.scoreRange.max}, ` +
-      `search nodes ${summary.searchNodeRange.min}–${summary.searchNodeRange.max}.`,
+      `search nodes ${summary.searchNodeRange.min}–${summary.searchNodeRange.max}, ` +
+      `${summary.logicSolvedCount} solved by logic.`,
   );
 }
 
@@ -58,7 +59,7 @@ const outputPath = options.output ? resolve(process.cwd(), options.output) : def
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(
   outputPath,
-  `${JSON.stringify({ seed: options.seed, ratingMethod: 'search-effort-v1', summaries, pools })}\n`,
+  `${JSON.stringify({ seed: options.seed, ratingMethod: 'search-effort+techniques-v1', summaries, pools })}\n`,
   'utf8',
 );
 console.log(`Wrote ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);
