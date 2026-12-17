@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { DIFFICULTY_MODES } = require('../dist/src/domain/sudoku/types.js');
 const { PUZZLES_PER_MODE, generatePuzzlePools } = require('../dist/tools/puzzle-generator/src/generator.js');
+const { validateAndRatePools } = require('../dist/tools/puzzle-generator/src/rating.js');
 
 function parseArguments(args) {
   const values = { count: PUZZLES_PER_MODE, seed: 20_261_217, output: null, help: false };
@@ -35,7 +36,7 @@ if (options.help) {
   process.exit(0);
 }
 
-const pools = generatePuzzlePools({
+const generatedPools = generatePuzzlePools({
   countPerMode: options.count,
   seed: options.seed,
   onProgress: (completed, total, difficulty) => {
@@ -44,9 +45,20 @@ const pools = generatePuzzlePools({
     }
   },
 });
+const { pools, summaries } = validateAndRatePools(generatedPools);
+for (const summary of summaries) {
+  console.log(
+    `${summary.difficulty}: ${summary.count} validated, score ${summary.scoreRange.min}–${summary.scoreRange.max}, ` +
+      `search nodes ${summary.searchNodeRange.min}–${summary.searchNodeRange.max}.`,
+  );
+}
 
 const defaultOutput = resolve(dirname(fileURLToPath(import.meta.url)), '../output/generated-puzzles.json');
 const outputPath = options.output ? resolve(process.cwd(), options.output) : defaultOutput;
 await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, `${JSON.stringify({ seed: options.seed, pools })}\n`, 'utf8');
+await writeFile(
+  outputPath,
+  `${JSON.stringify({ seed: options.seed, ratingMethod: 'search-effort-v1', summaries, pools })}\n`,
+  'utf8',
+);
 console.log(`Wrote ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);
