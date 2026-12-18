@@ -61,7 +61,25 @@ const catalog = exportPuzzleCatalog(options.seed, pools);
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(
   outputPath,
-  `${JSON.stringify(catalog)}\n`,
+  `${formatJson(catalog)}\n`,
   'utf8',
 );
 console.log(`Exported ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);
+
+function formatJson(value, depth = 0) {
+  const indent = '  '.repeat(depth);
+  if (Array.isArray(value)) {
+    if (value.every((item) => item === null || typeof item !== 'object')) {
+      return `[${value.map((item) => JSON.stringify(item)).join(', ')}]`;
+    }
+    const items = value.map((item) => `${'  '.repeat(depth + 1)}${formatJson(item, depth + 1)}`);
+    return `[\n${items.join(',\n')}\n${indent}]`;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const properties = Object.entries(value).map(
+      ([key, item]) => `${'  '.repeat(depth + 1)}${JSON.stringify(key)}: ${formatJson(item, depth + 1)}`,
+    );
+    return `{\n${properties.join(',\n')}\n${indent}}`;
+  }
+  return JSON.stringify(value);
+}
