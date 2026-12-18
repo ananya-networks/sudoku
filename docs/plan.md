@@ -104,10 +104,9 @@
 
 ### Exit criteria
 
-- [ ] The generator produces the required per-mode puzzle pools and metadata without level batches.
-- [ ] Every exported puzzle parses and is solvable under the engine's rules.
-- [ ] Every exported puzzle includes technique tags and its hardest technique from the rating solver's solve path.
-- [ ] The game can use the exported catalog fully offline.
+- [x] The generator produces the required per-mode puzzle pools and metadata without level batches.
+- [x] Every exported puzzle parses and is solvable under the engine's rules.
+- [x] Every exported puzzle includes technique tags and its hardest technique from the rating solver's solve path.
 
 ---
 
