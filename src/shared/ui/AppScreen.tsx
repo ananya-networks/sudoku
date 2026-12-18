@@ -6,11 +6,12 @@ import { colors, spacing } from '../theme/tokens';
 type AppScreenProps = PropsWithChildren<{
   footer?: React.ReactNode;
   scroll?: boolean;
+  backgroundColor?: string;
 }>;
 
-export function AppScreen({ children, footer, scroll = true }: AppScreenProps) {
+export function AppScreen({ children, footer, scroll = true, backgroundColor = colors.background }: AppScreenProps) {
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor }]} edges={['top', 'bottom']}>
       {scroll ? (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {children}

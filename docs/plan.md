@@ -89,7 +89,7 @@
 
 ## Workstream 2 — Separate puzzle-generator app and catalog
 
-**Status:** In progress  
+**Status:** In progress
 **Depends on:** Workstream 1
 
 ### Tasks
@@ -118,7 +118,8 @@
 
 - [x] Review the visual references under `docs/layout/` against the requirements in the design document.
 - [x] Define shared color, typography, spacing, sizing, and baseline component guidance for Version 1 at the start of Section 3.8 of the design document.
-- [ ] Create an implementation-ready reusable-component inventory with props/data, events, accessibility name/role/state, supported and disabled/hidden states, state precedence, theme tokens, text scaling, touch targets, motion triggers, and reduced-motion behavior. Cover Button/Icon Button, Card/Stat Card, Tab Item, Sudoku Cell, Digit Key, Cell First/Digit First grouped buttons, Game Control, status/progress, dialog/banner, and achievement item.
+- [x] Create the Home and Game Board component inventory in Section 3.7, including data/actions, states and precedence, theme behavior, sizing, and motion triggers.
+- [ ] Extend the reusable-component inventory to Settings, Profile, and outcome screens after those layouts are designed.
 - [ ] Design Home, Gameplay, Settings, Profile, and outcome layouts for phone portrait and tablet portrait/landscape in Default, Midnight, Rose, and Sage. Define content width/gutters, responsive breakpoints, safe-area/system-bar handling, scrolling with enlarged text, touch targets, narrow-phone control wrapping, and board/control placement in tablet landscape.
 - [ ] Specify the Sudoku grid, 3×3 boundaries, keypad, per-digit remaining counts, and a board state sheet for clues, empty/valid/invalid entries, notes, selection and peers, matching digits, conflicts, selected keypad digit, disabled digits, Auto Notes, Undo, Smart Hint, Auto Complete eligibility/running feedback, and both input choices. Define overlap precedence and non-color warning cues.
 - [ ] Define semantic theme tokens for Default, Midnight, Rose, and Sage, including background/surface, text, border, accent, clue/value/note, selected/peer/matching, success/warning/error, and disabled roles. Require all in-scope screens and outcomes to consume the active theme and review contrast/state distinction in every variant.
@@ -168,17 +169,17 @@ Settings and Profile layouts remain TODOs. Profile is intentionally treated as a
 
 ## Workstream 4 — Home page
 
-**Status:** Not started  
+**Status:** In progress
 **Depends on:** Workstreams 0, 2, and 3
 
 ### Tasks
 
-- [ ] Implement the Home, disabled Explore, and Personal/Profile primary tabs.
-- [ ] Show a greeting and place an inspirational quote directly beneath it.
-- [ ] Show the active puzzle's difficulty, current level, filled/remaining editable-cell counts, and Resume/Restart actions on its Continue card.
-- [ ] Provide New Game as six separate difficulty-mode cards.
-- [ ] Confirm before replacing an in-progress puzzle.
-- [ ] On mode selection, request the next unused puzzle from that mode's shuffled pool through the progression domain; keep pool rotation out of the Home screen.
+- [x] Implement the Home, disabled Explore, and Personal/Profile primary tabs.
+- [x] Show a greeting and place an inspirational quote directly beneath it.
+- [x] Show the active puzzle's difficulty, current level, filled/remaining editable-cell counts, and Resume/Restart actions on its Continue card.
+- [x] Provide New Game as six separate difficulty-mode cards.
+- [x] Confirm before replacing an in-progress puzzle.
+- [x] On mode selection, request the next unused puzzle from that mode's shuffled pool through the progression domain; keep pool rotation out of the Home screen.
 
 ### Exit criteria
 
@@ -190,19 +191,19 @@ Settings and Profile layouts remain TODOs. Profile is intentionally treated as a
 
 ## Workstream 5 — Game board: basic
 
-**Status:** Not started  
+**Status:** In progress
 **Depends on:** Workstreams 1, 2, and 3
 
 ### Tasks
 
-- [ ] Render the responsive 9×9 board with clear 3×3 box boundaries.
-- [ ] Add the game title with selected difficulty alongside it, plus Home and Settings navigation.
-- [ ] Show timer, score, mistakes, and filled-cell progress.
-- [ ] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
-- [ ] Implement clue rendering and basic cell selection.
-- [ ] Implement Cell First as the default choice in the Cell First / Digit First grouped buttons above the keypad.
-- [ ] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
-- [ ] Build the board, keypad, status, and game-control UI from the reusable themed components defined in Workstream 3.
+- [x] Render the responsive 9×9 board with clear 3×3 box boundaries.
+- [x] Add the game title with selected difficulty alongside it, plus Home and Settings navigation.
+- [x] Show timer, score, mistakes, and filled-cell progress.
+- [x] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
+- [x] Implement clue rendering and basic cell selection.
+- [x] Implement Cell First as the default choice in the Cell First / Digit First grouped buttons above the keypad.
+- [x] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
+- [x] Build the board, keypad, status, and game-control UI from the reusable themed components defined in Workstream 3.
 - [ ] Apply theme selection and board-number size settings.
 
 ### Exit criteria

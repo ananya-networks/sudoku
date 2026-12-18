@@ -1,41 +1,160 @@
-import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
+import { Alert, AppState, ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { validateBoard } from '../domain/sudoku/engine';
 import { AppScreen } from '../shared/ui/AppScreen';
-import { SurfaceCard } from '../shared/ui/SurfaceCard';
-import { colors, spacing } from '../shared/theme/tokens';
+import {
+  DigitKeypad,
+  GameControls,
+  GameHeader,
+  GameStatus,
+  InputModeGroup,
+  OutcomeNotice,
+  SudokuBoard,
+  type GameControlAction,
+} from '../shared/ui/GameComponents';
+import { themes, spacing } from '../shared/theme/tokens';
+import { useGameStore } from '../shared/state/gameStore';
+
+function formatThemeName(name: string) {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 export default function GameRoute() {
+  const { width } = useWindowDimensions();
+  const themeId = useGameStore((state) => state.theme);
+  const session = useGameStore((state) => state.activeSession);
+  const inputMode = useGameStore((state) => state.inputMode);
+  const selectedDigit = useGameStore((state) => state.selectedDigit);
+  const pencilEnabled = useGameStore((state) => state.pencilEnabled);
+  const availableHints = useGameStore((state) => state.availableHints);
+  const startNewGame = useGameStore((state) => state.startNewGame);
+  const tapCell = useGameStore((state) => state.tapCell);
+  const tapDigit = useGameStore((state) => state.tapDigit);
+  const setInputMode = useGameStore((state) => state.setInputMode);
+  const togglePencil = useGameStore((state) => state.togglePencil);
+  const autoNotes = useGameStore((state) => state.autoNotes);
+  const eraseSelected = useGameStore((state) => state.eraseSelected);
+  const undo = useGameStore((state) => state.undo);
+  const smartHint = useGameStore((state) => state.smartHint);
+  const tick = useGameStore((state) => state.tick);
+  const cycleTheme = useGameStore((state) => state.cycleTheme);
+  const restartActiveGame = useGameStore((state) => state.restartActiveGame);
+  const abandonActiveGame = useGameStore((state) => state.abandonActiveGame);
+  const theme = themes[themeId];
+  const completion = session?.state.completion.status ?? 'in-progress';
+  const activePuzzleId = session?.state.puzzle.id;
+
+  useEffect(() => {
+    if (!session) startNewGame('beginner');
+  }, [session, startNewGame]);
+
+  useEffect(() => {
+    if (!activePuzzleId || completion !== 'in-progress') return;
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const startTimer = () => {
+      if (!interval) interval = setInterval(tick, 1000);
+    };
+    const stopTimer = () => {
+      if (interval) clearInterval(interval);
+      interval = undefined;
+    };
+
+    if (AppState.currentState === 'active') startTimer();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') startTimer();
+      else stopTimer();
+    });
+    return () => {
+      stopTimer();
+      subscription.remove();
+    };
+  }, [activePuzzleId, completion, tick]);
+
+  if (!session) {
+    return (
+      <AppScreen backgroundColor={theme.background}>
+        <Text style={{ color: theme.textSecondary }}>Preparing a puzzle…</Text>
+      </AppScreen>
+    );
+  }
+
+  const board = session.state.puzzle.givens.map((row, rowIndex) =>
+    row.map((given, columnIndex) => given ?? session.state.entries[rowIndex]?.[columnIndex]?.value ?? null),
+  );
+  const invalidCells = new Set(validateBoard(board, session.state.puzzle.geometry).invalidCells.map(({ row, column }) => `${row}-${column}`));
+  const hasUndo = session.undoStack.length > 0 && session.state.autoComplete !== 'running';
+  const gameControl = (action: GameControlAction) => {
+    switch (action) {
+      case 'pencil': togglePencil(); break;
+      case 'auto-notes': autoNotes(); break;
+      case 'erase': eraseSelected(); break;
+      case 'undo': undo(); break;
+      case 'smart-hint': smartHint(); break;
+    }
+  };
+
+  function confirmRestart() {
+    Alert.alert('Restart this puzzle?', 'Your current entries and notes will be cleared.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Restart', style: 'destructive', onPress: restartActiveGame },
+    ]);
+  }
+
+  function homeFromOutcome() {
+    abandonActiveGame();
+    router.push('/');
+  }
+
+  const boardWidth = Math.max(280, Math.min(width - spacing.md * 2, 620));
+  const isOutcome = completion === 'won' || completion === 'lost';
+
   return (
-    <AppScreen>
-      <View style={styles.header}>
-        <Link href="/" style={styles.headerLink}>
-          Home
-        </Link>
-        <Text style={styles.title}>Sudoku · Beginner</Text>
-        <Link href="/settings" style={styles.headerLink}>
-          Settings
-        </Link>
-      </View>
-      <SurfaceCard title="Your game">
-        <Text style={styles.body}>The puzzle board and game controls will be shown here.</Text>
-      </SurfaceCard>
+    <AppScreen backgroundColor={theme.background}>
+      <GameHeader
+        difficulty={session.state.puzzle.difficulty}
+        themeLabel={formatThemeName(themeId)}
+        colors={theme}
+        onHome={() => router.push('/')}
+        onSettings={() => router.push('/settings')}
+        onTheme={cycleTheme}
+      />
+      <GameStatus session={session} colors={theme} />
+      <ScrollView horizontal={width < 344} contentContainerStyle={styles.boardViewport} showsHorizontalScrollIndicator={false}>
+        <SudokuBoard
+          session={session}
+          boardWidth={boardWidth}
+          numberScale={1}
+          selectedDigit={selectedDigit}
+          colors={theme}
+          onCellPress={tapCell}
+          invalidCells={invalidCells}
+        />
+      </ScrollView>
+      {isOutcome ? (
+        <OutcomeNotice
+          status={completion}
+          colors={theme}
+          onRestart={confirmRestart}
+          onHome={homeFromOutcome}
+        />
+      ) : (
+        <>
+          <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
+          <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
+          <GameControls
+            colors={theme}
+            pencilEnabled={pencilEnabled}
+            undoEnabled={hasUndo}
+            hintEnabled={availableHints > 0 && session.state.selectedCell !== null}
+            onAction={gameControl}
+          />
+        </>
+      )}
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  title: {
-    flexShrink: 1,
-    color: colors.textPrimary,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  headerLink: { color: colors.accent, fontSize: 15 },
-  body: { color: colors.textSecondary, fontSize: 16, lineHeight: 24 },
+  boardViewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
 });

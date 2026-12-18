@@ -1,0 +1,392 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { GameSession } from '../../domain/sudoku/session';
+import type { CellPosition, DifficultyMode } from '../../domain/sudoku/types';
+import type { ThemeColors } from '../theme/tokens';
+import { radii, spacing } from '../theme/tokens';
+
+const difficultyLabels: Record<DifficultyMode, string> = {
+  beginner: 'Beginner',
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+  expert: 'Expert',
+  extreme: 'Extreme',
+};
+
+export function GameHeader({
+  difficulty,
+  themeLabel,
+  colors,
+  onHome,
+  onSettings,
+  onTheme,
+}: {
+  difficulty: DifficultyMode;
+  themeLabel: string;
+  colors: ThemeColors;
+  onHome: () => void;
+  onSettings: () => void;
+  onTheme: () => void;
+}) {
+  return (
+    <View style={styles.header}>
+      <HeaderAction label="Home" colors={colors} onPress={onHome} />
+      <View style={styles.headerTitleWrap}>
+        <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+          Sudoku · {difficultyLabels[difficulty]}
+        </Text>
+      </View>
+      <View style={styles.headerActions}>
+        <HeaderAction label={themeLabel} colors={colors} onPress={onTheme} />
+        <HeaderAction label="Settings" colors={colors} onPress={onSettings} />
+      </View>
+    </View>
+  );
+}
+
+function HeaderAction({ label, colors, onPress }: { label: string; colors: ThemeColors; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.headerAction, pressed && { opacity: 0.65 }]}>
+      <Text style={[styles.headerActionText, { color: colors.accent }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function GameStatus({
+  session,
+  colors,
+}: {
+  session: GameSession;
+  colors: ThemeColors;
+}) {
+  const { state } = session;
+  const editableCells = state.puzzle.givens.flat().filter((value) => value === null).length;
+  const filledCells = state.entries.flat().filter((entry) => entry !== null).length;
+  const statusItems = [
+    { label: 'Time', value: formatTime(state.elapsedSeconds) },
+    { label: 'Score', value: `${state.score}` },
+    { label: 'Mistakes', value: state.mistakeLimit === null ? `${state.mistakes}` : `${state.mistakes} / ${state.mistakeLimit}` },
+    { label: 'Cells', value: `${filledCells} / ${editableCells}` },
+  ];
+
+  return (
+    <View style={styles.statusGrid}>
+      {statusItems.map((item) => (
+        <View key={item.label} style={[styles.statusItem, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>{item.label}</Text>
+          <Text style={[styles.statusValue, { color: colors.textPrimary }]}>{item.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function SudokuBoard({
+  session,
+  boardWidth,
+  numberScale,
+  selectedDigit,
+  colors,
+  onCellPress,
+  invalidCells,
+}: {
+  session: GameSession;
+  boardWidth: number;
+  numberScale: number;
+  selectedDigit: number | null;
+  colors: ThemeColors;
+  onCellPress: (cell: CellPosition) => void;
+  invalidCells?: ReadonlySet<string>;
+}) {
+  const { state } = session;
+  const selectedCell = state.selectedCell;
+  const selectedGiven = selectedCell ? state.puzzle.givens[selectedCell.row]?.[selectedCell.column] : null;
+  const selectedEntry = selectedCell ? state.entries[selectedCell.row]?.[selectedCell.column] : null;
+  const selectedValue = selectedGiven ?? (selectedEntry?.validity === 'valid' ? selectedEntry.value : null);
+  const selectedCellIsEmpty = Boolean(selectedCell && selectedGiven === null && selectedEntry === null);
+  const cellSize = boardWidth / state.puzzle.geometry.size;
+  const numberSize = Math.min(36, cellSize * 0.62 * numberScale);
+  const noteSize = Math.max(7, cellSize * 0.2);
+
+  return (
+    <View style={[styles.board, { width: boardWidth, aspectRatio: 1, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
+      {state.puzzle.givens.map((row, rowIndex) =>
+        row.map((given, columnIndex) => {
+          const position = { row: rowIndex, column: columnIndex };
+          const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
+          const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
+          const value = given ?? entry?.value ?? null;
+          const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf(position, selectedCell, state.puzzle.geometry.box.rows);
+          const isMatching = selectedValue !== null && value === selectedValue && !isSelected;
+          const isInvalid = entry?.validity === 'invalid' || invalidCells?.has(`${rowIndex}-${columnIndex}`) === true;
+          const hasNote = given === null && entry === null;
+          let backgroundColor: string = colors.surface;
+          if (isPeer) backgroundColor = colors.peerCell;
+          if (isMatching) backgroundColor = colors.matchingCell;
+          if (isSelected) backgroundColor = colors.selectedCell;
+          if (isInvalid && !isSelected) backgroundColor = `${colors.error}18`;
+
+          const borderLeftWidth = columnIndex === 0 ? 0 : columnIndex % 3 === 0 ? 2 : StyleSheet.hairlineWidth;
+          const borderTopWidth = rowIndex === 0 ? 0 : rowIndex % 3 === 0 ? 2 : StyleSheet.hairlineWidth;
+          const borderRightWidth = columnIndex === 8 ? 0 : StyleSheet.hairlineWidth;
+          const borderBottomWidth = rowIndex === 8 ? 0 : StyleSheet.hairlineWidth;
+
+          return (
+            <Pressable
+              key={`${rowIndex}-${columnIndex}`}
+              onPress={() => onCellPress(position)}
+              style={({ pressed }) => [
+                styles.cell,
+                {
+                  width: `${100 / 9}%`,
+                  aspectRatio: 1,
+                  backgroundColor,
+                  borderColor: isInvalid ? colors.error : colors.gridLine,
+                  borderLeftWidth,
+                  borderTopWidth,
+                  borderRightWidth: isInvalid ? 1 : borderRightWidth,
+                  borderBottomWidth: isInvalid ? 1 : borderBottomWidth,
+                },
+                (columnIndex === 3 || columnIndex === 6) && { borderLeftColor: colors.boxLine },
+                (rowIndex === 3 || rowIndex === 6) && { borderTopColor: colors.boxLine },
+                isSelected && { borderColor: isInvalid ? colors.error : colors.accent, borderWidth: 2, zIndex: 1 },
+                pressed && { opacity: 0.82 },
+              ]}
+            >
+              {value !== null ? (
+                <Text
+                  style={[
+                    styles.cellValue,
+                    { fontSize: numberSize, color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent },
+                  ]}
+                >
+                  {value}
+                </Text>
+              ) : hasNote ? (
+                <View style={styles.notesGrid}>
+                  {Array.from({ length: 9 }, (_, noteIndex) => {
+                    const note = state.notes[rowIndex]?.[columnIndex]?.includes(noteIndex + 1) ?? false;
+                    return (
+                      <Text key={noteIndex} style={[styles.note, { color: colors.textSecondary, fontSize: noteSize }]}>
+                        {note ? noteIndex + 1 : ''}
+                      </Text>
+                    );
+                  })}
+                </View>
+              ) : null}
+              {isInvalid && <Text style={[styles.invalidMarker, { color: colors.error }]}>!</Text>}
+              {selectedDigit !== null && value === selectedDigit && !isSelected && (
+                <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
+              )}
+            </Pressable>
+          );
+        }),
+      )}
+    </View>
+  );
+}
+
+function isPeerOf(cell: CellPosition, selected: CellPosition | null, boxSize: number): boolean {
+  if (!selected) return false;
+  const sameBox = Math.floor(cell.row / boxSize) === Math.floor(selected.row / boxSize)
+    && Math.floor(cell.column / boxSize) === Math.floor(selected.column / boxSize);
+  return cell.row === selected.row || cell.column === selected.column || sameBox;
+}
+
+export function InputModeGroup({
+  mode,
+  colors,
+  onChange,
+}: {
+  mode: 'cell-first' | 'digit-first';
+  colors: ThemeColors;
+  onChange: (mode: 'cell-first' | 'digit-first') => void;
+}) {
+  return (
+    <View style={[styles.modeGroup, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      {(['cell-first', 'digit-first'] as const).map((choice) => {
+        const selected = mode === choice;
+        const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
+        return (
+          <Pressable
+            key={choice}
+            onPress={() => onChange(choice)}
+            style={({ pressed }) => [
+              styles.modeButton,
+              selected && { backgroundColor: colors.accent },
+              pressed && !selected && { backgroundColor: colors.selectedCell },
+            ]}
+          >
+            <Text style={[styles.modeButtonText, { color: selected ? colors.surface : colors.textSecondary }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function DigitKeypad({
+  session,
+  selectedDigit,
+  colors,
+  onDigitPress,
+}: {
+  session: GameSession;
+  selectedDigit: number | null;
+  colors: ThemeColors;
+  onDigitPress: (digit: number) => void;
+}) {
+  const size = session.state.puzzle.geometry.size;
+  const placed = Array.from({ length: size }, (_, index) => {
+    const digit = index + 1;
+    let count = 0;
+    session.state.puzzle.givens.forEach((row, rowIndex) => row.forEach((given, columnIndex) => {
+      const entry = session.state.entries[rowIndex]?.[columnIndex];
+      if (given === digit || (entry?.validity === 'valid' && entry.value === digit)) count += 1;
+    }));
+    return { digit, remaining: Math.max(0, size - count) };
+  });
+
+  return (
+    <View style={styles.keypad}>
+      {placed.map(({ digit, remaining }) => {
+        const disabled = remaining === 0;
+        const selected = selectedDigit === digit;
+        return (
+          <Pressable
+            key={digit}
+            disabled={disabled}
+            onPress={() => onDigitPress(digit)}
+            style={({ pressed }) => [
+              styles.digitKey,
+              { backgroundColor: selected ? colors.selectedCell : colors.surface, borderColor: selected ? colors.accent : colors.border },
+              disabled && { backgroundColor: colors.background, borderColor: colors.border },
+              pressed && !disabled && { opacity: 0.7 },
+            ]}
+          >
+            <Text style={[styles.digitText, { color: disabled ? colors.disabled : colors.accent }]}>{digit}</Text>
+            <Text style={[styles.remainingText, { color: disabled ? colors.disabled : colors.textSecondary }]}>{remaining}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export type GameControlAction = 'pencil' | 'auto-notes' | 'erase' | 'undo' | 'smart-hint';
+
+export function GameControls({
+  colors,
+  pencilEnabled,
+  undoEnabled,
+  hintEnabled,
+  onAction,
+}: {
+  colors: ThemeColors;
+  pencilEnabled: boolean;
+  undoEnabled: boolean;
+  hintEnabled: boolean;
+  onAction: (action: GameControlAction) => void;
+}) {
+  const controls: { action: GameControlAction; label: string; selected?: boolean; disabled?: boolean }[] = [
+    { action: 'pencil', label: 'Pencil', selected: pencilEnabled },
+    { action: 'auto-notes', label: 'Auto Notes' },
+    { action: 'erase', label: 'Erase' },
+    { action: 'undo', label: 'Undo', disabled: !undoEnabled },
+    { action: 'smart-hint', label: 'Smart Hint', disabled: !hintEnabled },
+  ];
+  return (
+    <View style={styles.controls}>
+      {controls.map((control) => (
+        <Pressable
+          key={control.action}
+          disabled={control.disabled}
+          onPress={() => onAction(control.action)}
+          style={({ pressed }) => [
+            styles.controlButton,
+            { backgroundColor: control.selected ? colors.selectedCell : colors.surface, borderColor: control.selected ? colors.accent : colors.border },
+            control.disabled && { opacity: 0.5 },
+            pressed && !control.disabled && { opacity: 0.75 },
+          ]}
+        >
+          <Text style={[styles.controlText, { color: control.disabled ? colors.disabled : control.selected ? colors.accent : colors.textPrimary }]}>
+            {control.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function OutcomeNotice({
+  status,
+  colors,
+  onRestart,
+  onHome,
+}: {
+  status: 'won' | 'lost';
+  colors: ThemeColors;
+  onRestart: () => void;
+  onHome: () => void;
+}) {
+  return (
+    <View style={[styles.outcome, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.outcomeTitle, { color: colors.textPrimary }]}>{status === 'won' ? 'Puzzle complete' : 'Mistake limit reached'}</Text>
+      <View style={styles.outcomeActions}>
+        {status === 'lost' && <SimpleAction label="Restart" colors={colors} onPress={onRestart} />}
+        <SimpleAction label="Home" colors={colors} onPress={onHome} primary />
+      </View>
+    </View>
+  );
+}
+
+function SimpleAction({ label, colors, onPress, primary = false }: { label: string; colors: ThemeColors; onPress: () => void; primary?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.simpleAction, { backgroundColor: primary ? colors.accent : colors.surface, borderColor: colors.accent }, pressed && { opacity: 0.75 }]}
+    >
+      <Text style={{ color: primary ? colors.surface : colors.accent, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function formatTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const remainingSeconds = (seconds % 60).toString().padStart(2, '0');
+  return `${minutes}:${remainingSeconds}`;
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
+  headerTitleWrap: { flexGrow: 1, flexShrink: 1 },
+  headerTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
+  headerActions: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'flex-end' },
+  headerAction: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  headerActionText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  statusGrid: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
+  statusItem: { flexGrow: 1, flexBasis: '22%', minWidth: 74, padding: spacing.sm, gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },
+  statusLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  statusValue: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  board: { alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', borderWidth: 2 },
+  cell: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  cellValue: { fontWeight: '500', textAlign: 'center' },
+  notesGrid: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'stretch' },
+  note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500' },
+  invalidMarker: { position: 'absolute', top: 0, right: 2, fontSize: 9, lineHeight: 12, fontWeight: '800' },
+  digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
+  modeGroup: { alignSelf: 'center', flexDirection: 'row', gap: 4, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },
+  modeButton: { minHeight: 48, minWidth: 124, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: radii.control - 4 },
+  modeButtonText: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  keypad: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center', flexWrap: 'wrap' },
+  digitKey: { flexGrow: 1, flexBasis: '9%', minWidth: 34, minHeight: 64, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xs, borderWidth: 1, borderRadius: radii.control - 2 },
+  digitText: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  remainingText: { fontSize: 12, lineHeight: 16 },
+  controls: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'center' },
+  controlButton: { minHeight: 48, flexGrow: 1, flexBasis: '30%', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radii.control },
+  controlText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  outcome: { gap: spacing.md, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.card },
+  outcomeTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  outcomeActions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  simpleAction: { minHeight: 48, flexGrow: 1, flexBasis: 120, justifyContent: 'center', alignItems: 'center', padding: spacing.md, borderRadius: radii.control, borderWidth: 1 },
+});

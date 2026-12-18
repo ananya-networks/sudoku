@@ -153,6 +153,25 @@ Build shared components from semantic theme tokens so they work across all suppo
 | Game status | Timer, score, mistake count, filled-cell progress | Current value and progress updates |
 | Results | Result-history row, achievement item, congrats summary | Win record, newly earned state, applicable reward |
 
+#### Home and Game Board component contracts
+
+This pass defines the reusable component inventory for Home and Game Board only. Settings, Profile, and separate outcome screens remain out of scope until their layouts are designed. Interactive components dispatch actions; game rules and puzzle assignment remain in the domain/data layers.
+
+| Component | Inputs and actions | States and behavior | Theme, sizing, and motion |
+| --- | --- | --- | --- |
+| Home header and greeting | Brand/title, time-based greeting, quote; optional Settings action if included by the page layout | Greeting and quote remain together; settings action is an icon button | Uses semantic text/surface tokens; 48-point action target; brief press feedback |
+| Continue puzzle card | Active puzzle difficulty, current level, filled/remaining editable-cell counts; Resume and Restart actions | Hidden without an active puzzle. Resume restores state. Restart starts the same puzzle from scratch. Keep both actions distinct and confirm before discarding entries if the design specifies it. | Card surface and semantic text tokens; wrap content at narrow widths; subtle card appearance/update motion |
+| Difficulty mode card | One of Beginner, Easy, Medium, Hard, Expert, or Extreme; select action | Six separate cards, one per mode; pressed/selected feedback; no level gate or unlock state | Uses active theme surface, border, and accent tokens; cards wrap in the available content width; short press feedback |
+| Primary navigation | Home, Explore, Personal destinations; selected destination | Home or Personal selected; Explore disabled and non-navigable | Active/inactive/disabled semantic colors; 48-point minimum tab area; selected indicator transition |
+| Game header | Selected difficulty, Home action, theme action, Settings action | Stable while puzzle is in progress; actions remain distinct | Uses active theme tokens; 48-point icon/action targets; press feedback |
+| Game status | Timer, score, mistakes, filled/total editable cells | Values update from session state; progress counts filled editable cells, not correctness | Semantic text and progress tokens; wrap or reflow on narrow screens; brief value/progress update |
+| Sudoku grid and cell | 9×9 givens, entries, notes, selected cell, peer/matching/conflict data; cell selection action | Clue, empty, valid entry, invalid entry, note, selected, peer, matching digit, conflict. Selected empty cells show peers; selected filled cells show matching digits without peer wash. A clue is never editable. When selected and invalid overlap, preserve the selected outline and add a distinct error marker. | Square grid, equal cells, clear 3×3 boundaries; theme tokens distinguish cell roles; number size follows the board-size setting. Selection and entry feedback are brief; invalid feedback must not rely on color. |
+| Digit keypad and key | Digits 1–9, remaining correct placements, selected digit; digit selection action | Available, selected, and disabled at zero remaining. Disabled state takes precedence and invalid entries do not reduce remaining count. | Nine keys remain visible; layout fits the available width; minimum 48-point key target where layout permits; selection/count feedback |
+| Cell First / Digit First group | Current choice and choice-change action | Cell First selected by default. In Digit First, no selected digit means tapping an empty cell selects it. Positioned above the keypad. | Uses grouped selected/unselected button tokens; short selection-indicator transition |
+| Game control | Pencil, Auto Notes, Erase, Undo, Smart Hint; action callback and availability from session state | Enabled/disabled and selected states as appropriate. Auto Notes fills candidates and skips valued cells. There is no separate Auto Complete button. | Shared game-control tokens; 48-point minimum target; press/state feedback. Exact motion timing is defined in the Workstream 3 motion task. |
+
+All Home and Game Board components use the active Default, Midnight, Rose, or Sage theme through semantic tokens. Maintain readable text scaling and contrast. The design document's current screen-reader constraint remains in force; do not add screen-reader support in this component pass.
+
 Use React Native `StyleSheet` with shared typed theme tokens for visual styling. Use the animation dependency in Section 7 for interaction motion and the win celebration. Keep game state and Sudoku rules outside these presentation components.
 
 ### 3.8 Screen design foundations and open design work
