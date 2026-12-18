@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const { DIFFICULTY_MODES } = require('../dist/src/domain/sudoku/types.js');
 const { PUZZLES_PER_MODE, generatePuzzlePools } = require('../dist/tools/puzzle-generator/src/generator.js');
 const { validateAndRatePools } = require('../dist/tools/puzzle-generator/src/rating.js');
+const { exportPuzzleCatalog } = require('../dist/tools/puzzle-generator/src/export.js');
 
 function parseArguments(args) {
   const values = { count: PUZZLES_PER_MODE, seed: 20_261_217, output: null, help: false };
@@ -54,12 +55,13 @@ for (const summary of summaries) {
   );
 }
 
-const defaultOutput = resolve(dirname(fileURLToPath(import.meta.url)), '../output/generated-puzzles.json');
+const defaultOutput = resolve(dirname(fileURLToPath(import.meta.url)), '../../../src/shared/data/puzzle-catalog.json');
 const outputPath = options.output ? resolve(process.cwd(), options.output) : defaultOutput;
+const catalog = exportPuzzleCatalog(options.seed, pools);
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(
   outputPath,
-  `${JSON.stringify({ seed: options.seed, ratingMethod: 'solver-effort+techniques+candidate-pressure-v2', summaries, pools })}\n`,
+  `${JSON.stringify(catalog)}\n`,
   'utf8',
 );
-console.log(`Wrote ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);
+console.log(`Exported ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);

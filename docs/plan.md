@@ -99,7 +99,7 @@
 - [x] Validate and pre-rate the puzzles for their assigned mode.
 - [x] Use the canonical technique tags in Section 3.5.3; record techniques applied by the rating solver and the hardest technique used for each puzzle.
 - [x] Keep each mode's puzzles in one pool with a suitable range of ratings; do not divide pools into levels or batches.
-- [ ] Export stable puzzle IDs, givens, solution/reference data, mode, rating, and technique tags in a format the mobile game can bundle.
+- [x] Export stable puzzle IDs, givens, solution/reference data, mode, rating, and technique tags in a format the mobile game can bundle.
 - [ ] Verify that the mobile game can load all six pools without network access and avoid repeats until a mode's pool is exhausted.
 
 ### Exit criteria
