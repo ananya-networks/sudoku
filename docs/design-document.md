@@ -155,51 +155,17 @@ Build shared components from semantic theme tokens so they work across all suppo
 
 Use React Native `StyleSheet` with shared typed theme tokens for visual styling. Use the animation dependency in Section 7 for interaction motion and the win celebration. Keep game state and Sudoku rules outside these presentation components.
 
-### 3.8 Screen design direction and open design work
+### 3.8 Screen design foundations and open design work
 
-The references under `docs/layout/` are visual inspiration. The requirements in this document take precedence when reference labels or content conflict with Version 1 behavior. Use the default Home and Game Board compositions as the visual starting point and adapt their color treatment to the midnight, sage, and rose variants. Use “Digit First” and “Auto Notes.” Place the Cell First/Digit First grouped buttons above the keypad. Do not add a separate Auto Complete button. Keep Personal/Profile as a placeholder during the current Home and Game Board design pass. Explore remains visible and disabled, with no Explore destination.
+Use the references under `docs/layout/` as visual inspiration; this document takes precedence where reference content conflicts with Version 1 requirements. Version 1 supports four themes across all in-scope screens and outcome states: Default (light gray and blue), Midnight (navy and cyan), Rose (blush and muted rose), and Sage (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
 
 The following details are not settled by the reference images or product requirements. Workstream 3 in [`plan.md`](./plan.md) tracks their design and review:
 
-#### 3.8.1 Other page design TODOs
+#### 3.8.1 Visual foundations
 
-- **Settings:** design controls for mistake-limit enable/disable, sound-effects enable/disable, theme, board-number size, and Reset Progress. Show the required defaults (mistake limit enabled at five; sound effects enabled) and design the reset confirmation. Specify whether theme and number-size previews apply immediately and how the selected values are shown while editing.
-- **Personal/Profile:** keep a placeholder in the current pass. Later design Stats and Achievements destinations, Games Won / Perfect Wins / Best Time per mode, global and difficulty achievements, empty states, and the Settings entry point. Do not add a win-history list.
-- Do not design an Explore page; its navigation item is disabled.
+Use the existing default palette and shared token scales as the Version 1 baseline. Keep styles semantic and consume shared tokens rather than repeating raw values in screen and component styles. All four themes are in Version 1 scope; remaining theme-token details and component-specific contracts are tracked in Workstream 3 of [`plan.md`](./plan.md).
 
-#### 3.8.2 Component contracts
-
-Section 3.7 names the shared component groups and broad states, but the inventory is not yet implementation-ready. For each component, document its props/data, events, accessibility name/role/state, supported states, disabled/hidden conditions, semantic theme tokens, text scaling and touch-target rules, and any motion trigger and reduced-motion behavior. Define state precedence where a component can be selected, invalid, disabled, or otherwise emphasized at the same time.
-
-Prioritize Button/Icon Button, Card/Stat Card, Tab Item, Sudoku Cell, Digit Key, Cell First/Digit First grouped buttons, Game Control, status/progress indicator, dialog/banner, and achievement item.
-
-#### 3.8.3 Responsive layout rules
-
-Create reviewable Home, Gameplay, Settings, and Profile layouts for phone portrait, tablet portrait, and tablet landscape. The current references do not define content-width limits, gutters, breakpoints, board sizing against available width and height, safe-area/system-bar constraints, scrolling with enlarged text, minimum touch targets, or keypad/control wrapping on narrow phones. Keep the game board square and prioritize board legibility. Decide whether tablet landscape places game controls beside the board or below it, then document the rule before screen implementation.
-
-#### 3.8.4 Board state presentation
-
-Create a state sheet showing clue, empty editable cell, valid entry, invalid entry, pencil note/candidate, selected empty cell with row/column/box peers, selected filled cell with matching digits and no peer wash, and duplicate conflicts. Include selected and invalid overlap, selected keypad digit, remaining count, disabled digit at zero, Pencil on/off, Auto Notes, Undo, Smart Hint, Auto Complete eligibility/running feedback without a standalone button, and both input choices including Digit First with no digit selected. Show the Cell First/Digit First grouped buttons above the keypad.
-
-Specify which background, border, text, and marker wins when states overlap. Warning feedback must include a non-color cue. The current reference shows only one static board state, so it does not establish these precedence rules.
-
-#### 3.8.5 Theme variants and board-number sizing
-
-The references show four palettes. The default palette foundation is defined in Section 3.9; the midnight, sage, and rose variants still need semantic token values. Define their values for background/surface, primary/secondary text, borders, accent, clue/value/note, selected/peer/matching, success/warning/error, and disabled states. Review contrast and state distinction in every theme.
-
-The requirement says board-number size is adjustable but does not define the available choices or scale. Specify the size options or ranges, whether pencil notes scale with values, fit within the smallest supported cell, and whether changes preview immediately. Confirm the setting remains effective across theme changes and relaunch.
-
-#### 3.8.6 Motion and sound details
-
-For each motion, document its trigger, duration or duration range, easing, distance/scale, interruption behavior, and reduced-motion alternative. Cover press/selection, valid entry, invalid/conflict feedback, keypad-count and progress changes, screen transitions, and win/achievement celebration. Motion must not obscure a board value or delay input.
-
-Sound effects are enabled by default and the Settings toggle controls the congratulatory sound. The short local sound asset, exact playback trigger, duplicate-trigger handling, and behavior when playback fails or the app is backgrounded remain to be specified.
-
-### 3.9 Version 1 visual foundations
-
-Use the existing default palette and shared token scales as the Version 1 baseline. Keep styles semantic and consume shared tokens rather than repeating raw values in screen and component styles. The four theme variants and component-specific contracts remain open under Section 3.8.
-
-#### 3.9.1 Default color roles
+##### 3.8.1.1 Default color roles
 
 | Semantic role | Baseline value | Use |
 | --- | --- | --- |
@@ -211,9 +177,17 @@ Use the existing default palette and shared token scales as the Version 1 baseli
 | `border` | `#CCD3E0` | Card edges and board separators |
 | `disabled` | `#A8AFBC` | Disabled controls and labels |
 
+The following reference-derived values extend the same semantic roles to Midnight, Rose, and Sage. Apply them consistently across screens; define the additional board-state roles in the Workstream 3 theme-token task in [`plan.md`](./plan.md).
+
+| Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` | `border` | `disabled` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Midnight | `#131725` | `#222D49` | `#E8EAED` | `#9A9EA7` | `#265EE8` | `#222D49` | `#788598` |
+| Rose | `#FFF5F6` | `#FFFFFF` | `#2C0B13` | `#6F5058` | `#C45A71` | `#EBD5DA` | `#AB989D` |
+| Sage | `#EAF2E9` | `#FFFFFF` | `#182A1F` | `#566D61` | `#306B56` | `#D9E4D9` | `#98A99D` |
+
 Add semantic success, warning/error, selected-cell, peer-cell, and matching-digit roles when defining the board-state palette. Distinguish errors and selection with more than color alone.
 
-#### 3.9.2 Typography
+##### 3.8.1.2 Typography
 
 Use the platform system font stack. Use this scale for general app text; board digits use a separate adjustable size that must fit within their cells.
 
@@ -228,13 +202,13 @@ Use the platform system font stack. Use this scale for general app text; board d
 
 Keep text scalable. Do not fix container heights around text; allow labels to wrap or layouts to scroll when system text size increases.
 
-#### 3.9.3 Spacing, shape, and sizing
+##### 3.8.1.3 Spacing, shape, and sizing
 
 Use the shared spacing scale: `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, and `xl = 32` points. Use `md` for compact control/content gaps, `lg` for card padding and section separation, and `xl` for larger page-section breaks. Use a 20-point card radius and 14-point control radius.
 
-Center page content and cap its width at 920 points, matching the current app shell. Let cards and primary actions fill the available content width. Use a minimum 48-point height for buttons and grouped mode controls. Keep the board square and size its cells evenly within the available board width; exact phone/tablet placement and board constraints are defined in the responsive-layout work.
+Center page content and cap its width at 920 points, matching the current app shell. Let cards and primary actions fill the available content width. Use a minimum 48-point height for buttons and grouped mode controls. Keep the board square and size its cells evenly within the available board width; exact phone/tablet placement and board constraints are defined in the Workstream 3 layout task in [`plan.md`](./plan.md).
 
-#### 3.9.4 Shared component guidance
+##### 3.8.1.4 Shared component guidance
 
 - Use cards for grouped content with consistent padding, border, and corner radius; reserve accent emphasis for the primary action or selected state.
 - Make primary and secondary actions visually distinct, with visible pressed, selected, and disabled states. Keep labels explicit: Resume, Restart, Auto Notes, Cell First, and Digit First.
@@ -242,7 +216,13 @@ Center page content and cap its width at 920 points, matching the current app sh
 - Keep game rules out of presentation components. Components render supplied state and dispatch user actions.
 - Provide accessible labels and state semantics for interactive controls. Preserve readable contrast and communicate warning/selection states with a non-color cue.
 
-Detailed component props, state precedence, theme variants, and animations remain the Workstream 3 TODOs in Sections 3.7–3.8.
+Detailed component props, state precedence, theme variants, and animations remain Workstream 3 TODOs in [`plan.md`](./plan.md).
+
+#### 3.8.2 Other page design TODOs
+
+- **Settings:** design controls for mistake-limit enable/disable, sound-effects enable/disable, theme, board-number size, and Reset Progress. Show the required defaults (mistake limit enabled at five; sound effects enabled) and design the reset confirmation. Specify whether theme and number-size previews apply immediately and how the selected values are shown while editing.
+- **Personal/Profile:** keep a placeholder in the current pass. Later design Stats and Achievements destinations, Games Won / Perfect Wins / Best Time per mode, global and difficulty achievements, empty states, and the Settings entry point. Do not add a win-history list.
+- Do not design an Explore page; its navigation item is disabled.
 
 ## 4. Game rules and domain requirements
 
