@@ -46,14 +46,12 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 #### 3.1.2 Home actions and content
 
-- Show **Continue** when an active puzzle exists; it restores that puzzle.
-- Show **New Game** to start a new attempt.
+- When an active puzzle exists, show a **Continue** card with its difficulty mode, current level, filled editable-cell count, and remaining editable-cell count. Provide **Resume** and **Restart** actions. Resume restores the active puzzle; Restart replays that same puzzle from the beginning.
+- Show **New Game** with a separate card for each of the six difficulty modes.
 - If a puzzle is in progress, require confirmation before replacing it with a new game.
 - Before gameplay, allow the player to choose one of the six difficulty modes.
-- When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not show level numbers or require a set number of wins before offering another puzzle.
+- When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not gate puzzle selection on level or require a set number of wins before offering another puzzle.
 - Show a greeting message with an inspirational quote directly below it.
-- Show a **Weekly Play** summary with the total wins across all difficulty modes for the current week and the best completion time across those wins.
-- Show the Weekly Play card only when at least one win exists in the current week.
 
 ### 3.2 Gameplay Page Requirements
 
@@ -68,8 +66,8 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Show notes in smaller text than entered values.
 - Keep digits 1–9 visible on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
-- Place a Cell First / Number First input-mode toggle below the board.
-- Provide Pencil, Fast Pencil, Erase, Undo, Smart Hint, and Auto Complete controls. Control behavior and availability follow Section 4.
+- Place a Cell First / Digit First grouped button control above the keypad, with Cell First selected by default. Do not show a separate input-mode toggle below the board.
+- Provide Pencil, Auto Notes, Erase, Undo, and Smart Hint controls. Control behavior and availability follow Section 4. Auto Complete is a game behavior, not a separate game-control button; its activation path is specified in Section 4.9.
 - Support multiple themes and adjustable number size.
 - A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
 - Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home**.
@@ -149,13 +147,53 @@ Build shared components from semantic theme tokens so they work across all suppo
 | Typography | Screen title, section title, subtitle, body text, caption, value label | Semantic text styles, theme colors, adjustable board-number size where applicable |
 | Surfaces | Card, stat card, achievement/reward card | Default, emphasized, empty, earned |
 | Actions | Button, icon button, game control, toggle/switch | Primary/secondary, pressed, selected, disabled, loading where needed |
-| Navigation | Tab item, segmented control | Active, inactive, disabled; Cell First / Number First selection |
+| Navigation | Tab item, grouped buttons | Active, inactive, disabled; Cell First / Digit First selection |
 | Feedback | Dialog, confirmation sheet, feedback banner, progress indicator | Confirmation, error, hint, win/loss, progress states |
 | Sudoku board | Sudoku grid, board cell, digit keypad, digit key | Clue/value/note, selected, peer, matching digit, invalid, disabled and remaining count |
 | Game status | Timer, score, mistake count, filled-cell progress | Current value and progress updates |
 | Results | Result-history row, achievement item, congrats summary | Win record, newly earned state, applicable reward |
 
 Use React Native `StyleSheet` with shared typed theme tokens for visual styling. Use the animation dependency in Section 7 for interaction motion and the win celebration. Keep game state and Sudoku rules outside these presentation components.
+
+### 3.8 Screen design direction and open design work
+
+The references under `docs/layout/` are visual inspiration. The requirements in this document take precedence when reference labels or content conflict with Version 1 behavior. Use the default Home and Game Board compositions as the visual starting point and adapt their color treatment to the midnight, sage, and rose variants. Use “Digit First” and “Auto Notes.” Place the Cell First/Digit First grouped buttons above the keypad. Do not add a separate Auto Complete button. Keep Personal/Profile as a placeholder during the current Home and Game Board design pass. Explore remains visible and disabled, with no Explore destination.
+
+The following details are not settled by the reference images or product requirements. Workstream 3 in [`plan.md`](./plan.md) tracks their design and review:
+
+#### 3.8.1 Other page design TODOs
+
+- **Settings:** design controls for mistake-limit enable/disable, sound-effects enable/disable, theme, board-number size, and Reset Progress. Show the required defaults (mistake limit enabled at five; sound effects enabled) and design the reset confirmation. Specify whether theme and number-size previews apply immediately and how the selected values are shown while editing.
+- **Personal/Profile:** keep a placeholder in the current pass. Later design Stats and Achievements destinations, Games Won / Perfect Wins / Best Time per mode, global and difficulty achievements, empty states, and the Settings entry point. Do not add a win-history list.
+- Do not design an Explore page; its navigation item is disabled.
+
+#### 3.8.2 Component contracts
+
+Section 3.7 names the shared component groups and broad states, but the inventory is not yet implementation-ready. For each component, document its props/data, events, accessibility name/role/state, supported states, disabled/hidden conditions, semantic theme tokens, text scaling and touch-target rules, and any motion trigger and reduced-motion behavior. Define state precedence where a component can be selected, invalid, disabled, or otherwise emphasized at the same time.
+
+Prioritize Button/Icon Button, Card/Stat Card, Tab Item, Sudoku Cell, Digit Key, Cell First/Digit First grouped buttons, Game Control, status/progress indicator, dialog/banner, and achievement item.
+
+#### 3.8.3 Responsive layout rules
+
+Create reviewable Home, Gameplay, Settings, and Profile layouts for phone portrait, tablet portrait, and tablet landscape. The current references do not define content-width limits, gutters, breakpoints, board sizing against available width and height, safe-area/system-bar constraints, scrolling with enlarged text, minimum touch targets, or keypad/control wrapping on narrow phones. Keep the game board square and prioritize board legibility. Decide whether tablet landscape places game controls beside the board or below it, then document the rule before screen implementation.
+
+#### 3.8.4 Board state presentation
+
+Create a state sheet showing clue, empty editable cell, valid entry, invalid entry, pencil note/candidate, selected empty cell with row/column/box peers, selected filled cell with matching digits and no peer wash, and duplicate conflicts. Include selected and invalid overlap, selected keypad digit, remaining count, disabled digit at zero, Pencil on/off, Auto Notes, Undo, Smart Hint, Auto Complete eligibility/running feedback without a standalone button, and both input choices including Digit First with no digit selected. Show the Cell First/Digit First grouped buttons above the keypad.
+
+Specify which background, border, text, and marker wins when states overlap. Warning feedback must include a non-color cue. The current reference shows only one static board state, so it does not establish these precedence rules.
+
+#### 3.8.5 Theme variants and board-number sizing
+
+The references show four palettes, while the current code has only a small default token set. Define semantic tokens for each theme for background/surface, primary/secondary text, borders, accent, clue/value/note, selected/peer/matching, success/warning/error, and disabled states. Review contrast and state distinction in every theme.
+
+The requirement says board-number size is adjustable but does not define the available choices or scale. Specify the size options or ranges, whether pencil notes scale with values, fit within the smallest supported cell, and whether changes preview immediately. Confirm the setting remains effective across theme changes and relaunch.
+
+#### 3.8.6 Motion and sound details
+
+For each motion, document its trigger, duration or duration range, easing, distance/scale, interruption behavior, and reduced-motion alternative. Cover press/selection, valid entry, invalid/conflict feedback, keypad-count and progress changes, screen transitions, and win/achievement celebration. Motion must not obscure a board value or delay input.
+
+Sound effects are enabled by default and the Settings toggle controls the congratulatory sound. The short local sound asset, exact playback trigger, duplicate-trigger handling, and behavior when playback fails or the app is backgrounded remain to be specified.
 
 ## 4. Game rules and domain requirements
 
@@ -171,16 +209,16 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.2 Difficulty modes and puzzle rotation
 
-- Keep the six difficulty modes as the player's way to choose a comfortable challenge. Do not add level numbers, level gates, or fixed win thresholds for unlocking the next puzzle.
+- Keep the six difficulty modes as the player's way to choose a comfortable challenge. Do not use levels or fixed win thresholds to gate mode access or puzzle selection. The active puzzle's current level is display information on the Home Continue card; it does not alter pool rotation.
 - Maintain a separate shuffled puzzle pool for each mode. Assign the next unused puzzle from the selected mode; avoid repeats until that mode's pool is exhausted, then reshuffle and start a new cycle.
-- Mark a puzzle as used when it is assigned so abandoning it does not cause the same puzzle to appear immediately again. Continue restores the active puzzle, and Restart after a loss replays that same puzzle from the beginning.
+- Mark a puzzle as used when it is assigned so abandoning it does not cause the same puzzle to appear immediately again. Resume restores the active puzzle. Restart from the Home Continue card or after a loss replays that same puzzle from the beginning.
 - Keep the selected mode fixed for the puzzle. Variation in puzzle ratings may provide variety within that mode, but the app does not present that variation as a sequence the player must climb.
 - Use the existing Games Won stat and achievements to show progress. A win increments the selected mode's win count; a loss or abandonment does not. Do not keep a win-by-win history.
 
 ### 4.3 Board input and entry validation
 
 - **Cell First** is the default. Select an editable cell, empty or filled, then select a keypad digit to enter it.
-- **Number First:** select a keypad digit, then tap an empty cell to enter it. With no keypad digit selected, tapping an empty cell selects it.
+- **Digit First:** select a keypad digit, then tap an empty cell to enter it. With no keypad digit selected, tapping an empty cell selects it.
 - Selecting an empty cell highlights its row, column, and 3×3 box. Do not apply this peer highlight to a selected filled cell.
 - Selecting a filled cell containing a valid digit highlights every matching digit on the board, including matches outside the selected row and column.
 - Show a valid entered digit in the normal text color. Show an incorrect or duplicate entry in an error/warning color and animate matching conflicting digits in its row, column, or 3×3 box when present. For a cell-only invalid entry, animate the entered cell.
@@ -191,7 +229,7 @@ This section defines gameplay behavior independently from the presentation of th
 ### 4.4 Pencil notes and candidate behavior
 
 - Pencil notes are not validated. With Pencil active, choose a keypad digit and tap cells to add or remove that digit as a note.
-- Fast Pencil fills possible candidate notes in every empty cell using smaller text. It skips cells that already contain a value.
+- Auto Notes fills possible candidate notes in every empty cell using smaller text. It skips cells that already contain a value.
 - When Pencil is turned off and a value is committed, clear notes from the selected cell.
 - After a valid entry, remove that digit from notes in peer cells in the same row, column, or box. After an invalid entry, retain the digit in peer notes.
 
@@ -225,6 +263,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 - Auto Complete becomes available when at least 95% of editable cells contain correct values.
 - It fills all remaining cells using a compatible valid completion and ends the puzzle as a win.
+- Auto Complete is not a separate game-control button. The activation path for eligible Auto Complete must be defined without adding a standalone button; do not assume it triggers automatically unless that behavior is explicitly selected in the design.
 - Auto Complete wins count toward completion stats, milestones, win streaks, and hint earning.
 - A Perfect Win has no mistakes and uses no Smart Hints. Auto Complete may still qualify if both conditions hold.
 

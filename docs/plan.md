@@ -70,7 +70,7 @@
 - [x] Implement generic row, column, and box validation for 4×4 (2×2 boxes), 6×6 (2×3 boxes), 8×8 (2×4 boxes), and 9×9 (3×3 boxes). The Version 1 game UI and catalog use 9×9 only.
 - [x] Implement compatible-solution reasoning so entries are accepted when allowed by at least one valid completion.
 - [x] Support multiple valid solutions; any fully completed, rule-valid board is a win.
-- [x] Implement candidate calculation for Fast Pencil and Auto Complete eligibility.
+- [x] Implement candidate calculation for Auto Notes and Auto Complete eligibility.
 
 #### Game-session and progression domain
 
@@ -116,16 +116,16 @@
 
 ### Tasks
 
-- [ ] Review the visual references under `docs/layout/` against the requirements in the design document.
+- [x] Review the visual references under `docs/layout/` against the requirements in the design document.
 - [ ] Define shared color, typography, spacing, sizing, and component guidance for Version 1.
-- [ ] Create a reusable-component inventory with props, states, theme behavior, and animation requirements before screen implementation, following Section 3.7 of the design document.
+- [ ] Create an implementation-ready reusable-component inventory with props/data, events, accessibility semantics, states and precedence, theme behavior, sizing, and motion requirements before screen implementation, following Sections 3.7–3.8 of the design document.
 - [ ] Design Home, Gameplay, Settings, and Profile layouts for phone portrait and tablet portrait/landscape.
 - [ ] Specify the Sudoku grid, 3×3 boundaries, keypad, per-digit remaining counts, notes, selected cells, warnings, and disabled controls.
 - [ ] Define semantic theme tokens and multiple theme variants; require reusable components and screens to consume the active theme.
 - [ ] Define adjustable board-number sizing and verify it works across all themes and supported layouts.
 - [ ] Specify shared motion patterns for pressed/selected states, valid and invalid entry feedback, progress changes, screen transitions, and win/reward celebrations.
 - [ ] Specify a short congratulatory sound effect for wins and how the Settings sound toggle controls playback.
-- [ ] Include greeting/quote placement, Weekly Play visibility, empty states, confirmations, congrats, and mistake-limit loss states.
+- [ ] Design Home active/empty states, difficulty selection, replacement/restart confirmations, congrats, and mistake-limit loss states, following Sections 3.1, 3.2.2, and 3.8 of the design document.
 - [ ] Keep designs focused on the current Version 1 scope; Explore remains visible but disabled.
 
 ### Reusable component inventory
@@ -136,13 +136,25 @@
 | Card and stat card            | Default, emphasized, empty                                                    | Subtle appear/update transition                                      |
 | Sudoku board cell             | Clue, entered value, note, selected, peer, matching digit, invalid            | Selection feedback, invalid/conflict animation, value-entry feedback |
 | Digit key                     | Available, selected, disabled, remaining-count label                          | Selection feedback; count update                                     |
-| Segmented control             | Cell First / Number First, selected, unselected                               | Selection indicator transition                                       |
-| Game control                  | Pencil, Fast Pencil, Erase, Undo, Smart Hint, Auto Complete; enabled/disabled | Press feedback and state change                                      |
+| Grouped buttons               | Cell First / Digit First, selected, unselected                                | Selection indicator transition                                       |
+| Game control                  | Pencil, Auto Notes, Erase, Undo, Smart Hint; enabled/disabled                 | Press feedback and state change                                      |
 | Progress and status indicator | Fill progress, mistakes, timer, score                                         | Progress/status update                                               |
 | Dialog and feedback banner    | Confirm, error, hint explanation, loss                                        | Enter/exit transition                                                |
 | Achievement/reward item       | Newly earned, already earned, unavailable                                     | Earned-state emphasis on congrats                                    |
 | Tab item                      | Active, inactive, disabled Explore                                            | Active indicator transition                                          |
 | Typography                    | Screen title, section title, subtitle, body, caption                          | Theme-aware text styles; adjustable board-number size                |
+
+### Visual reference review
+
+Reviewed the Home and Game Board references in `docs/layout/` as the visual direction, with Personal/Profile treated as a placeholder for this pass. The default theme is the representative layout; midnight, sage, and rose provide color variants of the same screen concepts. Section 3.8 of [`design-document.md`](./design-document.md) now contains the updated design direction and open design TODOs, and takes precedence over conflicting labels or content in the PNG references.
+
+- **Home direction to retain:** greeting with quote directly below, a prominent active-puzzle Continue card, six difficulty choices, clear card hierarchy, and persistent Home/Personal navigation.
+- **Updated Home design:** show an active-puzzle Continue card with difficulty mode, current level, filled/remaining editable-cell counts, Resume, and Restart. Present each difficulty as a separate New Game card. Confirm before replacing an active puzzle; keep Explore visible but disabled. The displayed level does not gate puzzle selection.
+- **Game Board direction to retain:** a square 9×9 grid with strong 3×3 boundaries, smaller pencil notes, selected-cell treatment, digit keys with remaining counts, status information, and Cell First / Digit First grouped buttons above the keypad.
+- **Updated Game Board design:** show score with timer, mistakes, and filled-cell progress. Use “Digit First” and “Auto Notes.” Do not show a separate Auto Complete button. Define cell/keypad states, conflict feedback, and controls as specified in Section 3.8.4 of the design document.
+- **Shared gaps:** phone/tablet responsive behavior, Settings and Profile layouts, component contracts, detailed board-state precedence, theme tokens, number-size options, motion parameters, sound playback details, and Home/outcome state designs remain open. Section 3.8 of the design document describes the needed decisions; this workstream tracks their completion.
+
+Settings and Profile layouts remain TODOs. Profile is intentionally treated as a placeholder in this visual reference review; its stats and achievements layout belongs to this workstream before page implementation.
 
 ### Exit criteria
 
@@ -162,17 +174,15 @@
 
 - [ ] Implement the Home, disabled Explore, and Personal/Profile primary tabs.
 - [ ] Show a greeting and place an inspirational quote directly beneath it.
-- [ ] Show the Weekly Play card only when there is at least one win in the current week.
-- [ ] Show this week's total wins across all modes and the best completion time across those wins.
-- [ ] Provide Continue when an active puzzle exists.
-- [ ] Provide New Game and difficulty-mode selection.
+- [ ] Show the active puzzle's difficulty, current level, filled/remaining editable-cell counts, and Resume/Restart actions on its Continue card.
+- [ ] Provide New Game as six separate difficulty-mode cards.
 - [ ] Confirm before replacing an in-progress puzzle.
 - [ ] On mode selection, request the next unused puzzle from that mode's shuffled pool through the progression domain; keep pool rotation out of the Home screen.
 
 ### Exit criteria
 
 - [ ] Home content and navigation match Section 3.1 of the design document.
-- [ ] Continue opens the active game, and New Game uses the selected mode's next unused puzzle; relaunch restoration is verified in Workstream 9.
+- [ ] Resume restores the active game; Restart replays the same puzzle from the beginning. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 9.
 - [ ] Explore is visible and cannot navigate to an implemented Explore experience.
 
 ---
@@ -189,7 +199,7 @@
 - [ ] Show timer, score, mistakes, and filled-cell progress.
 - [ ] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
 - [ ] Implement clue rendering and basic cell selection.
-- [ ] Implement Cell First entry as the default mode.
+- [ ] Implement Cell First as the default choice in the Cell First / Digit First grouped buttons above the keypad.
 - [ ] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
 - [ ] Build the board, keypad, status, and game-control UI from the reusable themed components defined in Workstream 3.
 - [ ] Apply theme selection and board-number size settings.
@@ -210,9 +220,9 @@
 
 ### Tasks
 
-- [ ] Add Number First input and its no-digit-selected cell-selection behavior.
+- [ ] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad.
 - [ ] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
-- [ ] Add Pencil notes, Fast Pencil candidates, and Erase.
+- [ ] Add Pencil notes, Auto Notes candidates, and Erase.
 - [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color and conflict animation for invalid or duplicate entries.
 - [ ] Implement the specified reusable motion patterns for cell selection, entry feedback, progress updates, screen transitions, and win/reward celebration.
 - [ ] Play the short congratulatory sound when a win occurs and sound effects are enabled.
@@ -222,7 +232,7 @@
 - [ ] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [ ] Pause the timer while the app is backgrounded.
 - [ ] Add Smart Hint, hint earning/spending limits, and its explanation.
-- [ ] Add Auto Complete at the specified correctness threshold.
+- [ ] Add Auto Complete at the specified correctness threshold using its designed activation path; do not add a standalone game-control button.
 - [ ] Implement win/loss outcomes: congrats and celebration for every win, applicable earned achievements/rewards, Restart, and Home.
 - [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI.
 
@@ -284,7 +294,7 @@
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, game status, and per-mode used-pool state on-device; remove level and batch progress fields.
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, game status, and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source; do not add level gates or level-based pool rotation. Remove obsolete level-batch progress fields.
 - [ ] Pause elapsed time when the app is backgrounded and restore it correctly on return.
 - [ ] Verify offline gameplay and local catalog loading with network access unavailable.
 - [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.
