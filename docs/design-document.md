@@ -185,7 +185,7 @@ Specify which background, border, text, and marker wins when states overlap. War
 
 #### 3.8.5 Theme variants and board-number sizing
 
-The references show four palettes, while the current code has only a small default token set. Define semantic tokens for each theme for background/surface, primary/secondary text, borders, accent, clue/value/note, selected/peer/matching, success/warning/error, and disabled states. Review contrast and state distinction in every theme.
+The references show four palettes. The default palette foundation is defined in Section 3.9; the midnight, sage, and rose variants still need semantic token values. Define their values for background/surface, primary/secondary text, borders, accent, clue/value/note, selected/peer/matching, success/warning/error, and disabled states. Review contrast and state distinction in every theme.
 
 The requirement says board-number size is adjustable but does not define the available choices or scale. Specify the size options or ranges, whether pencil notes scale with values, fit within the smallest supported cell, and whether changes preview immediately. Confirm the setting remains effective across theme changes and relaunch.
 
@@ -194,6 +194,55 @@ The requirement says board-number size is adjustable but does not define the ava
 For each motion, document its trigger, duration or duration range, easing, distance/scale, interruption behavior, and reduced-motion alternative. Cover press/selection, valid entry, invalid/conflict feedback, keypad-count and progress changes, screen transitions, and win/achievement celebration. Motion must not obscure a board value or delay input.
 
 Sound effects are enabled by default and the Settings toggle controls the congratulatory sound. The short local sound asset, exact playback trigger, duplicate-trigger handling, and behavior when playback fails or the app is backgrounded remain to be specified.
+
+### 3.9 Version 1 visual foundations
+
+Use the existing default palette and shared token scales as the Version 1 baseline. Keep styles semantic and consume shared tokens rather than repeating raw values in screen and component styles. The four theme variants and component-specific contracts remain open under Section 3.8.
+
+#### 3.9.1 Default color roles
+
+| Semantic role | Baseline value | Use |
+| --- | --- | --- |
+| `background` | `#F2F4FA` | Screen background |
+| `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
+| `textPrimary` | `#28303E` | Main content and entered values |
+| `textSecondary` | `#697386` | Supporting copy and secondary labels |
+| `accent` | `#075CE5` | Primary actions and selected emphasis |
+| `border` | `#CCD3E0` | Card edges and board separators |
+| `disabled` | `#A8AFBC` | Disabled controls and labels |
+
+Add semantic success, warning/error, selected-cell, peer-cell, and matching-digit roles when defining the board-state palette. Distinguish errors and selection with more than color alone.
+
+#### 3.9.2 Typography
+
+Use the platform system font stack. Use this scale for general app text; board digits use a separate adjustable size that must fit within their cells.
+
+| Role | Size / line height | Weight |
+| --- | --- | --- |
+| Greeting / display | 32 / 38 | 700 |
+| Page title | 30 / 36 | 700 |
+| Section title / card title | 20 / 26 | 700 |
+| Body | 16 / 24 | 400 |
+| Control label | 15 / 20 | 600 |
+| Caption | 13 / 18 | 500 |
+
+Keep text scalable. Do not fix container heights around text; allow labels to wrap or layouts to scroll when system text size increases.
+
+#### 3.9.3 Spacing, shape, and sizing
+
+Use the shared spacing scale: `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, and `xl = 32` points. Use `md` for compact control/content gaps, `lg` for card padding and section separation, and `xl` for larger page-section breaks. Use a 20-point card radius and 14-point control radius.
+
+Center page content and cap its width at 920 points, matching the current app shell. Let cards and primary actions fill the available content width. Use a minimum 48-point height for buttons and grouped mode controls. Keep the board square and size its cells evenly within the available board width; exact phone/tablet placement and board constraints are defined in the responsive-layout work.
+
+#### 3.9.4 Shared component guidance
+
+- Use cards for grouped content with consistent padding, border, and corner radius; reserve accent emphasis for the primary action or selected state.
+- Make primary and secondary actions visually distinct, with visible pressed, selected, and disabled states. Keep labels explicit: Resume, Restart, Auto Notes, Cell First, and Digit First.
+- Use shared typography roles and semantic color tokens. Do not style component states by embedding one theme's raw colors in the component.
+- Keep game rules out of presentation components. Components render supplied state and dispatch user actions.
+- Provide accessible labels and state semantics for interactive controls. Preserve readable contrast and communicate warning/selection states with a non-color cue.
+
+Detailed component props, state precedence, theme variants, and animations remain the Workstream 3 TODOs in Sections 3.7–3.8.
 
 ## 4. Game rules and domain requirements
 

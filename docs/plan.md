@@ -112,12 +112,12 @@
 
 ## Workstream 3 — Layout and design system
 
-**Status:** Not started
+**Status:** In progress
 
 ### Tasks
 
 - [x] Review the visual references under `docs/layout/` against the requirements in the design document.
-- [ ] Define shared color, typography, spacing, sizing, and component guidance for Version 1.
+- [x] Define shared color, typography, spacing, sizing, and baseline component guidance for Version 1 in Section 3.9 of the design document.
 - [ ] Create an implementation-ready reusable-component inventory with props/data, events, accessibility semantics, states and precedence, theme behavior, sizing, and motion requirements before screen implementation, following Sections 3.7–3.8 of the design document.
 - [ ] Design Home, Gameplay, Settings, and Profile layouts for phone portrait and tablet portrait/landscape.
 - [ ] Specify the Sudoku grid, 3×3 boundaries, keypad, per-digit remaining counts, notes, selected cells, warnings, and disabled controls.
