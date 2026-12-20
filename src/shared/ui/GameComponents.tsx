@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, Pause, Play, Settings } from 'lucide-react-native';
 import type { GameSession } from '../../domain/sudoku/session';
-import type { CellPosition, DifficultyMode } from '../../domain/sudoku/types';
+import type { CellPosition, DifficultyMode, GridGeometry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { radii, spacing } from '../theme/tokens';
 
@@ -66,18 +66,12 @@ export function GameStatus({
   onTogglePause?: () => void;
 }) {
   const { state } = session;
-  const editableCells = state.puzzle.givens.flat().filter((value) => value === null).length;
-  const filledCells = state.entries.flat().filter((entry) => entry !== null).length;
-  const remainingCells = Math.max(0, editableCells - filledCells);
   const hasMistake = state.mistakes > 0;
   const PauseIcon = paused ? Play : Pause;
 
   return (
     <View style={styles.statusBar}>
       <View style={styles.statusLeft}>
-        <Text style={[styles.statusSubtle, styles.tabularText, { color: colors.textSecondary }]}>
-          {remainingCells}/{editableCells}
-        </Text>
         <Text style={[styles.statusMistakes, styles.tabularText, { color: colors.textSecondary }]}>
           Mistakes{' '}
           <Text style={[hasMistake && styles.statusMetaStrong, { color: hasMistake ? colors.error : colors.textSecondary }]}>
@@ -138,92 +132,112 @@ export function SudokuBoard({
   const selectedEntry = selectedCell ? state.entries[selectedCell.row]?.[selectedCell.column] : null;
   const selectedValue = selectedGiven ?? (selectedEntry?.validity === 'valid' ? selectedEntry.value : null);
   const selectedCellIsEmpty = Boolean(selectedCell && selectedGiven === null && selectedEntry === null);
-  const cellSize = boardWidth / state.puzzle.geometry.size;
+  const { geometry } = state.puzzle;
+  const boxRowCount = geometry.size / geometry.box.rows;
+  const boxColumnCount = geometry.size / geometry.box.columns;
+  const cellSize = boardWidth / geometry.size;
   const numberSize = Math.min(36, cellSize * 0.62 * numberScale);
   const noteSize = Math.max(7, cellSize * 0.2);
 
   return (
-    <View style={[styles.board, { width: boardWidth, aspectRatio: 1, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
-      {state.puzzle.givens.map((row, rowIndex) =>
-        row.map((given, columnIndex) => {
-          const position = { row: rowIndex, column: columnIndex };
-          const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
-          const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
-          const value = given ?? entry?.value ?? null;
-          const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf(position, selectedCell, state.puzzle.geometry.box.rows);
-          const isMatching = selectedValue !== null && value === selectedValue && !isSelected;
-          const isInvalid = entry?.validity === 'invalid' || invalidCells?.has(`${rowIndex}-${columnIndex}`) === true;
-          const hasNote = given === null && entry === null;
-          let backgroundColor: string = colors.surface;
-          if (isPeer) backgroundColor = colors.peerCell;
-          if (isMatching) backgroundColor = colors.matchingCell;
-          if (isSelected) backgroundColor = colors.selectedCell;
-          if (isInvalid && !isSelected) backgroundColor = `${colors.error}18`;
+    <View style={[styles.board, { width: boardWidth, height: boardWidth, borderColor: colors.boxLine, backgroundColor: colors.boxLine }]}>
+      <View style={[styles.boardInner, { backgroundColor: colors.boxLine }]}>
+        {Array.from({ length: boxRowCount }, (_, boxRowIndex) => (
+          <View key={boxRowIndex} style={styles.boxRow}>
+            {Array.from({ length: boxColumnCount }, (__, boxColIndex) => (
+              <View key={boxColIndex} style={[styles.box, { backgroundColor: colors.gridLine }]}>
+                {Array.from({ length: geometry.box.rows }, (___, innerRow) => {
+                  const rowIndex = boxRowIndex * geometry.box.rows + innerRow;
+                  return (
+                    <View key={rowIndex} style={styles.cellRow}>
+                      {Array.from({ length: geometry.box.columns }, (____, innerCol) => {
+                        const columnIndex = boxColIndex * geometry.box.columns + innerCol;
+                        const position = { row: rowIndex, column: columnIndex };
+                        const given = state.puzzle.givens[rowIndex]?.[columnIndex] ?? null;
+                        const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
+                        const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
+                        const value = given ?? entry?.value ?? null;
+                        const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf(position, selectedCell, geometry);
+                        const isMatching = selectedValue !== null && value === selectedValue && !isSelected;
+                        const isInvalid = entry?.validity === 'invalid' || invalidCells?.has(`${rowIndex}-${columnIndex}`) === true;
+                        const hasNote = given === null && entry === null;
+                        let backgroundColor: string = colors.surface;
+                        if (isPeer) backgroundColor = colors.peerCell;
+                        if (isMatching) backgroundColor = colors.matchingCell;
+                        if (isSelected) backgroundColor = colors.selectedCell;
+                        if (isInvalid && !isSelected) backgroundColor = `${colors.error}18`;
 
-          const borderLeftWidth = columnIndex === 0 ? 0 : columnIndex % 3 === 0 ? 2 : StyleSheet.hairlineWidth;
-          const borderTopWidth = rowIndex === 0 ? 0 : rowIndex % 3 === 0 ? 2 : StyleSheet.hairlineWidth;
-          const borderRightWidth = columnIndex === 8 ? 0 : StyleSheet.hairlineWidth;
-          const borderBottomWidth = rowIndex === 8 ? 0 : StyleSheet.hairlineWidth;
-
-          return (
-            <Pressable
-              key={`${rowIndex}-${columnIndex}`}
-              onPress={() => onCellPress(position)}
-              style={({ pressed }) => [
-                styles.cell,
-                {
-                  width: `${100 / 9}%`,
-                  aspectRatio: 1,
-                  backgroundColor,
-                  borderColor: isInvalid ? colors.error : colors.gridLine,
-                  borderLeftWidth,
-                  borderTopWidth,
-                  borderRightWidth: isInvalid ? 1 : borderRightWidth,
-                  borderBottomWidth: isInvalid ? 1 : borderBottomWidth,
-                },
-                (columnIndex === 3 || columnIndex === 6) && { borderLeftColor: colors.boxLine },
-                (rowIndex === 3 || rowIndex === 6) && { borderTopColor: colors.boxLine },
-                isSelected && { borderColor: isInvalid ? colors.error : colors.accent, borderWidth: 2, zIndex: 1 },
-                pressed && { opacity: 0.82 },
-              ]}
-            >
-              {value !== null ? (
-                <Text
-                  style={[
-                    styles.cellValue,
-                    { fontSize: numberSize, color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent },
-                  ]}
-                >
-                  {value}
-                </Text>
-              ) : hasNote ? (
-                <View style={styles.notesGrid}>
-                  {Array.from({ length: 9 }, (_, noteIndex) => {
-                    const note = state.notes[rowIndex]?.[columnIndex]?.includes(noteIndex + 1) ?? false;
-                    return (
-                      <Text key={noteIndex} style={[styles.note, { color: colors.textSecondary, fontSize: noteSize }]}>
-                        {note ? noteIndex + 1 : ''}
-                      </Text>
-                    );
-                  })}
-                </View>
-              ) : null}
-              {isInvalid && <Text style={[styles.invalidMarker, { color: colors.error }]}>!</Text>}
-              {selectedDigit !== null && value === selectedDigit && !isSelected && (
-                <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
-              )}
-            </Pressable>
-          );
-        }),
-      )}
+                        return (
+                          <Pressable
+                            key={`${rowIndex}-${columnIndex}`}
+                            onPress={() => onCellPress(position)}
+                            style={({ pressed }) => [
+                              styles.cell,
+                              { backgroundColor },
+                              isInvalid && !isSelected && { borderColor: colors.error, borderWidth: 1.5 },
+                              isSelected && { borderColor: isInvalid ? colors.error : colors.accent, borderWidth: 2 },
+                              pressed && { opacity: 0.82 },
+                            ]}
+                          >
+                            {value !== null ? (
+                              <Text
+                                style={[
+                                  styles.cellValue,
+                                  {
+                                    fontSize: numberSize,
+                                    color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
+                                  },
+                                ]}
+                              >
+                                {value}
+                              </Text>
+                            ) : hasNote ? (
+                              <View style={styles.notesGrid}>
+                                {Array.from({ length: geometry.size }, (_____, noteIndex) => {
+                                  const note = state.notes[rowIndex]?.[columnIndex]?.includes(noteIndex + 1) ?? false;
+                                  return (
+                                    <Text
+                                      key={noteIndex}
+                                      style={[
+                                        styles.note,
+                                        {
+                                          width: `${100 / geometry.box.columns}%`,
+                                          height: `${100 / geometry.box.rows}%`,
+                                          color: colors.textSecondary,
+                                          fontSize: noteSize,
+                                        },
+                                      ]}
+                                    >
+                                      {note ? noteIndex + 1 : ''}
+                                    </Text>
+                                  );
+                                })}
+                              </View>
+                            ) : null}
+                            {isInvalid && <Text style={[styles.invalidMarker, { color: colors.error }]}>!</Text>}
+                            {selectedDigit !== null && value === selectedDigit && !isSelected && (
+                              <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
-function isPeerOf(cell: CellPosition, selected: CellPosition | null, boxSize: number): boolean {
+function isPeerOf(cell: CellPosition, selected: CellPosition | null, geometry: GridGeometry): boolean {
   if (!selected) return false;
-  const sameBox = Math.floor(cell.row / boxSize) === Math.floor(selected.row / boxSize)
-    && Math.floor(cell.column / boxSize) === Math.floor(selected.column / boxSize);
+  const sameBox =
+    Math.floor(cell.row / geometry.box.rows) === Math.floor(selected.row / geometry.box.rows) &&
+    Math.floor(cell.column / geometry.box.columns) === Math.floor(selected.column / geometry.box.columns);
   return cell.row === selected.row || cell.column === selected.column || sameBox;
 }
 
@@ -397,20 +411,24 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
   headerIconAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   statusBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.xs },
-  statusLeft: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 1 },
+  statusLeft: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center' },
   statusMiddle: { alignItems: 'center', justifyContent: 'center' },
   statusEnd: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs },
-  statusMistakes: { fontSize: 11, lineHeight: 15, fontWeight: '500' },
+  statusMistakes: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
   statusScore: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
   statusSubtle: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
   pauseButton: { width: 24, height: 24, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   statusMetaStrong: { fontWeight: '700' },
   tabularText: { fontVariant: ['tabular-nums'] },
-  board: { alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', borderWidth: 2 },
-  cell: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  board: { alignSelf: 'center', borderRadius: 10, borderWidth: 2, overflow: 'hidden' },
+  boardInner: { flex: 1, flexDirection: 'column', borderRadius: 8, overflow: 'hidden', gap: 2 },
+  boxRow: { flex: 1, flexDirection: 'row', gap: 2 },
+  box: { flex: 1, flexDirection: 'column', gap: 1 },
+  cellRow: { flex: 1, flexDirection: 'row', gap: 1 },
+  cell: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cellValue: { fontWeight: '500', textAlign: 'center' },
   notesGrid: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'stretch' },
-  note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500' },
+  note: { textAlign: 'center', textAlignVertical: 'center', fontWeight: '500' },
   invalidMarker: { position: 'absolute', top: 0, right: 2, fontSize: 9, lineHeight: 12, fontWeight: '800' },
   digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
   modeGroup: { alignSelf: 'center', flexDirection: 'row', gap: 4, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },

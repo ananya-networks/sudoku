@@ -257,6 +257,7 @@
 
 ## TODO (design and implement later)
 
+- [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
 - [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.
 - [ ] **Audio:** Specify and implement the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and interaction with the enabled-by-default Settings toggle.
