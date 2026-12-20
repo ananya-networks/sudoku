@@ -46,8 +46,8 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 #### 3.1.2 Home actions and content
 
-- When an active puzzle exists, show a **Continue** card with its difficulty mode, current level, filled editable-cell count, and remaining editable-cell count. Provide **Resume** and **Restart** actions. Resume restores the active puzzle; Restart replays that same puzzle from the beginning.
-- Show **Start a New Game** as a section heading followed by six compact, full-width difficulty rows in one column. Each row shows a theme-colored Lucide icon, the difficulty name, a theme-colored next-level badge (for example, **Lv 1** initially), and a chevron. Keep the row touch target at least 48 points high. The level is informational only; it does not gate a mode or change puzzle-pool selection. Do not show a subtitle under the heading or a “Start a new puzzle” subtitle on the rows.
+- When an active puzzle exists, show a **Continue** card with its difficulty mode, current level, filled editable-cell count, and remaining editable-cell count. Place **Resume** and **Restart** as separate, equal-width Pressable actions on a new line below the puzzle details. Show a Lucide play icon with Resume and a Lucide restart icon with Restart. Resume restores the active puzzle; Restart replays that same puzzle from the beginning.
+- Show **Start a New Game** as a section heading followed by six compact difficulty pills in a two-column grid. In each pill, show the theme-colored Lucide mode icon and difficulty name together on the first line, with the theme-colored level badge beneath them. Every mode starts at **Lv 1**. Highlight the active puzzle's difficulty; when there is no active puzzle, highlight the initial difficulty mode. Keep each touch target at least 48 points high. The level is informational only; it does not gate a mode or change puzzle-pool selection. Do not show a chevron, a subtitle under the heading, or a “Start a new puzzle” subtitle on the pills.
 - If a puzzle is in progress, require confirmation before replacing it with a new game.
 - Before gameplay, allow the player to choose one of the six difficulty modes.
 - When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not gate puzzle selection on level or require a set number of wins before offering another puzzle.
@@ -159,9 +159,9 @@ This pass defines the reusable component inventory for Home and Game Board only.
 
 | Component | Inputs and actions | States and behavior | Theme, sizing, and motion |
 | --- | --- | --- | --- |
-| Home header and greeting | Brand/title, time-based greeting, quote; optional Settings action if included by the page layout | Greeting and quote remain together; settings action is an icon button | Uses semantic text/surface tokens; 48-point action target; brief press feedback |
-| Continue puzzle card | Active puzzle difficulty, current level, filled/remaining editable-cell counts; Resume and Restart actions | Hidden without an active puzzle. Resume restores state. Restart starts the same puzzle from scratch. Keep both actions distinct and confirm before discarding entries if the design specifies it. | Card surface and semantic text tokens; wrap content at narrow widths; subtle card appearance/update motion |
-| Difficulty mode row | One of Beginner, Easy, Medium, Hard, Expert, or Extreme; theme-aware Lucide icon; next displayed level; select action | Six full-width rows in one column; pressed feedback; show “Lv 1” initially; level is informational only, with no gate or unlock state | Uses a clear 1-point theme border with subtle platform shadow/elevation; theme-specific gradient, icon, and level-badge colors; minimum 48-point touch target |
+| Home branding and greeting | Brand logo, time-based greeting, quote | No separate Home header; place the logo before the greeting and keep the quote directly below the greeting | Uses semantic text/surface tokens and shared display/body styles |
+| Continue puzzle card | Active puzzle difficulty, current level, filled/remaining editable-cell counts; Resume and Restart actions | Hidden without an active puzzle. Resume restores state. Restart starts the same puzzle from scratch. Actions are separate, equal-width Pressables on a line below details, with play/restart Lucide icons. Keep both actions distinct and confirm before discarding entries if the design specifies it. | Compact 16-point card padding and 4-point detail gaps; button faces may be 44 points high with hit slop to preserve a 48-point touch target; wrap content at narrow widths; subtle card appearance/update motion |
+| Difficulty mode pill | One of Beginner, Easy, Medium, Hard, Expert, or Extreme; theme-aware Lucide icon; displayed level; select action | Six pills in a two-column grid; mode icon and name share the first line and the level badge sits below. Highlight the active puzzle's difficulty, or the initial difficulty mode when no puzzle is active. Start every mode at “Lv 1”; level is informational only, with no gate or unlock state. Do not show a chevron. | Unselected pills use the theme's default card surface; emphasize the selected mode with its theme-specific gradient/accent. Use a clear 1-point theme border, subtle platform shadow/elevation, and a minimum 48-point touch target. |
 | Primary navigation | Home, Explore, Personal destinations; selected destination | Home or Personal selected; Explore disabled and non-navigable | Active/inactive/disabled semantic colors; 48-point minimum tab area; selected indicator transition |
 | Game header | Selected difficulty, Home action, theme action, Settings action | Stable while puzzle is in progress; actions remain distinct | Uses active theme tokens; 48-point icon/action targets; press feedback |
 | Game status | Timer, score, mistakes, filled/total editable cells | Values update from session state; progress counts filled editable cells, not correctness | Semantic text and progress tokens; wrap or reflow on narrow screens; brief value/progress update |
@@ -184,7 +184,7 @@ The following details are not settled by the reference images or product require
 
 Use the existing default palette and shared token scales as the Version 1 baseline. Keep styles semantic and consume shared tokens rather than repeating raw values in screen and component styles. All four themes are in Version 1 scope; remaining theme-token details and component-specific contracts are tracked in Workstream 3 of [`plan.md`](./plan.md).
 
-For Home, use the theme-specific page background gradient and the six difficulty-row gradients shown in `docs/layout/{default,midnight,rose,sage}/home.png`. Keep gradient stops, card borders, subtle elevation, and per-mode icon/badge accents in theme tokens so changing the active theme updates the page and every difficulty row together. The persistent bottom navigation remains a solid theme surface.
+For Home, place the theme logo before the greeting, with no separate page header. Use the theme-specific page background gradient shown in `docs/layout/{default,midnight,rose,sage}/home.png`. Give unselected difficulty cards the theme's default card surface and use the mode-specific gradient/accent to highlight the active mode. Keep gradient stops, card borders, subtle elevation, and per-mode icon/badge accents in theme tokens so changing the active theme updates the page and selected difficulty card together. The persistent bottom navigation remains a solid theme surface, with an icon and small label for each tab.
 
 ##### 3.8.1.1 Default color roles
 
@@ -222,16 +222,17 @@ Use the platform system font stack. Use this scale for general app text; board d
 | Caption | 13 / 18 | 500 |
 
 Keep text scalable. Do not fix container heights around text; allow labels to wrap or layouts to scroll when system text size increases.
+Use the listed weights consistently for greeting, section/card titles, controls, and supporting copy; match the visual emphasis shown in the Home references.
 
 ##### 3.8.1.3 Spacing, shape, and sizing
 
-Use the shared spacing scale: `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, and `xl = 32` points. Use `md` for compact control/content gaps, `lg` for card padding and section separation, and `xl` for larger page-section breaks. Use a 20-point card radius and 14-point control radius.
+Use the shared spacing scale: `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, and `xl = 32` points. Use `md` for compact control/content gaps and standard card padding, `lg` for section separation, and `xl` for larger page-section breaks. Keep the Home Continue card compact with `md` padding and `xs` detail gaps. Use a 20-point card radius and 14-point control radius. Match the Home cards' soft, low-contrast shadows to the references, keeping elevation consistent across the Continue and difficulty cards in every theme.
 
 Center page content and cap its width at 920 points, matching the current app shell. Let cards and primary actions fill the available content width. Use a minimum 48-point height for buttons and grouped mode controls. Keep the board square and size its cells evenly within the available board width; exact phone/tablet placement and board constraints are defined in the Workstream 3 layout task in [`plan.md`](./plan.md).
 
 ##### 3.8.1.4 Shared component guidance
 
-- Use cards for grouped content with consistent padding, border, and corner radius; reserve accent emphasis for the primary action or selected state.
+- Use cards for grouped content with consistent padding, border, corner radius, and soft shadow; reserve accent emphasis for the primary action or selected state.
 - Make primary and secondary actions visually distinct, with visible pressed, selected, and disabled states. Keep labels explicit: Resume, Restart, Auto Notes, Cell First, and Digit First.
 - Use shared typography roles and semantic color tokens. Do not style component states by embedding one theme's raw colors in the component.
 - Keep game rules out of presentation components. Components render supplied state and dispatch user actions.
