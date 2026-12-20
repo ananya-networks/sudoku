@@ -1,8 +1,9 @@
-import { router, Link } from 'expo-router';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Settings as SettingsIcon } from 'lucide-react-native';
 import { AppScreen } from '../shared/ui/AppScreen';
 import { BottomNavigation } from '../shared/ui/BottomNavigation';
-import { ContinuePuzzleCard, DifficultyModeCard, ThemedCard } from '../shared/ui/HomeComponents';
+import { ContinuePuzzleCard, DifficultyModeCard } from '../shared/ui/HomeComponents';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { useGameStore } from '../shared/state/gameStore';
 import { themes, spacing } from '../shared/theme/tokens';
@@ -18,6 +19,7 @@ export default function HomeRoute() {
   const themeId = useGameStore((state) => state.theme);
   const activeSession = useGameStore((state) => state.activeSession);
   const activeLevel = useGameStore((state) => state.activeLevel);
+  const levelsByMode = useGameStore((state) => state.levelsByMode);
   const startNewGame = useGameStore((state) => state.startNewGame);
   const restartActiveGame = useGameStore((state) => state.restartActiveGame);
   const theme = themes[themeId];
@@ -54,10 +56,16 @@ export default function HomeRoute() {
   }
 
   return (
-    <AppScreen footer={<BottomNavigation colors={theme} />} backgroundColor={theme.background}>
-      <View style={styles.header}>
-        <Text style={[styles.brand, { color: theme.textPrimary }]}>Sudoku</Text>
-        <Link href="/settings" style={[styles.headerLink, { color: theme.accent }]}>Settings</Link>
+    <AppScreen footer={<BottomNavigation colors={theme} />} backgroundColor={theme.background} backgroundGradient={theme.pageGradient} contentGap={spacing.md}>
+      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        <Image
+          source={require('../../assets/brand/primary.png')}
+          resizeMode="contain"
+          style={[styles.brandImage, themeId === 'midnight' && { tintColor: theme.textPrimary }]}
+        />
+        <Pressable onPress={() => router.push('/settings')} style={styles.settingsButton}>
+          <SettingsIcon size={28} color={theme.textPrimary} strokeWidth={2} />
+        </Pressable>
       </View>
 
       <View style={styles.greeting}>
@@ -77,25 +85,40 @@ export default function HomeRoute() {
         />
       )}
 
-      <ThemedCard title="Start a New Game" colors={theme}>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>Choose a difficulty to begin.</Text>
-        <View style={styles.modeGrid}>
+      <View style={styles.newGameSection}>
+        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Start a New Game</Text>
+        <View style={styles.modeList}>
           {DIFFICULTY_MODES.map((mode) => (
-            <DifficultyModeCard key={mode} colors={theme} mode={mode} onPress={() => beginMode(mode)} />
+            <DifficultyModeCard
+              key={mode}
+              colors={theme}
+              mode={mode}
+              level={levelsByMode[mode] + 1}
+              onPress={() => beginMode(mode)}
+            />
           ))}
         </View>
-      </ThemedCard>
+      </View>
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { fontSize: 26, lineHeight: 32, fontWeight: '700' },
-  headerLink: { fontSize: 15, lineHeight: 20, fontWeight: '600', padding: spacing.sm },
-  greeting: { gap: spacing.xs, paddingVertical: spacing.sm },
-  heading: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
-  subtitle: { fontSize: 17, lineHeight: 24 },
-  body: { fontSize: 16, lineHeight: 24 },
-  modeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
+  header: {
+    minHeight: 48,
+    marginHorizontal: -spacing.md,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+  },
+  brandImage: { width: 132, height: 44 },
+  settingsButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  greeting: { gap: spacing.xs },
+  heading: { fontSize: 36, lineHeight: 44, fontWeight: '700' },
+  subtitle: { fontSize: 18, lineHeight: 26 },
+  newGameSection: { gap: spacing.sm },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  modeList: { gap: spacing.sm },
 });

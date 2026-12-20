@@ -47,7 +47,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 #### 3.1.2 Home actions and content
 
 - When an active puzzle exists, show a **Continue** card with its difficulty mode, current level, filled editable-cell count, and remaining editable-cell count. Provide **Resume** and **Restart** actions. Resume restores the active puzzle; Restart replays that same puzzle from the beginning.
-- Show **New Game** with a separate card for each of the six difficulty modes.
+- Show **Start a New Game** as a section heading followed by six compact, full-width difficulty rows in one column. Each row shows a theme-colored Lucide icon, the difficulty name, a theme-colored next-level badge (for example, **Lv 1** initially), and a chevron. Keep the row touch target at least 48 points high. The level is informational only; it does not gate a mode or change puzzle-pool selection. Do not show a subtitle under the heading or a “Start a new puzzle” subtitle on the rows.
 - If a puzzle is in progress, require confirmation before replacing it with a new game.
 - Before gameplay, allow the player to choose one of the six difficulty modes.
 - When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not gate puzzle selection on level or require a set number of wins before offering another puzzle.
@@ -161,7 +161,7 @@ This pass defines the reusable component inventory for Home and Game Board only.
 | --- | --- | --- | --- |
 | Home header and greeting | Brand/title, time-based greeting, quote; optional Settings action if included by the page layout | Greeting and quote remain together; settings action is an icon button | Uses semantic text/surface tokens; 48-point action target; brief press feedback |
 | Continue puzzle card | Active puzzle difficulty, current level, filled/remaining editable-cell counts; Resume and Restart actions | Hidden without an active puzzle. Resume restores state. Restart starts the same puzzle from scratch. Keep both actions distinct and confirm before discarding entries if the design specifies it. | Card surface and semantic text tokens; wrap content at narrow widths; subtle card appearance/update motion |
-| Difficulty mode card | One of Beginner, Easy, Medium, Hard, Expert, or Extreme; select action | Six separate cards, one per mode; pressed/selected feedback; no level gate or unlock state | Uses active theme surface, border, and accent tokens; cards wrap in the available content width; short press feedback |
+| Difficulty mode row | One of Beginner, Easy, Medium, Hard, Expert, or Extreme; theme-aware Lucide icon; next displayed level; select action | Six full-width rows in one column; pressed feedback; show “Lv 1” initially; level is informational only, with no gate or unlock state | Uses a clear 1-point theme border with subtle platform shadow/elevation; theme-specific gradient, icon, and level-badge colors; minimum 48-point touch target |
 | Primary navigation | Home, Explore, Personal destinations; selected destination | Home or Personal selected; Explore disabled and non-navigable | Active/inactive/disabled semantic colors; 48-point minimum tab area; selected indicator transition |
 | Game header | Selected difficulty, Home action, theme action, Settings action | Stable while puzzle is in progress; actions remain distinct | Uses active theme tokens; 48-point icon/action targets; press feedback |
 | Game status | Timer, score, mistakes, filled/total editable cells | Values update from session state; progress counts filled editable cells, not correctness | Semantic text and progress tokens; wrap or reflow on narrow screens; brief value/progress update |
@@ -183,6 +183,8 @@ The following details are not settled by the reference images or product require
 #### 3.8.1 Visual foundations
 
 Use the existing default palette and shared token scales as the Version 1 baseline. Keep styles semantic and consume shared tokens rather than repeating raw values in screen and component styles. All four themes are in Version 1 scope; remaining theme-token details and component-specific contracts are tracked in Workstream 3 of [`plan.md`](./plan.md).
+
+For Home, use the theme-specific page background gradient and the six difficulty-row gradients shown in `docs/layout/{default,midnight,rose,sage}/home.png`. Keep gradient stops, card borders, subtle elevation, and per-mode icon/badge accents in theme tokens so changing the active theme updates the page and every difficulty row together. The persistent bottom navigation remains a solid theme surface.
 
 ##### 3.8.1.1 Default color roles
 

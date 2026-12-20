@@ -1,5 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Brain, ChevronRight, CircleDot, Flame, Smile, Sprout, Zap, type LucideIcon } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { radii, spacing } from '../theme/tokens';
@@ -11,6 +13,15 @@ const difficultyLabels: Record<DifficultyMode, string> = {
   hard: 'Hard',
   expert: 'Expert',
   extreme: 'Extreme',
+};
+
+const difficultyIcons: Record<DifficultyMode, LucideIcon> = {
+  beginner: Sprout,
+  easy: Smile,
+  medium: CircleDot,
+  hard: Flame,
+  expert: Brain,
+  extreme: Zap,
 };
 
 type CardProps = PropsWithChildren<{ title: string; colors: ThemeColors }>;
@@ -62,21 +73,29 @@ export function ContinuePuzzleCard({
 interface DifficultyModeCardProps {
   colors: ThemeColors;
   mode: DifficultyMode;
+  level: number;
   onPress: () => void;
 }
 
-export function DifficultyModeCard({ colors, mode, onPress }: DifficultyModeCardProps) {
+export function DifficultyModeCard({ colors, mode, level, onPress }: DifficultyModeCardProps) {
+  const ModeIcon = difficultyIcons[mode];
+  const label = difficultyLabels[mode];
+
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.modeCard,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && { borderColor: colors.accent, backgroundColor: colors.selectedCell },
-      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, level ${level}`}
+      style={({ pressed }) => [styles.modeRow, { borderColor: colors.border, shadowColor: colors.shadow }, pressed && { borderColor: colors.difficultyAccents[mode], opacity: 0.82 }]}
     >
-      <Text style={[styles.modeLabel, { color: colors.textPrimary }]}>{difficultyLabels[mode]}</Text>
-      <Text style={[styles.modeHint, { color: colors.textSecondary }]}>Start a new puzzle</Text>
+      <LinearGradient
+        colors={colors.difficultyCardGradients[mode]}
+        style={[StyleSheet.absoluteFill, styles.modeRowGradient]}
+      />
+      <ModeIcon size={20} color={colors.difficultyAccents[mode]} strokeWidth={2} />
+      <Text style={[styles.modeLabel, { color: colors.textPrimary }]}>{label}</Text>
+      <Text style={[styles.levelLabel, { color: colors.difficultyAccents[mode], backgroundColor: colors.difficultyBadgeBackgrounds[mode] }]}>Lv {level}</Text>
+      <ChevronRight size={18} color={colors.disabled} strokeWidth={2} />
     </Pressable>
   );
 }
@@ -129,16 +148,21 @@ const styles = StyleSheet.create({
   },
   secondaryAction: { borderWidth: StyleSheet.hairlineWidth },
   actionLabel: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  modeCard: {
-    flexGrow: 1,
-    flexBasis: '47%',
-    minHeight: 112,
-    justifyContent: 'center',
-    gap: spacing.xs,
-    padding: spacing.md,
-    borderRadius: radii.card,
+  modeRow: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.control,
     borderWidth: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  modeLabel: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
-  modeHint: { fontSize: 14, lineHeight: 20 },
+  modeRowGradient: { top: 1, right: 1, bottom: 1, left: 1, borderRadius: radii.control - 1 },
+  modeLabel: { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  levelLabel: { overflow: 'hidden', borderRadius: 12, paddingHorizontal: spacing.sm, paddingVertical: 4, fontSize: 12, lineHeight: 16, fontWeight: '700' },
 });

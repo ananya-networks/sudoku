@@ -1,23 +1,37 @@
 import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing } from '../theme/tokens';
+import type { LinearGradientProps } from 'expo-linear-gradient';
 
 type AppScreenProps = PropsWithChildren<{
   footer?: React.ReactNode;
   scroll?: boolean;
   backgroundColor?: string;
+  backgroundGradient?: LinearGradientProps['colors'];
+  contentGap?: number;
 }>;
 
-export function AppScreen({ children, footer, scroll = true, backgroundColor = colors.background }: AppScreenProps) {
+export function AppScreen({
+  children,
+  footer,
+  scroll = true,
+  backgroundColor = colors.background,
+  backgroundGradient,
+  contentGap = spacing.lg,
+}: AppScreenProps) {
+  const contentStyle = [styles.content, { gap: contentGap }];
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor }]} edges={['top', 'bottom']}>
+      {backgroundGradient && <LinearGradient colors={backgroundGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />}
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : (
-        <View style={styles.content}>{children}</View>
+        <View style={contentStyle}>{children}</View>
       )}
       {footer}
     </SafeAreaView>
