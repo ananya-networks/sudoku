@@ -1,7 +1,7 @@
 # Classic Sudoku — Design System and UI Components
 
 **Product requirements:** [`design-document.md`](./design-document.md)  
-**Delivery tracking (Workstream 3):** [`plan.md`](./plan.md)  
+**Delivery tracking:** [`plan.md`](./plan.md)  
 **Visual references:** [`docs/layout/`](./layout/README.md)
 
 This document defines the Version 1 visual foundations, semantic theme tokens, typography and spacing scales, and reusable React Native component contracts. Where visual references under `docs/layout/` conflict with product behavior, [`design-document.md`](./design-document.md) takes precedence.
@@ -68,7 +68,7 @@ Keep text scalable. Do not fix container heights around text; allow labels to wr
 - **Content shell:** Center page content and cap width at `920` points (`AppScreen`); let cards and primary actions fill available content width.
 - **Touch targets:** Use a minimum `48`-point touch target for interactive buttons, tabs, and grouped mode controls (smaller button faces may use `hitSlop` to preserve `48` points).
 - **Shadows & elevation:** Keep soft, low-contrast card shadows consistent across Continue and difficulty cards in every theme.
-- **Board geometry:** Keep the Sudoku board square and size cells evenly within the available width; phone/tablet placement and landscape constraints are tracked in Workstream 3 of [`plan.md`](./plan.md).
+- **Board geometry:** Keep the Sudoku board square and size cells evenly within the available width; tablet portrait/landscape placement and constraints are tracked in Section 4 TODOs.
 
 ### 1.5 Shared Component Guidance
 
@@ -97,7 +97,7 @@ Build shared components from semantic theme tokens so they work across all suppo
 
 ### 2.1 Home and Game Board Component Contracts
 
-This pass defines component contracts for Home and Game Board. Settings, Profile, and separate outcome screen contracts remain Workstream 3 TODOs until their layouts are designed.
+This pass defines component contracts for phone-portrait Home and Game Board. Tablet, Congratulation / game-finished outcomes, Settings, and Profile contracts are tracked in Section 4 TODOs.
 
 | Component | Inputs and actions | States and behavior | Theme, sizing, and motion |
 | --- | --- | --- | --- |
@@ -114,18 +114,30 @@ This pass defines component contracts for Home and Game Board. Settings, Profile
 
 ---
 
-## 3. Open Design Work (Workstream 3)
+## 3. Open Design Work — Phone Portrait Game Board
 
-Tracked in [`plan.md`](./plan.md):
+Tracked across Workstreams 4 and 5 in [`plan.md`](./plan.md):
 
-- **Settings layout & controls:** Design controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, board-number size, and Reset Progress confirmation; specify immediate preview and active selection indicators.
-- **Personal/Profile layout:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history).
-- **Responsive & outcome layouts:** Define phone portrait and tablet portrait/landscape breakpoints, tablet landscape board/control placement, congrats celebration layout, and mistake-limit loss outcome layout across all four themes.
-- **Board state sheet, scaling, motion, and sound:** Document overlap precedence, Auto Complete non-button activation path, board-number size choices/note scaling, Reanimated motion timings/reduced-motion fallbacks, and congratulatory audio lifecycle rules.
+- **Contrast & token audit:** Verify contrast and state distinction for all existing semantic tokens across Default, Midnight, Rose, and Sage on the Game Board.
+- **Auto Complete, Smart Hint & conflict states:** Specify Auto Complete's eligibility/running activation path without a standalone control button, Smart Hint explanation/highlight presentation, and overlap precedence for peer conflicts vs. cell-only invalid entries.
+- **Conflict/invalid cell animation:** Specify a non-blocking `react-native-reanimated` shake/pulse for duplicate conflicts and cell-only invalid entries with a reduced-motion fallback.
 
 ---
 
-## 4. Stack and Development Tooling
+## 4. TODO — Future Design & Implementation
+
+These areas remain in Version 1 scope in [`design-document.md`](./design-document.md), and are marked TODO to be designed and implemented later:
+
+- **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
+- **Congratulation & game-finished screens:** Separate congrats outcome layout, celebration animation, newly earned achievement/reward presentation, and full mistake-limit loss outcome layout.
+- **Audio:** Short local congratulatory win sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
+- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, board-number size selector, and Reset Progress confirmation, including immediate preview and active selection indicators.
+- **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history).
+- **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Settings, Profile, and outcome/achievement states when those screens are designed.
+
+---
+
+## 5. Stack and Development Tooling
 
 The following table records the Version 1 stack requirements and current repository evidence. Recheck versions before implementation because the Expo SDK and compatible package versions can change.
 
@@ -137,7 +149,7 @@ The following table records the Version 1 stack requirements and current reposit
 | Navigation | Expo Router with its Expo SDK-compatible peers: `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants`, and `expo-status-bar`. Install with `npx expo install`. | Dependencies are installed; `package.json` uses `expo-router/entry`, `app.json` configures the Router plugin and typed routes, and route files live in `src/app/`. |
 | Styling and themes | React Native `StyleSheet` plus shared typed semantic theme tokens. No external styling library is planned. | Shared tokens are in `src/shared/theme/tokens.ts`; reusable UI is outside the route directory. |
 | Animation | `react-native-reanimated` and its `react-native-worklets` dependency for board feedback, transitions, and win/reward celebration. Install with `npx expo install react-native-reanimated react-native-worklets`. | Reanimated `4.7.1` and Worklets `0.13.0` are installed. |
-| Sound effects | `expo-audio` for the local congratulatory win sound. Install with `npx expo install expo-audio`. | Expo Audio `~58.0.12` is installed. Its config disables microphone permissions and background recording/playback. |
+| Sound effects | `expo-audio` for the local congratulatory win sound. Install with `npx expo install expo-audio`. | Expo Audio `~58.0.12` is installed and configured in `app.json` (microphone/background disabled); sound asset and playback are TODO. |
 | Linting | ESLint with Expo's config; run `npx expo lint` and `npx tsc --noEmit` before implementation is considered complete. | `npm run lint` runs Expo lint and `npm run typecheck` runs TypeScript. ESLint 9 and Expo's config are installed. |
 | Formatting | Prettier with a shared config and format/check scripts. | Prettier `3.10.2` is installed with `.prettierrc.json`, `npm run format`, and `npm run format:check`. |
 | Package manager | npm / `npx` unless the repository adopts Bun. | `package-lock.json` exists; no Bun lockfile was found. |
@@ -145,7 +157,7 @@ The following table records the Version 1 stack requirements and current reposit
 | Client state | Zustand for in-memory shared game/session state, with narrow selectors. SQLite remains the durable source of truth; do not duplicate persistent ownership in a Zustand persistence adapter. Install with `npm install zustand`. | Zustand `^5.1.0` is installed; `src/shared/state/gameStore.ts` manages active session, input mode, and theme state. |
 | Sudoku rules and puzzle generation | Implement the engine and generator as project-owned TypeScript modules; do not add a third-party Sudoku rules package. | Implemented under `src/domain/sudoku/` and `tools/puzzle-generator/`; bundled catalog lives at `src/shared/data/puzzle-catalog.json`. |
 | Error diagnostics | Sentry for error/crash diagnostics only, best-effort and privacy-limited. | No Sentry package is currently declared. Select the SDK/integration supported by the verified Expo version. |
-| Builds and distribution | Use EAS Build/Submit/Update for cloud builds, signing, submission, and OTA updates where applicable. | `eas.json` / EAS project profile configuration is pending in Workstream 9. |
+| Builds and distribution | Use EAS Build/Submit/Update for cloud builds, signing, submission, and OTA updates where applicable. | `eas.json` / EAS project profile configuration is pending in Workstream 8. |
 | Automated tests | Use Jest 30 with `jest-expo` for unit tests and React Native Testing Library 14 or later for component tests. Use Maestro for critical device flows if E2E coverage is implemented. | Jest `~30.5.2`, `jest-expo ~58.0.16`, React Native Testing Library `^14.1.1`, and `@react-native/jest-preset ^0.88.2` are installed; domain and catalog unit tests exist (`src/domain/sudoku/*.test.ts`, `src/shared/state/catalogLoading.test.ts`). |
 
 Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in this Continuous Native Generation project. The `ios/` and `android/` directories are absent and generated by Expo; do not create or edit them manually. Configure native behavior in `app.json` or config plugins. Installed runtime dependencies for this release include Expo Router, Expo SQLite, Zustand, Reanimated with Worklets, and Expo Audio. Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with npm and verify peer compatibility before adding them. The current Expo config targets iOS and Android only.

@@ -143,7 +143,7 @@ Use canonical technique IDs for puzzle metadata, with player-friendly descriptio
 
 Version 1 supports four visual themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (navy and cyan), **Rose** (blush and muted rose), and **Sage** (pale sage and forest green). Use [`docs/layout/`](./layout/README.md) as visual inspiration; this document takes precedence where reference content conflicts with Version 1 requirements.
 
-Detailed semantic color tokens, typography and spacing scales, reusable UI component inventory/contracts, and open layout/motion/audio design specifications live in [`design-system.md`](./design-system.md) and are tracked in Workstream 3 of [`plan.md`](./plan.md). Keep the Explore navigation item visible but disabled.
+Detailed semantic color tokens, typography and spacing scales, reusable UI component inventory/contracts, and stack/tooling notes live in [`design-system.md`](./design-system.md), with remaining open UI/TODO work tracked in [`plan.md`](./plan.md). Keep the Explore navigation item visible but disabled.
 
 ## 4. Game rules and domain requirements
 

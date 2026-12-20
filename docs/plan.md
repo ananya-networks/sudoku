@@ -20,13 +20,12 @@
 | 0   | App foundation                             | —          |
 | 1   | Sudoku engine and game-session domain      | 0          |
 | 2   | Separate puzzle-generator app and catalog  | 1          |
-| 3   | Layout and design system                   | 0          |
-| 4   | Home page                                  | 0, 2, 3    |
-| 5   | Game board — basic                         | 1, 2, 3    |
-| 6   | Game board — gameplay features             | 5          |
-| 7   | Settings                                   | 3, 6       |
-| 8   | Profile / Personal Stats                   | 4, 6, 7    |
-| 9   | Local persistence and release verification | 4–8        |
+| 3   | Home page                                  | 0, 2       |
+| 4   | Game board — basic                         | 1, 2       |
+| 5   | Game board — gameplay features             | 4          |
+| 6   | Settings                                   | 5          |
+| 7   | Profile / Personal Stats                   | 3, 5, 6    |
+| 8   | Local persistence and release verification | 3–7        |
 
 ---
 
@@ -110,38 +109,10 @@
 
 ---
 
-## Workstream 3 — Layout and design system
+## Workstream 3 — Home page
 
 **Status:** In progress
-
-### Tasks
-
-- [x] Review the visual references under `docs/layout/` against the requirements in the design document (`design-document.md` takes precedence where PNGs conflict).
-- [x] Define shared color, typography, spacing, sizing, and baseline component guidance for Version 1 in [`design-system.md`](./design-system.md).
-- [x] Create the Home and Game Board component inventory in [`design-system.md`](./design-system.md), including inputs/actions, states, theme behavior, sizing, and motion triggers.
-- [ ] Extend [`design-system.md`](./design-system.md) component contracts to Settings, Profile, and outcome screens after those layouts are designed.
-- [ ] Design the remaining undesigned layouts and states — Gameplay tablet/responsive placement, Settings, Profile, and outcome screens (congrats and mistake-limit loss) — for phone portrait and tablet portrait/landscape across Default, Midnight, Rose, and Sage (breakpoints, content width/gutters, safe-area/system-bar handling, enlarged-text scrolling, touch targets, narrow-phone control wrapping, and tablet landscape split layout).
-- [ ] Specify the Sudoku board state sheet: 3×3 boundaries, keypad, remaining counts, clues, empty/valid/invalid entries, notes, selection/peers, matching digits, conflicts, selected/disabled keypad digits, Auto Notes, Undo, Smart Hint, Auto Complete eligibility/running feedback without a standalone button, both input choices, overlap precedence, and non-color warning cues.
-- [ ] Audit contrast and state distinction for the existing semantic tokens across Default, Midnight, Rose, and Sage, and define any remaining tokens needed for Settings, Profile, and outcome/achievement states.
-- [ ] Define adjustable board-number size choices/ranges, note scaling, and smallest-cell fit rules across supported layouts and themes (application and persistence live in Workstreams 5 and 7).
-- [ ] Specify shared motion triggers, duration/range, easing, distance/scale, interruption handling, and reduced-motion alternatives for press/selection, valid/invalid/conflict feedback, keypad/progress changes, transitions, and win/reward celebrations without obscuring values or delaying input.
-- [ ] Specify the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and interaction with the enabled-by-default Settings toggle.
-
-*Component contracts, semantic tokens, and visual foundations live in [`design-system.md`](./design-system.md).*
-
-### Exit criteria
-
-- [ ] All in-scope screens (Home, Gameplay, Settings, Profile) and outcome states are reviewed across phone portrait and tablet portrait/landscape in Default, Midnight, Rose, and Sage.
-- [ ] Grid and controls remain legible and usable across supported phone/tablet orientations and adjustable board-number sizes.
-- [ ] Reusable components, their states, theme behavior, and motion are documented for page workstreams.
-- [ ] Theme changes preserve clear board, control, and outcome states.
-
----
-
-## Workstream 4 — Home page
-
-**Status:** In progress
-**Depends on:** Workstreams 0, 2, and 3
+**Depends on:** Workstreams 0 and 2
 
 ### Tasks
 
@@ -155,15 +126,15 @@
 ### Exit criteria
 
 - [ ] Home content and navigation match Section 3.1 of the design document.
-- [ ] Resume restores the active game; Restart replays the same puzzle from the beginning. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 9.
+- [ ] Resume restores the active game; Restart replays the same puzzle from the beginning. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 8.
 - [ ] Explore is visible and cannot navigate to an implemented Explore experience.
 
 ---
 
-## Workstream 5 — Game board: basic
+## Workstream 4 — Game board: basic
 
 **Status:** In progress
-**Depends on:** Workstreams 1, 2, and 3
+**Depends on:** Workstreams 1 and 2
 
 ### Tasks
 
@@ -174,39 +145,39 @@
 - [x] Implement clue rendering and basic cell selection.
 - [x] Implement Cell First as the default choice in the Cell First / Digit First grouped buttons above the keypad.
 - [x] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
-- [x] Build the board, keypad, status, and game-control UI from the reusable themed components defined in Workstream 3.
-- [ ] Apply theme selection and board-number size settings.
+- [x] Build the board, keypad, status, and game-control UI from the reusable themed components defined in [`design-system.md`](./design-system.md).
+- [ ] Define adjustable board-number size choices/ranges (`0 | 1 | 2`), note scaling, and smallest-cell fit rules across supported themes on phone portrait, and apply theme selection and board-number size settings.
+- [ ] Audit contrast and state distinction for existing semantic tokens across Default, Midnight, Rose, and Sage on the Game Board.
 
 ### Exit criteria
 
 - [ ] A player can start a catalog puzzle and enter digits using Cell First.
-- [ ] The board and keypad fit the supported phone/tablet layouts.
+- [ ] The board and keypad fit the supported phone portrait layout (tablet layout moved to TODO).
 - [ ] The header, progress, digit counts, and navigation show the correct game state.
 - [ ] Game screens render domain state and dispatch actions without implementing game rules or puzzle progression.
 
 ---
 
-## Workstream 6 — Game board: gameplay features
+## Workstream 5 — Game board: gameplay features
 
 **Status:** Not started  
-**Depends on:** Workstream 5
+**Depends on:** Workstream 4
 
 ### Tasks
 
 - [ ] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad.
 - [ ] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
 - [ ] Add Pencil notes, Auto Notes candidates, and Erase.
-- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color and conflict animation for invalid or duplicate entries.
-- [ ] Implement the specified reusable motion patterns for cell selection, entry feedback, progress updates, screen transitions, and win/reward celebration.
-- [ ] Play the short congratulatory sound when a win occurs and sound effects are enabled.
+- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (`react-native-reanimated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries.
+- [ ] *(TODO later)* Play the short congratulatory sound when a win occurs and sound effects are enabled.
 - [ ] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [ ] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
 - [ ] Implement the five-mistake default limit and its Settings override.
 - [ ] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [ ] Pause the timer while the app is backgrounded.
-- [ ] Add Smart Hint, hint earning/spending limits, and its explanation.
-- [ ] Add Auto Complete at the specified correctness threshold using its designed activation path; do not add a standalone game-control button.
-- [ ] Implement win/loss outcomes: congrats and celebration for every win, applicable earned achievements/rewards, Restart, and Home.
+- [ ] Add Smart Hint, hint earning/spending limits, and its explanation banner/highlight feedback.
+- [ ] Define the Auto Complete activation path and running feedback without adding a standalone game-control button, and trigger Auto Complete at the specified correctness threshold.
+- [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home.
 - [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI.
 
 ### Exit criteria
@@ -217,10 +188,10 @@
 
 ---
 
-## Workstream 7 — Settings
+## Workstream 6 — Settings
 
-**Status:** Not started  
-**Depends on:** Workstreams 3 and 6
+**Status:** TODO (design and implement later)
+**Depends on:** Workstream 5
 
 ### Tasks
 
@@ -234,14 +205,14 @@
 ### Exit criteria
 
 - [ ] Settings are reachable from both required pages and affect gameplay.
-- [ ] Settings affect the active app session; relaunch persistence and reset behavior are verified in Workstream 9.
+- [ ] Settings affect the active app session; relaunch persistence and reset behavior are verified in Workstream 8.
 
 ---
 
-## Workstream 8 — Profile / Personal Stats
+## Workstream 7 — Profile / Personal Stats
 
-**Status:** Not started  
-**Depends on:** Workstreams 4, 6, and 7
+**Status:** TODO (design and implement later)
+**Depends on:** Workstreams 3, 5, and 6
 
 ### Tasks
 
@@ -256,14 +227,14 @@
 
 - [ ] Profile metrics and achievements reconcile with game outcomes.
 - [ ] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
-- [ ] Profile exposes the required statistics and achievements; persistence is verified in Workstream 9.
+- [ ] Profile exposes the required statistics and achievements; persistence is verified in Workstream 8.
 
 ---
 
-## Workstream 9 — Local persistence, integration, and release checks
+## Workstream 8 — Local persistence, integration, and release checks
 
 **Status:** Not started  
-**Depends on:** Workstreams 4–8
+**Depends on:** Workstreams 3–7
 
 ### Tasks
 
@@ -273,7 +244,7 @@
 - [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.
 - [ ] Use CodeRabbit to review implementation changes and resolve or document actionable findings.
 - [ ] Run the repository's lint and typecheck commands; record their actual results.
-- [ ] Verify phone portrait and tablet portrait/landscape layouts.
+- [ ] Verify phone portrait layout *(TODO later: tablet portrait/landscape)*.
 - [ ] Prepare and verify the EAS build configuration used for Version 1 distribution.
 
 ### Exit criteria
@@ -281,6 +252,16 @@
 - [ ] Persistence, privacy, offline behavior, and supported layouts meet the design document.
 - [ ] Sentry failure cannot block gameplay.
 - [ ] Code review, lint, and typecheck outcomes are recorded truthfully.
+
+---
+
+## TODO (design and implement later)
+
+- [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
+- [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.
+- [ ] **Audio:** Specify and implement the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and interaction with the enabled-by-default Settings toggle.
+- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, number size, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 6 and 7).
+- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and outcome/achievement states after those layouts are designed.
 
 ---
 
