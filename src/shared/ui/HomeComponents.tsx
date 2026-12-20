@@ -93,7 +93,7 @@ export function ContinuePuzzleCard({
         <LinearGradient
           colors={colors.resumeGradient}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.action}
         >
           <PlayIcon size={16} color={colors.onAccent} strokeWidth={2.2} fill={colors.onAccent} />

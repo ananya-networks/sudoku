@@ -110,7 +110,7 @@ export default function GameRoute() {
   const isOutcome = completion === 'won' || completion === 'lost';
 
   return (
-    <AppScreen backgroundColor={theme.background}>
+    <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient}>
       <GameHeader
         difficulty={session.state.puzzle.difficulty}
         themeLabel={formatThemeName(themeId)}

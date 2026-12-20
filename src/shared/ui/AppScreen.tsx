@@ -25,7 +25,15 @@ export function AppScreen({
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor }]} edges={['top', 'bottom']}>
-      {backgroundGradient && <LinearGradient colors={backgroundGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />}
+      {backgroundGradient && (
+        <LinearGradient
+          colors={backgroundGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+      )}
       {scroll ? (
         <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
           {children}
