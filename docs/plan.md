@@ -139,7 +139,7 @@
 ### Tasks
 
 - [x] Render the responsive 9×9 board with clear 3×3 box boundaries.
-- [x] Add the game title with selected difficulty alongside it, plus Home and Settings navigation.
+- [x] Show the selected difficulty and current level in the header, with a left-arrow Home button and Settings icon button.
 - [x] Show timer, score, mistakes, and filled-cell progress.
 - [x] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
 - [x] Implement clue rendering and basic cell selection.

@@ -58,7 +58,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 #### 3.2.1 Page header and status
 
-- Show the game title with the selected difficulty alongside it, plus a theme control, route back to Home, and Settings entry point.
+- Show the selected difficulty and current level in the header, with a left-arrow back action to Home and a Settings icon entry point.
 - Show timer, score, mistake count, and filled-cell progress.
 
 #### 3.2.2 Gameplay, controls, and outcomes

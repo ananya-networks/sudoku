@@ -17,10 +17,6 @@ import {
 import { themes, spacing } from '../shared/theme/tokens';
 import { useGameStore } from '../shared/state/gameStore';
 
-function formatThemeName(name: string) {
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
 export default function GameRoute() {
   const { width } = useWindowDimensions();
   const { mode, start } = useLocalSearchParams<{ mode?: string; start?: string }>();
@@ -28,6 +24,7 @@ export default function GameRoute() {
   const exitingRef = useRef(false);
   const themeId = useGameStore((state) => state.theme);
   const session = useGameStore((state) => state.activeSession);
+  const levelsByMode = useGameStore((state) => state.levelsByMode);
   const inputMode = useGameStore((state) => state.inputMode);
   const selectedDigit = useGameStore((state) => state.selectedDigit);
   const pencilEnabled = useGameStore((state) => state.pencilEnabled);
@@ -42,7 +39,6 @@ export default function GameRoute() {
   const undo = useGameStore((state) => state.undo);
   const smartHint = useGameStore((state) => state.smartHint);
   const tick = useGameStore((state) => state.tick);
-  const cycleTheme = useGameStore((state) => state.cycleTheme);
   const restartActiveGame = useGameStore((state) => state.restartActiveGame);
   const abandonActiveGame = useGameStore((state) => state.abandonActiveGame);
   const theme = themes[themeId];
@@ -134,11 +130,10 @@ export default function GameRoute() {
     <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient}>
       <GameHeader
         difficulty={session.state.puzzle.difficulty}
-        themeLabel={formatThemeName(themeId)}
+        level={levelsByMode[session.state.puzzle.difficulty]}
         colors={theme}
         onHome={() => router.dismissTo('/')}
         onSettings={() => router.push('/settings')}
-        onTheme={cycleTheme}
       />
       <GameStatus session={session} colors={theme} />
       <ScrollView horizontal={width < 344} contentContainerStyle={styles.boardViewport} showsHorizontalScrollIndicator={false}>

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ArrowLeft, Settings } from 'lucide-react-native';
 import type { GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
@@ -15,40 +16,41 @@ const difficultyLabels: Record<DifficultyMode, string> = {
 
 export function GameHeader({
   difficulty,
-  themeLabel,
+  level,
   colors,
   onHome,
   onSettings,
-  onTheme,
 }: {
   difficulty: DifficultyMode;
-  themeLabel: string;
+  level: number;
   colors: ThemeColors;
   onHome: () => void;
   onSettings: () => void;
-  onTheme: () => void;
 }) {
   return (
     <View style={styles.header}>
-      <HeaderAction label="Home" colors={colors} onPress={onHome} />
+      <Pressable
+        onPress={onHome}
+        accessibilityRole="button"
+        accessibilityLabel="Back to Home"
+        style={({ pressed }) => [styles.headerIconAction, pressed && { opacity: 0.65 }]}
+      >
+        <ArrowLeft size={22} color={colors.textPrimary} strokeWidth={2} />
+      </Pressable>
       <View style={styles.headerTitleWrap}>
         <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-          Sudoku · {difficultyLabels[difficulty]}
+          {difficultyLabels[difficulty]} · Lv {level}
         </Text>
       </View>
-      <View style={styles.headerActions}>
-        <HeaderAction label={themeLabel} colors={colors} onPress={onTheme} />
-        <HeaderAction label="Settings" colors={colors} onPress={onSettings} />
-      </View>
+      <Pressable
+        onPress={onSettings}
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
+        style={({ pressed }) => [styles.headerIconAction, pressed && { opacity: 0.65 }]}
+      >
+        <Settings size={22} color={colors.textPrimary} strokeWidth={2} />
+      </Pressable>
     </View>
-  );
-}
-
-function HeaderAction({ label, colors, onPress }: { label: string; colors: ThemeColors; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.headerAction, pressed && { opacity: 0.65 }]}>
-      <Text style={[styles.headerActionText, { color: colors.accent }]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -358,12 +360,10 @@ export function formatTime(seconds: number): string {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
-  headerTitleWrap: { flexGrow: 1, flexShrink: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  headerTitleWrap: { flex: 1, minWidth: 0 },
   headerTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
-  headerActions: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'flex-end' },
-  headerAction: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.xs },
-  headerActionText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  headerIconAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   statusGrid: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
   statusItem: { flexGrow: 1, flexBasis: '22%', minWidth: 74, padding: spacing.sm, gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },
   statusLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
