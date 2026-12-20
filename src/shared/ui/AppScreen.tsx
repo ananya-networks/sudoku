@@ -19,7 +19,7 @@ export function AppScreen({
   scroll = true,
   backgroundColor = colors.background,
   backgroundGradient,
-  contentGap = spacing.lg,
+  contentGap = spacing.md,
 }: AppScreenProps) {
   const contentStyle = [styles.content, { gap: contentGap }];
 
@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
 });

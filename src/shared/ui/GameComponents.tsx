@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ArrowLeft, Settings } from 'lucide-react-native';
+import { ArrowLeft, Pause, Play, Settings } from 'lucide-react-native';
 import type { GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
@@ -57,28 +57,60 @@ export function GameHeader({
 export function GameStatus({
   session,
   colors,
+  paused = false,
+  onTogglePause,
 }: {
   session: GameSession;
   colors: ThemeColors;
+  paused?: boolean;
+  onTogglePause?: () => void;
 }) {
   const { state } = session;
   const editableCells = state.puzzle.givens.flat().filter((value) => value === null).length;
   const filledCells = state.entries.flat().filter((entry) => entry !== null).length;
-  const statusItems = [
-    { label: 'Time', value: formatTime(state.elapsedSeconds) },
-    { label: 'Score', value: `${state.score}` },
-    { label: 'Mistakes', value: state.mistakeLimit === null ? `${state.mistakes}` : `${state.mistakes} / ${state.mistakeLimit}` },
-    { label: 'Cells', value: `${filledCells} / ${editableCells}` },
-  ];
+  const remainingCells = Math.max(0, editableCells - filledCells);
+  const hasMistake = state.mistakes > 0;
+  const PauseIcon = paused ? Play : Pause;
 
   return (
-    <View style={styles.statusGrid}>
-      {statusItems.map((item) => (
-        <View key={item.label} style={[styles.statusItem, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>{item.label}</Text>
-          <Text style={[styles.statusValue, { color: colors.textPrimary }]}>{item.value}</Text>
-        </View>
-      ))}
+    <View style={styles.statusBar}>
+      <View style={styles.statusLeft}>
+        <Text style={[styles.statusSubtle, styles.tabularText, { color: colors.textSecondary }]}>
+          {remainingCells}/{editableCells}
+        </Text>
+        <Text style={[styles.statusMistakes, styles.tabularText, { color: colors.textSecondary }]}>
+          Mistakes{' '}
+          <Text style={[hasMistake && styles.statusMetaStrong, { color: hasMistake ? colors.error : colors.textSecondary }]}>
+            {state.mistakeLimit === null ? `${state.mistakes}` : `${state.mistakes}/${state.mistakeLimit}`}
+          </Text>
+        </Text>
+      </View>
+
+      <View style={styles.statusMiddle}>
+        <Text style={[styles.statusScore, styles.tabularText, { color: colors.highlightText }]}>
+          Score: <Text style={styles.statusMetaStrong}>{state.score}</Text>
+        </Text>
+      </View>
+
+      <View style={styles.statusEnd}>
+        <Text style={[styles.statusSubtle, styles.tabularText, { color: colors.textSecondary }]}>
+          {formatTime(state.elapsedSeconds)}
+        </Text>
+        <Pressable
+          onPress={onTogglePause}
+          disabled={!onTogglePause}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel={paused ? 'Resume timer' : 'Pause timer'}
+          style={({ pressed }) => [
+            styles.pauseButton,
+            { backgroundColor: colors.peerCell, borderColor: colors.border },
+            pressed && onTogglePause && { opacity: 0.7 },
+          ]}
+        >
+          <PauseIcon size={12} color={colors.textSecondary} strokeWidth={2} fill={colors.textSecondary} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -364,10 +396,16 @@ const styles = StyleSheet.create({
   headerTitleWrap: { flex: 1, minWidth: 0 },
   headerTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
   headerIconAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  statusGrid: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
-  statusItem: { flexGrow: 1, flexBasis: '22%', minWidth: 74, padding: spacing.sm, gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },
-  statusLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  statusValue: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  statusBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.xs },
+  statusLeft: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 1 },
+  statusMiddle: { alignItems: 'center', justifyContent: 'center' },
+  statusEnd: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs },
+  statusMistakes: { fontSize: 11, lineHeight: 15, fontWeight: '500' },
+  statusScore: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  statusSubtle: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  pauseButton: { width: 24, height: 24, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  statusMetaStrong: { fontWeight: '700' },
+  tabularText: { fontVariant: ['tabular-nums'] },
   board: { alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', borderWidth: 2 },
   cell: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cellValue: { fontWeight: '500', textAlign: 'center' },

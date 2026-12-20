@@ -59,7 +59,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 #### 3.2.1 Page header and status
 
 - Show the selected difficulty and current level in the header, with a left-arrow back action to Home and a Settings icon entry point.
-- Show timer, score, mistake count, and filled-cell progress.
+- Show remaining/total editable cells with mistakes below on the left, score in the middle, and timer at the end.
 
 #### 3.2.2 Gameplay, controls, and outcomes
 
@@ -198,7 +198,7 @@ This section defines gameplay behavior independently from the presentation of th
 - The mistake limit is enabled by default at five mistakes. Settings can disable it.
 - With the limit enabled, reaching the limit ends the attempt. Restart replays the same puzzle from scratch; Home exits the attempt.
 - The timer pauses while the app is backgrounded.
-- Board progress is the count of player-filled editable cells divided by the total editable cells, from `0/N` to `N/N`. It counts filled cells, not correct cells.
+- Board progress tracks remaining editable cells over total editable cells, from `N/N` down to `0/N` (based on filled cells, not correctness).
 - Auto Complete eligibility uses a separate correctness check; displayed fill progress must not be treated as proof of correctness.
 
 ### 4.8 Smart Hint and hint inventory

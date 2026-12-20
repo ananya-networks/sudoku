@@ -140,7 +140,7 @@
 
 - [x] Render the responsive 9×9 board with clear 3×3 box boundaries.
 - [x] Show the selected difficulty and current level in the header, with a left-arrow Home button and Settings icon button.
-- [x] Show timer, score, mistakes, and filled-cell progress.
+- [x] Show remaining/total editable cells with mistakes below on the left, score in the middle, and timer at the end.
 - [x] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
 - [x] Implement clue rendering and basic cell selection.
 - [x] Implement Cell First as the default choice in the Cell First / Digit First grouped buttons above the keypad.

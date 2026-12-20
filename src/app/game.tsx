@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { validateBoard } from '../domain/sudoku/engine';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
@@ -22,6 +22,7 @@ export default function GameRoute() {
   const { mode, start } = useLocalSearchParams<{ mode?: string; start?: string }>();
   const handledStartRef = useRef<string | null>(null);
   const exitingRef = useRef(false);
+  const [pausedPuzzleId, setPausedPuzzleId] = useState<string | null>(null);
   const themeId = useGameStore((state) => state.theme);
   const session = useGameStore((state) => state.activeSession);
   const levelsByMode = useGameStore((state) => state.levelsByMode);
@@ -44,6 +45,7 @@ export default function GameRoute() {
   const theme = themes[themeId];
   const completion = session?.state.completion.status ?? 'in-progress';
   const activePuzzleId = session?.state.puzzle.id;
+  const paused = Boolean(activePuzzleId && pausedPuzzleId === activePuzzleId);
 
   useLayoutEffect(() => {
     if (exitingRef.current) return;
@@ -66,7 +68,7 @@ export default function GameRoute() {
   }, [mode, start, session, startNewGame]);
 
   useEffect(() => {
-    if (!activePuzzleId || completion !== 'in-progress') return;
+    if (!activePuzzleId || completion !== 'in-progress' || paused) return;
     let interval: ReturnType<typeof setInterval> | undefined;
     const startTimer = () => {
       if (!interval) interval = setInterval(tick, 1000);
@@ -85,7 +87,7 @@ export default function GameRoute() {
       stopTimer();
       subscription.remove();
     };
-  }, [activePuzzleId, completion, tick]);
+  }, [activePuzzleId, completion, paused, tick]);
 
   if (!session) {
     return (
@@ -113,7 +115,7 @@ export default function GameRoute() {
   function confirmRestart() {
     Alert.alert('Restart this puzzle?', 'Your current entries and notes will be cleared.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Restart', style: 'destructive', onPress: restartActiveGame },
+      { text: 'Restart', style: 'destructive', onPress: () => { setPausedPuzzleId(null); restartActiveGame(); } },
     ]);
   }
 
@@ -127,7 +129,7 @@ export default function GameRoute() {
   const isOutcome = completion === 'won' || completion === 'lost';
 
   return (
-    <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient}>
+    <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient} contentGap={spacing.xs}>
       <GameHeader
         difficulty={session.state.puzzle.difficulty}
         level={levelsByMode[session.state.puzzle.difficulty]}
@@ -135,7 +137,12 @@ export default function GameRoute() {
         onHome={() => router.dismissTo('/')}
         onSettings={() => router.push('/settings')}
       />
-      <GameStatus session={session} colors={theme} />
+      <GameStatus
+        session={session}
+        colors={theme}
+        paused={paused}
+        onTogglePause={() => setPausedPuzzleId((current) => (current === activePuzzleId ? null : activePuzzleId ?? null))}
+      />
       <ScrollView horizontal={width < 344} contentContainerStyle={styles.boardViewport} showsHorizontalScrollIndicator={false}>
         <SudokuBoard
           session={session}
@@ -172,5 +179,5 @@ export default function GameRoute() {
 }
 
 const styles = StyleSheet.create({
-  boardViewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
+  boardViewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xs },
 });
