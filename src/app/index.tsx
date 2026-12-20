@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { AppScreen } from '../shared/ui/AppScreen';
 import { BottomNavigation } from '../shared/ui/BottomNavigation';
@@ -15,12 +16,32 @@ function getGreeting() {
 }
 
 export default function HomeRoute() {
+  const isFocused = useIsFocused();
   const themeId = useGameStore((state) => state.theme);
   const activeSession = useGameStore((state) => state.activeSession);
   const levelsByMode = useGameStore((state) => state.levelsByMode);
-  const startNewGame = useGameStore((state) => state.startNewGame);
   const theme = themes[themeId];
-  const activePuzzle = activeSession?.state.completion.status === 'in-progress' ? activeSession : null;
+  const [displayedSession, setDisplayedSession] = useState(activeSession);
+  const [displayedLevels, setDisplayedLevels] = useState(levelsByMode);
+  const leavingForNewGameRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      leavingForNewGameRef.current = false;
+      const currentState = useGameStore.getState();
+      setDisplayedSession(currentState.activeSession);
+      setDisplayedLevels(currentState.levelsByMode);
+    }, []),
+  );
+
+  useEffect(() => {
+    if (isFocused && !leavingForNewGameRef.current) {
+      setDisplayedSession(activeSession);
+      setDisplayedLevels(levelsByMode);
+    }
+  }, [isFocused, activeSession, levelsByMode]);
+
+  const activePuzzle = displayedSession?.state.completion.status === 'in-progress' ? displayedSession : null;
   const editableCount = activePuzzle?.state.puzzle.givens.flat().filter((value) => value === null).length ?? 0;
   const filledCount = activePuzzle?.state.entries.flat().filter((entry) => entry !== null).length ?? 0;
   const remainingCount = Math.max(0, editableCount - filledCount);
@@ -28,11 +49,11 @@ export default function HomeRoute() {
 
   function beginMode(mode: DifficultyMode) {
     const confirmStart = () => {
-      if (startNewGame(mode)) router.push('/game');
-      else Alert.alert('Puzzle unavailable', 'There is no puzzle available for this difficulty.');
+      leavingForNewGameRef.current = true;
+      router.push({ pathname: '/game', params: { mode, start: String(Date.now()) } });
     };
 
-    if (activePuzzle) {
+    if (activeSession?.state.completion.status === 'in-progress') {
       Alert.alert(
         'Start a new game?',
         'Your current puzzle will be replaced.',
@@ -61,7 +82,7 @@ export default function HomeRoute() {
           <ContinuePuzzleCard
             colors={theme}
             difficulty={activePuzzle.state.puzzle.difficulty}
-            currentLevel={levelsByMode[activePuzzle.state.puzzle.difficulty]}
+            currentLevel={displayedLevels[activePuzzle.state.puzzle.difficulty]}
             filledCells={filledCount}
             remainingCells={remainingCount}
             onResume={() => router.push('/game')}
@@ -76,7 +97,7 @@ export default function HomeRoute() {
                 key={mode}
                 colors={theme}
                 mode={mode}
-                level={levelsByMode[mode]}
+                level={displayedLevels[mode]}
                 selected={mode === selectedMode}
                 onPress={() => beginMode(mode)}
               />

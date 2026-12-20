@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { validateBoard } from '../domain/sudoku/engine';
+import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
   DigitKeypad,
@@ -22,6 +23,9 @@ function formatThemeName(name: string) {
 
 export default function GameRoute() {
   const { width } = useWindowDimensions();
+  const { mode, start } = useLocalSearchParams<{ mode?: string; start?: string }>();
+  const handledStartRef = useRef<string | null>(null);
+  const exitingRef = useRef(false);
   const themeId = useGameStore((state) => state.theme);
   const session = useGameStore((state) => state.activeSession);
   const inputMode = useGameStore((state) => state.inputMode);
@@ -45,9 +49,25 @@ export default function GameRoute() {
   const completion = session?.state.completion.status ?? 'in-progress';
   const activePuzzleId = session?.state.puzzle.id;
 
-  useEffect(() => {
-    if (!session) startNewGame('beginner');
-  }, [session, startNewGame]);
+  useLayoutEffect(() => {
+    if (exitingRef.current) return;
+    if (start && handledStartRef.current !== start) {
+      handledStartRef.current = start;
+      const requestedMode = DIFFICULTY_MODES.includes(mode as DifficultyMode)
+        ? (mode as DifficultyMode)
+        : 'beginner';
+      if (!startNewGame(requestedMode)) {
+        exitingRef.current = true;
+        Alert.alert('Puzzle unavailable', 'There is no puzzle available for this difficulty.', [
+          { text: 'OK', onPress: () => router.dismissTo('/') },
+        ]);
+      }
+      return;
+    }
+    if (!session && !start) {
+      startNewGame('beginner');
+    }
+  }, [mode, start, session, startNewGame]);
 
   useEffect(() => {
     if (!activePuzzleId || completion !== 'in-progress') return;
@@ -102,8 +122,9 @@ export default function GameRoute() {
   }
 
   function homeFromOutcome() {
+    exitingRef.current = true;
     abandonActiveGame();
-    router.push('/');
+    router.dismissTo('/');
   }
 
   const boardWidth = Math.max(280, Math.min(width - spacing.md * 2, 620));
@@ -115,7 +136,7 @@ export default function GameRoute() {
         difficulty={session.state.puzzle.difficulty}
         themeLabel={formatThemeName(themeId)}
         colors={theme}
-        onHome={() => router.push('/')}
+        onHome={() => router.dismissTo('/')}
         onSettings={() => router.push('/settings')}
         onTheme={cycleTheme}
       />
