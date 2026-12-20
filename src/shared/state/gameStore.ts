@@ -22,12 +22,11 @@ const catalog = catalogData as Catalog;
 const initialProgress = Object.fromEntries(
   DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
 ) as Record<DifficultyMode, DifficultyProgress>;
-const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 0])) as Record<DifficultyMode, number>;
+const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
 const themeIds: ThemeId[] = ['default', 'midnight', 'rose', 'sage'];
 
 interface GameStore {
   activeSession: GameSession | null;
-  activeLevel: number | null;
   levelsByMode: Record<DifficultyMode, number>;
   progressByMode: Record<DifficultyMode, DifficultyProgress>;
   inputMode: InputMode;
@@ -51,11 +50,20 @@ interface GameStore {
   cycleTheme: () => void;
 }
 
-function updateAfterAction(session: GameSession, progress: Record<DifficultyMode, DifficultyProgress>) {
-  if (session.state.completion.status !== 'won') return progress;
+function updateWinOutcome(
+  session: GameSession,
+  progress: Record<DifficultyMode, DifficultyProgress>,
+  levelsByMode: Record<DifficultyMode, number>,
+) {
+  if (session.state.completion.status !== 'won') {
+    return { progressByMode: progress, levelsByMode };
+  }
   const mode = session.state.puzzle.difficulty;
   const outcome = recordPuzzleOutcome(progress[mode], session.state.puzzle.id, 'won');
-  return { ...progress, [mode]: outcome.progress };
+  return {
+    progressByMode: { ...progress, [mode]: outcome.progress },
+    levelsByMode: outcome.winRecorded ? { ...levelsByMode, [mode]: levelsByMode[mode] + 1 } : levelsByMode,
+  };
 }
 
 function releaseAssignedPuzzle(session: GameSession | null, progress: Record<DifficultyMode, DifficultyProgress>) {
@@ -67,7 +75,6 @@ function releaseAssignedPuzzle(session: GameSession | null, progress: Record<Dif
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   activeSession: null,
-  activeLevel: null,
   levelsByMode: initialLevels,
   progressByMode: initialProgress,
   inputMode: 'cell-first',
@@ -87,16 +94,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const puzzle = pool.find((item) => item.id === assignment.puzzleId);
     if (!puzzle) return false;
 
-    const nextLevel = state.levelsByMode[difficulty] + 1;
-    set((currentState) => ({
+    set({
       activeSession: createGameSession(puzzle, { availableHints: state.availableHints }),
-      activeLevel: nextLevel,
-      levelsByMode: { ...currentState.levelsByMode, [difficulty]: nextLevel },
       progressByMode: { ...releasedProgress, [difficulty]: assignment.progress },
       inputMode: 'cell-first',
       selectedDigit: null,
       pencilEnabled: false,
-    }));
+    });
     return true;
   },
 
@@ -116,7 +120,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   abandonActiveGame: () => set((state) => ({
     activeSession: null,
-    activeLevel: null,
     selectedDigit: null,
     pencilEnabled: false,
     progressByMode: releaseAssignedPuzzle(state.activeSession, state.progressByMode),
@@ -139,7 +142,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         const nextSession = enterValue(session, cell, selectedDigit);
         set((state) => ({
           activeSession: nextSession,
-          progressByMode: updateAfterAction(nextSession, state.progressByMode),
+          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode),
         }));
       }
       return;
@@ -161,7 +164,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set((state) => ({
           activeSession: nextSession,
           selectedDigit: digit,
-          progressByMode: updateAfterAction(nextSession, state.progressByMode),
+          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode),
         }));
       }
       return;
@@ -191,7 +194,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set((state) => ({
       activeSession: result.session,
       availableHints: result.session.availableHints,
-      progressByMode: updateAfterAction(result.session, state.progressByMode),
+      ...updateWinOutcome(result.session, state.progressByMode, state.levelsByMode),
     }));
   },
   tick: () => {

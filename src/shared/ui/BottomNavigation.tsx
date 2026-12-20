@@ -1,5 +1,6 @@
 import { Link, usePathname } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Compass, House, UserRound, type LucideIcon } from 'lucide-react-native';
 import { colors as defaultColors, spacing, type ThemeColors } from '../theme/tokens';
 
 type ActiveTab = { href: '/' | '/profile'; label: 'Home' | 'Personal' };
@@ -11,6 +12,12 @@ const tabs: (ActiveTab | DisabledTab)[] = [
   { href: '/profile', label: 'Personal' },
 ] as const;
 
+const tabIcons: Record<ActiveTab['label'] | DisabledTab['label'], LucideIcon> = {
+  Home: House,
+  Explore: Compass,
+  Personal: UserRound,
+};
+
 export function BottomNavigation({ colors = defaultColors }: { colors?: ThemeColors }) {
   const pathname = usePathname();
 
@@ -18,25 +25,38 @@ export function BottomNavigation({ colors = defaultColors }: { colors?: ThemeCol
     <View style={[styles.container, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
       {tabs.map((tab) => {
         const selected = pathname === tab.href;
+        const Icon = tabIcons[tab.label];
+        const color = 'disabled' in tab ? colors.disabled : selected ? colors.accent : colors.textSecondary;
         const label = (
-          <Text style={[styles.label, { color: colors.textSecondary }, selected && { color: colors.accent, fontWeight: '700' }, 'disabled' in tab && { color: colors.disabled }]}>
-            {tab.label}
-          </Text>
+          <View style={styles.labelGroup}>
+            <Text style={[styles.label, { color }, selected && styles.selectedLabel]}>{tab.label}</Text>
+            <View style={[styles.indicator, selected && { backgroundColor: colors.accent }]} />
+          </View>
         );
 
         return 'disabled' in tab ? (
-          <View key={tab.label} style={styles.tab} accessibilityRole="tab" accessibilityState={{ disabled: true }}>
+          <View
+            key={tab.label}
+            style={styles.tab}
+            accessible
+            accessibilityRole="tab"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ disabled: true }}
+          >
+            <Icon size={20} color={color} strokeWidth={2} />
             {label}
           </View>
         ) : (
-          <Link
-            key={tab.label}
-            href={tab.href}
-            style={styles.tab}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-          >
-            {label}
+          <Link key={tab.label} href={tab.href} asChild>
+            <Pressable
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+            >
+              <Icon size={20} color={color} strokeWidth={2} />
+              {label}
+            </Pressable>
           </Link>
         );
       })}
@@ -49,15 +69,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
   },
   tab: {
     flex: 1,
+    minHeight: 52,
+    flexDirection: 'column',
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  labelGroup: {
+    alignItems: 'center',
+    gap: 3,
   },
   label: {
-    fontSize: 15,
+    fontSize: 11,
     fontWeight: '500',
+  },
+  selectedLabel: { fontWeight: '700' },
+  indicator: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'transparent',
   },
 });
