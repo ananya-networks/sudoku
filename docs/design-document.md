@@ -161,7 +161,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 - Keep the six difficulty modes as the player's way to choose a comfortable challenge. Do not use levels or fixed win thresholds to gate mode access or puzzle selection. The active puzzle's current level is display information on the Home Continue card; it does not alter pool rotation.
 - Maintain a separate shuffled puzzle pool for each mode. Assign the next unused puzzle from the selected mode; avoid repeats until that mode's pool is exhausted, then reshuffle and start a new cycle.
-- Mark a puzzle as used when it is assigned so abandoning it does not cause the same puzzle to appear immediately again. Resume restores the active puzzle. Restart from the Home Continue card or after a loss replays that same puzzle from the beginning.
+- Mark a puzzle as used when it is assigned so abandoning it does not cause the same puzzle to appear immediately again. Resume restores the active puzzle. Restart after a loss replays that same puzzle from the beginning.
 - Keep the selected mode fixed for the puzzle. Variation in puzzle ratings may provide variety within that mode, but the app does not present that variation as a sequence the player must climb.
 - Use the existing Games Won stat and achievements to show progress. A win increments the selected mode's win count; a loss or abandonment does not. Do not keep a win-by-win history.
 

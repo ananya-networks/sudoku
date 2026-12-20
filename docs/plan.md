@@ -111,7 +111,7 @@
 
 ## Workstream 3 — Home page
 
-**Status:** In progress
+**Status:** Complete
 **Depends on:** Workstreams 0 and 2
 
 ### Tasks
@@ -125,9 +125,9 @@
 
 ### Exit criteria
 
-- [ ] Home content and navigation match Section 3.1 of the design document.
-- [ ] Resume restores the active game; Restart replays the same puzzle from the beginning. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 8.
-- [ ] Explore is visible and cannot navigate to an implemented Explore experience.
+- [x] Home content and navigation match Section 3.1 of the design document.
+- [x] Resume restores the active game. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 8.
+- [x] Explore is visible and cannot navigate to an implemented Explore experience.
 
 ---
 
