@@ -1,0 +1,151 @@
+# Classic Sudoku — Design System and UI Components
+
+**Product requirements:** [`design-document.md`](./design-document.md)  
+**Delivery tracking (Workstream 3):** [`plan.md`](./plan.md)  
+**Visual references:** [`docs/layout/`](./layout/README.md)
+
+This document defines the Version 1 visual foundations, semantic theme tokens, typography and spacing scales, and reusable React Native component contracts. Where visual references under `docs/layout/` conflict with product behavior, [`design-document.md`](./design-document.md) takes precedence.
+
+---
+
+## 1. Visual Foundations
+
+Version 1 supports four themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (navy and cyan), **Rose** (blush and muted rose), and **Sage** (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
+
+Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shared/theme/tokens.ts`) rather than repeating raw colors in screen or component styles. Keep game rules, scoring, and puzzle assignment outside presentation components.
+
+### 1.1 Home and Navigation Visual Direction
+
+- **Home greeting & branding:** Place the theme-aware logo mark immediately to the left of the greeting on the same row, with no separate page header. Place the inspirational quote on the next line, left-aligned to the content and separated from the greeting by an `xs` gap.
+- **Page background:** Use each theme's vertical page background gradient (`pageGradient`) matching `docs/layout/{default,midnight,rose,sage}/home.png`.
+- **Continue card:** Use the two-column Continue card with `md` padding and `xs` detail gaps, showing difficulty, level, and filled/remaining counts in the left column and a theme-gradient **Resume** button in the right column.
+- **Difficulty cards:** Use the theme's default `surface` for unselected cards and the mode-specific gradient/accent (`difficultyCardGradients`, `difficultyAccents`, `difficultyBadgeBackgrounds`) for the active/initial mode. Keep card borders, soft elevation, and per-mode accents in theme tokens so switching themes updates the page and selected difficulty card together.
+- **Bottom navigation:** Use a solid `surface` bar with an icon above a small label (and selected dot indicator) for each tab; keep **Explore** disabled and non-navigable.
+
+### 1.2 Theme Color Roles
+
+#### Default palette
+
+| Semantic role | Baseline value | Use |
+| --- | --- | --- |
+| `background` | `#F2F4FA` | Screen background |
+| `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
+| `textPrimary` | `#28303E` | Main content and entered values |
+| `textSecondary` | `#697386` | Supporting copy and secondary labels |
+| `accent` | `#075CE5` | Primary actions and selected emphasis |
+| `border` | `#CCD3E0` | Card edges and board separators |
+| `disabled` | `#A8AFBC` | Disabled controls and labels |
+
+#### Theme variants
+
+| Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` | `border` | `disabled` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Midnight | `#131725` | `#222D49` | `#E8EAED` | `#9A9EA7` | `#265EE8` | `#34425F` | `#788598` |
+| Rose | `#FFF5F6` | `#FFFFFF` | `#2C0B13` | `#6F5058` | `#C45A71` | `#EBD5DA` | `#AB989D` |
+| Sage | `#EAF2E9` | `#FFFFFF` | `#182A1F` | `#566D61` | `#306B56` | `#D9E4D9` | `#98A99D` |
+
+Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `error`, `success`, `gridLine`, `boxLine`, `pageGradient`, `resumeGradient`, and per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, and `difficultyCardGradients`. Distinguish errors and selection with more than color alone.
+
+### 1.3 Typography
+
+Use the platform system font stack for general app text; board digits use a separate adjustable size that must fit within their cells.
+
+| Role | Size / line height | Weight |
+| --- | --- | --- |
+| Greeting / display | 32 / 38 | 700 |
+| Page title | 30 / 36 | 700 |
+| Section title / card title | 20 / 26 | 700 |
+| Body | 16 / 24 | 400 |
+| Control label | 15 / 20 | 600 |
+| Caption | 13 / 18 | 500 |
+
+Keep text scalable. Do not fix container heights around text; allow labels to wrap or layouts to scroll when system text size increases.
+
+### 1.4 Spacing, Shape, and Sizing
+
+- **Spacing scale:** `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, `xl = 32` points (`md` for compact control/content gaps and standard card padding, `lg` for section separation, `xl` for major section breaks).
+- **Radii:** `card = 20` points, `control = 14` points.
+- **Content shell:** Center page content and cap width at `920` points (`AppScreen`); let cards and primary actions fill available content width.
+- **Touch targets:** Use a minimum `48`-point touch target for interactive buttons, tabs, and grouped mode controls (smaller button faces may use `hitSlop` to preserve `48` points).
+- **Shadows & elevation:** Keep soft, low-contrast card shadows consistent across Continue and difficulty cards in every theme.
+- **Board geometry:** Keep the Sudoku board square and size cells evenly within the available width; phone/tablet placement and landscape constraints are tracked in Workstream 3 of [`plan.md`](./plan.md).
+
+### 1.5 Shared Component Guidance
+
+- Use cards for grouped content with consistent padding, border, corner radius, and soft shadow; reserve accent emphasis for the primary action or selected state.
+- Make primary and secondary actions visually distinct, with visible pressed, selected, and disabled states. Keep labels explicit (`Resume`, `Restart`, `Auto Notes`, `Cell First`, `Digit First`).
+- Consume shared typography roles and semantic color tokens; never embed one theme's raw colors inside presentation components.
+- Keep game rules out of presentation components; components render supplied domain state and dispatch user actions.
+- Preserve readable contrast and communicate warning/selection states with a non-color cue. The design document's current screen-reader constraint remains in force; do not add screen-reader support in this component pass.
+
+---
+
+## 2. Reusable UI Component Inventory
+
+Build shared components from semantic theme tokens so they work across all supported themes, phone/tablet layouts, and color variations defined by the selected theme. Components expose only the states and behavior relevant to their role.
+
+| Component group | Components | Reusable states / behavior |
+| --- | --- | --- |
+| Typography | Screen title, section title, subtitle, body text, caption, value label | Semantic text styles, theme colors, adjustable board-number size where applicable |
+| Surfaces | Card, stat card, achievement/reward card | Default, emphasized, empty, earned |
+| Actions | Button, icon button, game control, toggle/switch | Primary/secondary, pressed, selected, disabled, loading where needed |
+| Navigation | Tab item, grouped buttons | Active, inactive, disabled; Cell First / Digit First selection |
+| Feedback | Dialog, confirmation sheet, feedback banner, progress indicator | Confirmation, error, hint, win/loss, progress states |
+| Sudoku board | Sudoku grid, board cell, digit keypad, digit key | Clue/value/note, selected, peer, matching digit, invalid, disabled and remaining count |
+| Game status | Timer, score, mistake count, filled-cell progress | Current value and progress updates |
+| Results | Achievement item, congrats summary | Newly earned state, applicable reward |
+
+### 2.1 Home and Game Board Component Contracts
+
+This pass defines component contracts for Home and Game Board. Settings, Profile, and separate outcome screen contracts remain Workstream 3 TODOs until their layouts are designed.
+
+| Component | Inputs and actions | States and behavior | Theme, sizing, and motion |
+| --- | --- | --- | --- |
+| Home branding and greeting | Brand mark, time-based greeting, quote | No separate Home header; logo mark sits inline before the greeting on the same row, with the quote left-aligned below and separated by an `xs` gap | Semantic text/surface/accent tokens and shared display/body styles |
+| Continue puzzle card | Active puzzle difficulty, current level, filled/remaining editable-cell counts; Resume action | Hidden without an active puzzle. Displays difficulty, level, and filled/remaining counts in the left column, with a theme-gradient `Resume` Pressable and Lucide play icon in the right column. Resume restores state. | Compact `md` (16pt) card padding and `xs` detail gaps; 44pt action face with `hitSlop` for 48pt target; top-left-to-right gradient `Resume` button |
+| Difficulty mode card | Mode (`beginner`–`extreme`), theme-aware Lucide icon, displayed level, select action | Six cards in a two-column grid; mode icon and name share the first line and the `Lv` badge sits directly below the mode name; no chevron. Highlights active puzzle's difficulty or `beginner` when idle. Starts at `Lv 1`; informational only. | Default `surface` when unselected; mode-specific gradient/accent border when selected. Clear mode icon, compact badge, 1pt border, soft shadow/elevation, minimum 48pt target. |
+| Primary navigation | `Home`, `Explore`, `Personal` destinations; selected destination | `Home` or `Personal` selected; `Explore` disabled and non-navigable | Active/inactive/disabled semantic colors; ≥48pt tab area; icon above label with active indicator dot |
+| Game header | Selected difficulty, Home action, theme action, Settings action | Stable while puzzle is in progress; actions remain distinct | Active theme tokens; 48pt targets; press feedback |
+| Game status | Timer, score, mistakes, filled/total editable cells | Updates from session state; progress counts filled editable cells, not correctness | Semantic text/surface tokens; wraps/reflows on narrow screens |
+| Sudoku grid and cell | 9×9 givens, entries, notes, selected cell, peer/matching/conflict data; cell selection action | Clue, empty, valid entry, invalid entry, note, selected, peer, matching digit, conflict. Selected empty cells show peers; selected filled cells show matching digits without peer wash. Clues are never editable. When selected and invalid overlap, preserve the selected outline and add a distinct error marker. | Square grid, equal cells, clear 3×3 boundaries; adjustable number size; non-color invalid cue |
+| Digit keypad and key | Digits 1–9, remaining correct placements, selected digit; digit selection action | Available, selected, and disabled at zero remaining. Disabled takes precedence; invalid entries do not reduce remaining count. | Nine keys remain visible; fits available width; ≥48pt target where layout permits |
+| Cell First / Digit First group | Current choice and choice-change action | Cell First selected by default. In Digit First with no digit selected, tapping an empty cell selects it. Positioned above keypad. | Grouped selected/unselected tokens; short selection transition |
+| Game control | Pencil, Auto Notes, Erase, Undo, Smart Hint; callback and availability from session state | Enabled/disabled and selected states as appropriate. Auto Notes fills candidates and skips valued cells. No standalone Auto Complete button. | Shared game-control tokens; ≥48pt target; press/state feedback |
+
+---
+
+## 3. Open Design Work (Workstream 3)
+
+Tracked in [`plan.md`](./plan.md):
+
+- **Settings layout & controls:** Design controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, board-number size, and Reset Progress confirmation; specify immediate preview and active selection indicators.
+- **Personal/Profile layout:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history).
+- **Responsive & outcome layouts:** Define phone portrait and tablet portrait/landscape breakpoints, tablet landscape board/control placement, congrats celebration layout, and mistake-limit loss outcome layout across all four themes.
+- **Board state sheet, scaling, motion, and sound:** Document overlap precedence, Auto Complete non-button activation path, board-number size choices/note scaling, Reanimated motion timings/reduced-motion fallbacks, and congratulatory audio lifecycle rules.
+
+---
+
+## 4. Stack and Development Tooling
+
+The following table records the Version 1 stack requirements and current repository evidence. Recheck versions before implementation because the Expo SDK and compatible package versions can change.
+
+| Area | Baseline / plan | Current repository evidence |
+| --- | --- | --- |
+| Mobile framework | Expo SDK with React Native; iOS and Android targets. | `expo ~58.1.2`, `react-native 0.88.2`, and `expo-status-bar ~58.0.6` are declared. `app.json` enables iPad support and leaves orientation unlocked for responsive layouts. Expo config resolves native targets to iOS and Android. |
+| UI runtime | React Native with React. | `react 19.3.0` is declared. |
+| Language | TypeScript for app, UI, and domain code. | `typescript ~6.0.3`, `@types/react ~19.3.0`, and a strict `tsconfig.json` are declared. |
+| Navigation | Expo Router with its Expo SDK-compatible peers: `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants`, and `expo-status-bar`. Install with `npx expo install`. | Dependencies are installed; `package.json` uses `expo-router/entry`, `app.json` configures the Router plugin and typed routes, and route files live in `src/app/`. |
+| Styling and themes | React Native `StyleSheet` plus shared typed semantic theme tokens. No external styling library is planned. | Shared tokens are in `src/shared/theme/tokens.ts`; reusable UI is outside the route directory. |
+| Animation | `react-native-reanimated` and its `react-native-worklets` dependency for board feedback, transitions, and win/reward celebration. Install with `npx expo install react-native-reanimated react-native-worklets`. | Reanimated `4.7.1` and Worklets `0.13.0` are installed. |
+| Sound effects | `expo-audio` for the local congratulatory win sound. Install with `npx expo install expo-audio`. | Expo Audio `~58.0.12` is installed. Its config disables microphone permissions and background recording/playback. |
+| Linting | ESLint with Expo's config; run `npx expo lint` and `npx tsc --noEmit` before implementation is considered complete. | `npm run lint` runs Expo lint and `npm run typecheck` runs TypeScript. ESLint 9 and Expo's config are installed. |
+| Formatting | Prettier with a shared config and format/check scripts. | Prettier `3.10.2` is installed with `.prettierrc.json`, `npm run format`, and `npm run format:check`. |
+| Package manager | npm / `npx` unless the repository adopts Bun. | `package-lock.json` exists; no Bun lockfile was found. |
+| Local persistence | `expo-sqlite` for active saves, settings, achievements, game status, and per-mode puzzle progress. Keep the generated puzzle catalog as a bundled offline data asset. Install with `npx expo install expo-sqlite`. | Expo SQLite `~58.0.19` is installed; `src/shared/data/database.ts` defines the `v1_*` schema (not yet wired on startup). Keep schema version 1 with the `v1_` prefix until production release. |
+| Client state | Zustand for in-memory shared game/session state, with narrow selectors. SQLite remains the durable source of truth; do not duplicate persistent ownership in a Zustand persistence adapter. Install with `npm install zustand`. | Zustand `^5.1.0` is installed; `src/shared/state/gameStore.ts` manages active session, input mode, and theme state. |
+| Sudoku rules and puzzle generation | Implement the engine and generator as project-owned TypeScript modules; do not add a third-party Sudoku rules package. | Implemented under `src/domain/sudoku/` and `tools/puzzle-generator/`; bundled catalog lives at `src/shared/data/puzzle-catalog.json`. |
+| Error diagnostics | Sentry for error/crash diagnostics only, best-effort and privacy-limited. | No Sentry package is currently declared. Select the SDK/integration supported by the verified Expo version. |
+| Builds and distribution | Use EAS Build/Submit/Update for cloud builds, signing, submission, and OTA updates where applicable. | `eas.json` / EAS project profile configuration is pending in Workstream 9. |
+| Automated tests | Use Jest 30 with `jest-expo` for unit tests and React Native Testing Library 14 or later for component tests. Use Maestro for critical device flows if E2E coverage is implemented. | Jest `~30.5.2`, `jest-expo ~58.0.16`, React Native Testing Library `^14.1.1`, and `@react-native/jest-preset ^0.88.2` are installed; domain and catalog unit tests exist (`src/domain/sudoku/*.test.ts`, `src/shared/state/catalogLoading.test.ts`). |
+
+Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in this Continuous Native Generation project. The `ios/` and `android/` directories are absent and generated by Expo; do not create or edit them manually. Configure native behavior in `app.json` or config plugins. Installed runtime dependencies for this release include Expo Router, Expo SQLite, Zustand, Reanimated with Worklets, and Expo Audio. Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with npm and verify peer compatibility before adding them. The current Expo config targets iOS and Android only.

@@ -4,7 +4,7 @@
 
 **Purpose:** Track implementation work by feature area. Detailed product behavior remains in the design document.
 
-**Status:** Complete
+**Status:** In progress
 
 ## Planning approach
 
@@ -32,7 +32,7 @@
 
 ## Workstream 0 — App foundation
 
-**Status:** Complete
+**Status:** In progress
 
 ### Tasks
 
@@ -58,7 +58,7 @@
 
 ## Workstream 1 — Sudoku engine and game-session domain
 
-**Status:** Complete
+**Status:** In progress
 
 **Boundary:** This workstream contains UI-independent Sudoku rules, game-session transitions, and progression logic. It does not contain React Native screens or components.
 
@@ -89,7 +89,7 @@
 
 ## Workstream 2 — Separate puzzle-generator app and catalog
 
-**Status:** Complete
+**Status:** In progress
 **Depends on:** Workstream 1
 
 ### Tasks
@@ -116,54 +116,25 @@
 
 ### Tasks
 
-- [x] Review the visual references under `docs/layout/` against the requirements in the design document.
-- [x] Define shared color, typography, spacing, sizing, and baseline component guidance for Version 1 at the start of Section 3.8 of the design document.
-- [x] Create the Home and Game Board component inventory in Section 3.7, including data/actions, states and precedence, theme behavior, sizing, and motion triggers.
-- [ ] Extend the reusable-component inventory to Settings, Profile, and outcome screens after those layouts are designed.
-- [ ] Design Home, Gameplay, Settings, Profile, and outcome layouts for phone portrait and tablet portrait/landscape in Default, Midnight, Rose, and Sage. Define content width/gutters, responsive breakpoints, safe-area/system-bar handling, scrolling with enlarged text, touch targets, narrow-phone control wrapping, and board/control placement in tablet landscape.
-- [ ] Specify the Sudoku grid, 3×3 boundaries, keypad, per-digit remaining counts, and a board state sheet for clues, empty/valid/invalid entries, notes, selection and peers, matching digits, conflicts, selected keypad digit, disabled digits, Auto Notes, Undo, Smart Hint, Auto Complete eligibility/running feedback, and both input choices. Define overlap precedence and non-color warning cues.
-- [ ] Define semantic theme tokens for Default, Midnight, Rose, and Sage, including page and difficulty-card gradient stops plus background/surface, text, border, accent, clue/value/note, selected/peer/matching, success/warning/error, and disabled roles. Require all in-scope screens and outcomes to consume the active theme and review contrast/state distinction in every variant.
-- [ ] Define adjustable board-number size choices/ranges, note scaling, fit in the smallest supported cell, immediate preview behavior, persistence, and verify across all themes and layouts.
-- [ ] Specify shared motion triggers, duration/range, easing, distance/scale, interruption handling, and reduced-motion alternatives for press/selection, valid/invalid/conflict feedback, keypad/progress changes, transitions, and win/reward celebrations. Motion must not obscure values or delay input.
-- [ ] Specify the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and how the enabled-by-default Settings toggle controls playback.
-- [ ] Design Home active/empty states, difficulty selection, replacement/restart confirmations, congrats, and mistake-limit loss states, following Sections 3.1, 3.2.2, and 3.8 of the design document.
-- [ ] Keep designs focused on the current Version 1 scope; Explore remains visible but disabled.
+- [x] Review the visual references under `docs/layout/` against the requirements in the design document (`design-document.md` takes precedence where PNGs conflict).
+- [x] Define shared color, typography, spacing, sizing, and baseline component guidance for Version 1 in [`design-system.md`](./design-system.md).
+- [x] Create the Home and Game Board component inventory in [`design-system.md`](./design-system.md), including inputs/actions, states, theme behavior, sizing, and motion triggers.
+- [ ] Extend [`design-system.md`](./design-system.md) component contracts to Settings, Profile, and outcome screens after those layouts are designed.
+- [ ] Design the remaining undesigned layouts and states — Gameplay tablet/responsive placement, Settings, Profile, and outcome screens (congrats and mistake-limit loss) — for phone portrait and tablet portrait/landscape across Default, Midnight, Rose, and Sage (breakpoints, content width/gutters, safe-area/system-bar handling, enlarged-text scrolling, touch targets, narrow-phone control wrapping, and tablet landscape split layout).
+- [ ] Specify the Sudoku board state sheet: 3×3 boundaries, keypad, remaining counts, clues, empty/valid/invalid entries, notes, selection/peers, matching digits, conflicts, selected/disabled keypad digits, Auto Notes, Undo, Smart Hint, Auto Complete eligibility/running feedback without a standalone button, both input choices, overlap precedence, and non-color warning cues.
+- [ ] Audit contrast and state distinction for the existing semantic tokens across Default, Midnight, Rose, and Sage, and define any remaining tokens needed for Settings, Profile, and outcome/achievement states.
+- [ ] Define adjustable board-number size choices/ranges, note scaling, and smallest-cell fit rules across supported layouts and themes (application and persistence live in Workstreams 5 and 7).
+- [ ] Specify shared motion triggers, duration/range, easing, distance/scale, interruption handling, and reduced-motion alternatives for press/selection, valid/invalid/conflict feedback, keypad/progress changes, transitions, and win/reward celebrations without obscuring values or delaying input.
+- [ ] Specify the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and interaction with the enabled-by-default Settings toggle.
 
-### Reusable component inventory
-
-| Component                     | Reusable states / behavior                                                    | Planned motion                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Button and icon button        | Primary, secondary, pressed, disabled                                         | Short press feedback                                                 |
-| Card and stat card            | Default, emphasized, empty                                                    | Subtle appear/update transition                                      |
-| Sudoku board cell             | Clue, entered value, note, selected, peer, matching digit, invalid            | Selection feedback, invalid/conflict animation, value-entry feedback |
-| Digit key                     | Available, selected, disabled, remaining-count label                          | Selection feedback; count update                                     |
-| Grouped buttons               | Cell First / Digit First, selected, unselected                                | Selection indicator transition                                       |
-| Game control                  | Pencil, Auto Notes, Erase, Undo, Smart Hint; enabled/disabled                 | Press feedback and state change                                      |
-| Progress and status indicator | Fill progress, mistakes, timer, score                                         | Progress/status update                                               |
-| Dialog and feedback banner    | Confirm, error, hint explanation, loss                                        | Enter/exit transition                                                |
-| Achievement/reward item       | Newly earned, already earned, unavailable                                     | Earned-state emphasis on congrats                                    |
-| Tab item                      | Active, inactive, disabled Explore                                            | Active indicator transition                                          |
-| Typography                    | Screen title, section title, subtitle, body, caption                          | Theme-aware text styles; adjustable board-number size                |
-
-### Visual reference review
-
-Reviewed the Home and Game Board references in `docs/layout/` as the visual direction, with Personal/Profile treated as a placeholder for this pass. The default theme is the representative layout; midnight, sage, and rose provide color variants of the same screen concepts. Section 3.8 of [`design-document.md`](./design-document.md) now contains the updated design direction and open design TODOs, and takes precedence over conflicting labels or content in the PNG references.
-
-- **Home direction to retain:** greeting with quote directly below, a prominent active-puzzle Continue card, six difficulty choices, clear card hierarchy, and persistent Home/Personal navigation.
-- **Updated Home design:** remove the separate Home header and place the theme logo mark inline immediately before the smaller greeting, with the quote directly below, left-aligned to the content, and separated by an `xs` gap. Show an active-puzzle Continue card with difficulty mode, current level, and filled/remaining editable-cell counts in the left column, and a theme-gradient Resume Pressable with Lucide play icon in the right column. Follow the **Start a New Game** heading with six compact difficulty cards in a two-column grid. Each card shows a theme-colored Lucide icon and mode name on the first line, with its smaller level badge directly below the mode name; every mode starts at Lv 1 and cards have no chevron. Highlight the active puzzle's difficulty, or the initial difficulty mode when no puzzle is active; use the theme's default card surface for other modes. Omit the section subtitle. Use the theme-specific page gradient and match card shadows and typography weights to the Default, Midnight, Rose, and Sage references. Show an icon above a small label for each bottom tab. Confirm before replacing an active puzzle; keep Explore visible but disabled. Displayed levels do not gate puzzle selection or change pool rotation.
-- **Game Board direction to retain:** a square 9×9 grid with strong 3×3 boundaries, smaller pencil notes, selected-cell treatment, digit keys with remaining counts, status information, and Cell First / Digit First grouped buttons above the keypad.
-- **Updated Game Board design:** show score with timer, mistakes, and filled-cell progress. Use “Digit First” and “Auto Notes.” Do not show a separate Auto Complete button. Define cell/keypad states, conflict feedback, and controls in the Workstream 3 board-state task above.
-- **Shared gaps:** phone/tablet responsive behavior, Settings and Profile layouts, component contracts, detailed board-state precedence, theme tokens, number-size options, motion parameters, sound playback details, and Home/outcome state designs remain open. Section 3.8 of the design document describes the needed decisions; this workstream tracks their completion.
-
-Settings and Profile layouts remain TODOs. Profile is intentionally treated as a placeholder in this visual reference review; its stats and achievements layout belongs to this workstream before page implementation.
+*Component contracts, semantic tokens, and visual foundations live in [`design-system.md`](./design-system.md).*
 
 ### Exit criteria
 
-- [ ] The four page layouts and required interaction states are reviewable before page implementation.
-- [ ] Grid and controls remain legible and usable across supported phone/tablet orientations.
-- [ ] All in-scope screens and outcome states are reviewed in Default, Midnight, Rose, and Sage.
+- [ ] All in-scope screens (Home, Gameplay, Settings, Profile) and outcome states are reviewed across phone portrait and tablet portrait/landscape in Default, Midnight, Rose, and Sage.
+- [ ] Grid and controls remain legible and usable across supported phone/tablet orientations and adjustable board-number sizes.
 - [ ] Reusable components, their states, theme behavior, and motion are documented for page workstreams.
-- [ ] Theme changes preserve clear board and control states, and adjustable board-number size works across themes.
+- [ ] Theme changes preserve clear board, control, and outcome states.
 
 ---
 
