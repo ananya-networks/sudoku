@@ -143,7 +143,12 @@ export default function GameRoute() {
         paused={paused}
         onTogglePause={() => setPausedPuzzleId((current) => (current === activePuzzleId ? null : activePuzzleId ?? null))}
       />
-      <ScrollView horizontal={width < 344} contentContainerStyle={styles.boardViewport} showsHorizontalScrollIndicator={false}>
+      <ScrollView
+        horizontal={width < 344}
+        style={styles.boardScroll}
+        contentContainerStyle={[styles.boardViewport, width < 344 && styles.boardViewportHorizontal]}
+        showsHorizontalScrollIndicator={false}
+      >
         <SudokuBoard9x9
           session={session}
           boardWidth={boardWidth}
@@ -179,5 +184,7 @@ export default function GameRoute() {
 }
 
 const styles = StyleSheet.create({
-  boardViewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xs },
+  boardScroll: { flexGrow: 0 },
+  boardViewport: { alignItems: 'center', justifyContent: 'flex-start', paddingVertical: spacing.xs },
+  boardViewportHorizontal: { flexGrow: 1, justifyContent: 'center', alignItems: 'flex-start' },
 });
