@@ -45,7 +45,7 @@
 - [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, achievements, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
 - [x] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
-- [x] Confirm phone portrait and tablet portrait/landscape behavior without adding web support.
+- [x] Confirm phone portrait layout and add `react-native-web` / `react-dom` for browser development preview *(tablet portrait/landscape layout moved to TODO)*.
 
 ### Exit criteria
 
@@ -119,7 +119,7 @@
 - [x] Implement the Home, disabled Explore, and Personal/Profile primary tabs.
 - [x] Show a greeting and place an inspirational quote directly beneath it.
 - [x] Show active-puzzle difficulty, current level, filled/remaining editable-cell counts, and a Resume action in the second column of the Continue card.
-- [x] Provide New Game as six compact difficulty pills in a two-column grid with theme-aware Lucide icons, mode names, and display-only level badges below the mode name starting at Lv 1; highlight the active puzzle's difficulty or the initial mode when no puzzle is active; omit chevrons and the section subtitle.
+- [x] Provide New Game as six compact difficulty pills in a two-column grid with theme-aware Lucide icons, mode names, and display-only level badges below the mode name starting at Lv 1; highlight the active puzzle's difficulty or the initial mode when no puzzle is active.
 - [x] Confirm before replacing an in-progress puzzle.
 - [x] On mode selection, request the next unused puzzle from that mode's shuffled pool through the progression domain; keep pool rotation out of the Home screen.
 
@@ -140,10 +140,10 @@
 
 - [x] Render the responsive 9×9 board with clear 3×3 box boundaries.
 - [x] Show the selected difficulty and current level in the header, with a left-arrow Home button and Settings icon button.
-- [x] Show remaining/total editable cells with mistakes below on the left, score in the middle, and timer at the end.
-- [x] Render the 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
+- [x] Group the status row directly above the board with mistakes on the left, accent-colored score in the middle, and timer with a pause/resume toggle at the end *(cell-count progress moved to TODO)*.
+- [x] Render the single-row 1–9 keypad; keep each digit visible, disable it when all nine correct occurrences are placed, and show the remaining count below it.
 - [x] Implement clue rendering and basic cell selection.
-- [x] Implement Cell First as the default choice in the Cell First / Digit First grouped buttons above the keypad.
+- [x] Implement the bottom-anchored lower play UI: single-row circular icon + label game controls (`Undo`, `Erase`, `Pencil`, `Auto Notes`, `Smart Hint`) directly below the board, `Remaining` label with a compact `Cell First` / `Digit First` toggle above the keypad (`Cell First` default), and centered status + board spacing above.
 - [x] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
 - [x] Build the board, keypad, status, and game-control UI from the reusable themed components defined in [`design-system.md`](./design-system.md).
 - [ ] Define adjustable board-number size choices/ranges (`0 | 1 | 2`), note scaling, and smallest-cell fit rules across supported themes on phone portrait, and apply theme selection and board-number size settings.
@@ -153,7 +153,7 @@
 
 - [ ] A player can start a catalog puzzle and enter digits using Cell First.
 - [ ] The board and keypad fit the supported phone portrait layout (tablet layout moved to TODO).
-- [ ] The header, progress, digit counts, and navigation show the correct game state.
+- [ ] The header, status row, digit counts, and navigation show the correct game state.
 - [ ] Game screens render domain state and dispatch actions without implementing game rules or puzzle progression.
 
 ---

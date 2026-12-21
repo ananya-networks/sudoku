@@ -48,7 +48,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 #### 3.1.2 Home actions and content
 
 - When an active puzzle exists, show a **Continue** card with its difficulty mode, current level, and filled/remaining editable-cell counts in the first column, and a theme-gradient Lucide **Resume** button in the second column. Resume restores the active puzzle.
-- Show **Start a New Game** as a section heading followed by six compact difficulty cards in a two-column grid. In each card, show the theme-colored Lucide mode icon and difficulty name on the first line, with the theme-colored level badge directly below the difficulty name. Every mode starts at **Lv 1**. Highlight the active puzzle's difficulty; when there is no active puzzle, highlight the initial difficulty mode. Keep each touch target at least 48 points high. The level is informational only; it does not gate a mode or change puzzle-pool selection. Do not show a chevron, a subtitle under the heading, or a “Start a new puzzle” subtitle on the cards.
+- Show **Start a New Game** as a section heading followed by six compact difficulty cards in a two-column grid. In each card, show the centered theme-colored Lucide mode icon on the left alongside the difficulty name and theme-colored level badge stacked on the right. Every mode starts at **Lv 1**. Highlight the active puzzle's difficulty; when there is no active puzzle, highlight the initial difficulty mode. Keep each touch target at least 48 points high. The level is informational only; it does not gate a mode or change puzzle-pool selection.
 - If a puzzle is in progress, require confirmation before replacing it with a new game.
 - Before gameplay, allow the player to choose one of the six difficulty modes.
 - When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not gate puzzle selection on level or require a set number of wins before offering another puzzle.
@@ -59,16 +59,16 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 #### 3.2.1 Page header and status
 
 - Show the selected difficulty and current level in the header, with a left-arrow back action to Home and a Settings icon entry point.
-- Show remaining/total editable cells with mistakes below on the left, score in the middle, and timer at the end.
+- Directly above the Sudoku board, show mistakes on the left, score in the middle, and the timer paired with a pause/resume toggle at the end *(remaining/total editable-cell count display is deferred to TODO in [`plan.md`](./plan.md))*.
 
 #### 3.2.2 Gameplay, controls, and outcomes
 
-- Render a responsive square 9×9 grid with visually clear 3×3 boundaries.
+- Render a responsive square 9×9 grid with visually clear 3×3 boundaries, paired directly beneath the status bar inside the centered play area above the bottom-anchored controls.
 - Show notes in smaller text than entered values.
-- Keep digits 1–9 visible on the keypad. Disable a digit once all nine correct occurrences are placed.
+- Directly below the board, provide Undo, Erase, Pencil, Auto Notes, and Smart Hint as a single horizontal row of circular icon buttons with text labels underneath. Control behavior and availability follow Section 4. Auto Complete is a game behavior, not a separate game-control button; its activation path is specified in Section 4.9.
+- Above the keypad, show a `Remaining` label on the left and a compact Cell First / Digit First pill toggle on the right, with Cell First selected by default.
+- Keep digits 1–9 visible in a single horizontal row on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
-- Place a Cell First / Digit First grouped button control above the keypad, with Cell First selected by default. Do not show a separate input-mode toggle below the board.
-- Provide Pencil, Auto Notes, Erase, Undo, and Smart Hint controls. Control behavior and availability follow Section 4. Auto Complete is a game behavior, not a separate game-control button; its activation path is specified in Section 4.9.
 - Support multiple themes and adjustable number size. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
 - A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
 - Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home**.
