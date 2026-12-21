@@ -168,8 +168,6 @@ export default function GameRoute() {
         />
       ) : (
         <>
-          <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
-          <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
           <GameControls
             colors={theme}
             pencilEnabled={pencilEnabled}
@@ -177,6 +175,8 @@ export default function GameRoute() {
             hintEnabled={availableHints > 0 && session.state.selectedCell !== null}
             onAction={gameControl}
           />
+          <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
+          <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
         </>
       )}
     </AppScreen>

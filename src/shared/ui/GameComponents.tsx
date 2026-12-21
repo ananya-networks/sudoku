@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ArrowLeft, Pause, Play, Settings } from 'lucide-react-native';
+import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw, Settings } from 'lucide-react-native';
 import type { GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
@@ -342,33 +342,74 @@ export function GameControls({
   onAction: (action: GameControlAction) => void;
 }) {
   const controls: { action: GameControlAction; label: string; selected?: boolean; disabled?: boolean }[] = [
+    { action: 'undo', label: 'Undo', disabled: !undoEnabled },
+    { action: 'erase', label: 'Erase' },
     { action: 'pencil', label: 'Pencil', selected: pencilEnabled },
     { action: 'auto-notes', label: 'Auto Notes' },
-    { action: 'erase', label: 'Erase' },
-    { action: 'undo', label: 'Undo', disabled: !undoEnabled },
     { action: 'smart-hint', label: 'Smart Hint', disabled: !hintEnabled },
   ];
+
   return (
     <View style={styles.controls}>
-      {controls.map((control) => (
-        <Pressable
-          key={control.action}
-          disabled={control.disabled}
-          onPress={() => onAction(control.action)}
-          style={({ pressed }) => [
-            styles.controlButton,
-            { backgroundColor: control.selected ? colors.selectedCell : colors.surface, borderColor: control.selected ? colors.accent : colors.border },
-            control.disabled && { opacity: 0.5 },
-            pressed && !control.disabled && { opacity: 0.75 },
-          ]}
-        >
-          <Text style={[styles.controlText, { color: control.disabled ? colors.disabled : control.selected ? colors.accent : colors.textPrimary }]}>
-            {control.label}
-          </Text>
-        </Pressable>
-      ))}
+      {controls.map((control) => {
+        const selected = Boolean(control.selected);
+        const disabled = Boolean(control.disabled);
+        const iconCircleBg = selected ? colors.selectedCell : colors.surface;
+        const tintColor = disabled ? colors.disabled : selected ? colors.highlightText : colors.textPrimary;
+
+        return (
+          <Pressable
+            key={control.action}
+            disabled={disabled}
+            onPress={() => onAction(control.action)}
+            accessibilityRole="button"
+            accessibilityLabel={control.label}
+            accessibilityState={{ selected, disabled }}
+            style={({ pressed }) => [
+              styles.controlItem,
+              disabled && styles.controlDisabled,
+              pressed && !disabled && styles.controlPressed,
+            ]}
+          >
+            <View
+              style={[
+                styles.controlIconCircle,
+                {
+                  backgroundColor: iconCircleBg,
+                  borderColor: selected ? colors.selectedCell : colors.border,
+                },
+              ]}
+            >
+              <ControlIcon action={control.action} color={tintColor} />
+            </View>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.controlText, selected && styles.controlTextSelected, { color: tintColor }]}
+            >
+              {control.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
+}
+
+function ControlIcon({ action, color }: { action: GameControlAction; color: string }) {
+  switch (action) {
+    case 'undo':
+      return <RotateCcw size={21} color={color} strokeWidth={1.9} />;
+    case 'erase':
+      return <Eraser size={21} color={color} strokeWidth={1.9} />;
+    case 'pencil':
+      return <Pencil size={21} color={color} strokeWidth={1.9} />;
+    case 'auto-notes':
+      return <PencilSparkles size={21} color={color} strokeWidth={1.9} />;
+    case 'smart-hint':
+      return <Lightbulb size={21} color={color} strokeWidth={1.9} />;
+  }
 }
 
 export function OutcomeNotice({
@@ -441,9 +482,13 @@ const styles = StyleSheet.create({
   digitWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
   digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center' },
   remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
-  controls: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'center' },
-  controlButton: { minHeight: 48, flexGrow: 1, flexBasis: '30%', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radii.control },
-  controlText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
+  controlItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
+  controlIconCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  controlDisabled: { opacity: 0.5 },
+  controlPressed: { opacity: 0.7 },
+  controlText: { fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
+  controlTextSelected: { fontWeight: '700' },
   outcome: { gap: spacing.md, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.card },
   outcomeTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
   outcomeActions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
