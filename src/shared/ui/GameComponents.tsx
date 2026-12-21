@@ -302,8 +302,23 @@ export function DigitKeypad({
               pressed && !disabled && { opacity: 0.7 },
             ]}
           >
-            <Text style={[styles.digitText, { color: disabled ? colors.disabled : colors.accent }]}>{digit}</Text>
-            <Text style={[styles.remainingText, { color: disabled ? colors.disabled : colors.textSecondary }]}>{remaining}</Text>
+            <View style={styles.digitWrap}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={[styles.digitText, { color: disabled ? colors.disabled : colors.highlightText }]}
+              >
+                {digit}
+              </Text>
+            </View>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.remainingText, { color: disabled ? colors.disabled : colors.textSecondary }]}
+            >
+              {remaining}
+            </Text>
           </Pressable>
         );
       })}
@@ -409,7 +424,7 @@ const styles = StyleSheet.create({
   statusSubtle: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
   pauseButton: { width: 24, height: 24, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   statusMetaStrong: { fontWeight: '700' },
-  tabularText: { fontVariant: ['t'] },
+  tabularText: { fontVariant: ['tabular-nums'] },
   board: { alignSelf: 'center', aspectRatio: 1, flexDirection: 'column', borderRadius: 10, borderWidth: 2, overflow: 'hidden' },
   boardRow: { flex: 1, flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
@@ -421,10 +436,11 @@ const styles = StyleSheet.create({
   modeGroup: { alignSelf: 'center', flexDirection: 'row', gap: 4, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },
   modeButton: { minHeight: 48, minWidth: 124, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: radii.control - 4 },
   modeButtonText: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  keypad: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center', flexWrap: 'wrap' },
-  digitKey: { flexGrow: 1, flexBasis: '9%', minWidth: 34, minHeight: 64, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xs, borderWidth: 1, borderRadius: radii.control - 2 },
-  digitText: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
-  remainingText: { fontSize: 12, lineHeight: 16 },
+  keypad: { flexDirection: 'row', gap: spacing.xs, alignItems: 'stretch' },
+  digitKey: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 2, paddingBottom: 4, paddingHorizontal: 1, borderWidth: 1, borderRadius: radii.control - 2 },
+  digitWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center' },
+  remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
   controls: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'center' },
   controlButton: { minHeight: 48, flexGrow: 1, flexBasis: '30%', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radii.control },
   controlText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
