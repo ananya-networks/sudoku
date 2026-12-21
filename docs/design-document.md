@@ -203,7 +203,8 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.8 Smart Hint and hint inventory
 
-- Smart Hint reveals a digit from a valid completion compatible with current entries and explains why the choice works.
+- Smart Hint reveals a digit from a valid completion compatible with current entries *(detailed technique explanations and the explanation banner placement are moved to TODO in [`plan.md`](./plan.md))*. If no editable empty or invalid cell is selected, Smart Hint automatically picks a solvable empty cell.
+- Start with a default balance of 5 hints, and display the available hint count badge on the Smart Hint button.
 - Earn one hint per three total wins. Auto Complete wins count toward earning.
 - Earn at most ten hints per local calendar day. Unused hints carry forward, with a maximum balance of 25.
 - Reaching the daily earning cap does not prevent spending hints already held.

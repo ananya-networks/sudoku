@@ -173,7 +173,7 @@
 - [ ] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit is implemented in session/UI; Settings override wiring in `gameStore` remains)*.
 - [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
-- [ ] Add Smart Hint, hint earning/spending limits, and its explanation banner/highlight feedback *(basic `useSmartHint` reveal is wired; hint earning/daily cap/max balance rules and explanation banner/cell highlight feedback remain)*.
+- [ ] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(basic `useSmartHint` reveal is wired; default 5 starting hints, hint earning/daily cap/max balance rules, auto-cell selection, and count badge remain; explanation detail & banner placement moved to TODO)*.
 - [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home *(basic `OutcomeNotice` with Restart/Home exists)*.
 - [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls and basic outcome notice are connected via `gameStore`; remove `validateBoard` from `game.tsx` and wire Smart Hint/Settings override)*.
 
@@ -260,7 +260,7 @@
 ### Tasks
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
-- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint banner/highlight and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
+- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
 - [ ] Add UI and store tests for Settings and Profile / Personal Stats (mistake-limit toggle, theme switching across Default, Midnight, Rose, and Sage, Reset Progress confirmation, stats reconciliation, and achievements).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, achievements, `v1_game_status`, and per-mode pool state).
 
@@ -274,6 +274,7 @@
 ## TODO (design and implement later)
 
 - [ ] **Auto Complete UI:** Specify and implement the Auto Complete activation path and running feedback/animation in the game board UI (without adding a standalone game-control button), connected to the existing engine and session-domain Auto Complete transitions.
+- [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
 - [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.
