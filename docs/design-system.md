@@ -48,7 +48,7 @@ Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `hig
 
 ### 1.3 Typography
 
-Use the platform system font stack for general app text; board digits use a separate adjustable size that must fit within their cells.
+Use the platform system font stack for general app text; board digits and notes scale proportionally from cell size so they fit within their cells.
 
 | Role | Size / line height | Weight |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Build shared components from semantic theme tokens so they work across all suppo
 
 | Component group | Components | Reusable states / behavior |
 | --- | --- | --- |
-| Typography | Screen title, section title, subtitle, body text, caption, value label | Semantic text styles, theme colors, adjustable board-number size where applicable |
+| Typography | Screen title, section title, subtitle, body text, caption, value label | Semantic text styles, theme colors |
 | Surfaces | Card, stat card, achievement/reward card | Default, emphasized, empty, earned |
 | Actions | Button, icon button, game control, toggle/switch | Primary/secondary, pressed, selected, disabled, loading where needed |
 | Navigation | Tab item, grouped buttons | Active, inactive, disabled; Cell First / Digit First selection |
@@ -131,7 +131,7 @@ These areas remain in Version 1 scope in [`design-document.md`](./design-documen
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
 - **Congratulation & game-finished screens:** Separate congrats outcome layout, celebration animation, newly earned achievement/reward presentation, and full mistake-limit loss outcome layout.
 - **Audio:** Short local congratulatory win sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
-- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, board-number size selector, and Reset Progress confirmation, including immediate preview and active selection indicators.
+- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, and Reset Progress confirmation, including immediate preview and active selection indicators.
 - **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history).
 - **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Settings, Profile, and outcome/achievement states when those screens are designed.
 

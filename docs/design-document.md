@@ -69,7 +69,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Above the keypad, show a `Remaining` label on the left and a compact Cell First / Digit First pill toggle on the right, with Cell First selected by default.
 - Keep digits 1–9 visible in a single horizontal row on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
-- Support multiple themes and adjustable number size. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
+- Support multiple themes. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
 - A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
 - Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home**.
 - Restart behavior follows Sections 4.2 and 4.7. Attempts that end in a loss or abandonment are not stored.
@@ -91,7 +91,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 - Provide a control to enable or disable the mistake limit, as specified in Section 4.7.
 - Provide a sound-effects on/off control; sound effects are on by default.
-- Allow theme selection and board-number size adjustment.
+- Allow theme selection.
 - Make Settings reachable from both the Gameplay page and Profile.
 
 #### 3.4.2 Progress reset

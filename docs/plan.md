@@ -146,7 +146,6 @@
 - [x] Implement the bottom-anchored lower play UI: single-row circular icon + label game controls (`Undo`, `Erase`, `Pencil`, `Auto Notes`, `Smart Hint`) directly below the board, `Remaining` label with a compact `Cell First` / `Digit First` toggle above the keypad (`Cell First` default), and centered status + board spacing above.
 - [x] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
 - [x] Build the board, keypad, status, and game-control UI from the reusable themed components defined in [`design-system.md`](./design-system.md).
-- [ ] Define adjustable board-number size choices/ranges (`0 | 1 | 2`), note scaling, and smallest-cell fit rules across supported themes on phone portrait, and apply theme selection and board-number size settings.
 - [ ] Audit contrast and state distinction for existing semantic tokens across Default, Midnight, Rose, and Sage on the Game Board.
 
 ### Exit criteria
@@ -197,7 +196,7 @@
 
 - [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [ ] Add the sound-effects on/off setting, enabled by default.
-- [ ] Add theme selection and adjustable board-number size.
+- [ ] Add theme selection.
 - [ ] Add Reset Progress with confirmation.
 - [ ] Provide Settings entry points on Gameplay and Profile.
 - [ ] Connect settings and Reset Progress to the local data boundary established in Workstream 0.
@@ -261,7 +260,7 @@
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
 - [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.
 - [ ] **Audio:** Specify and implement the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and interaction with the enabled-by-default Settings toggle.
-- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, number size, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 6 and 7).
+- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 6 and 7).
 - [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and outcome/achievement states after those layouts are designed.
 
 ---
