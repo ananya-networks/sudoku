@@ -241,24 +241,32 @@ export function InputModeGroup({
   onChange: (mode: 'cell-first' | 'digit-first') => void;
 }) {
   return (
-    <View style={[styles.modeGroup, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      {(['cell-first', 'digit-first'] as const).map((choice) => {
-        const selected = mode === choice;
-        const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
-        return (
-          <Pressable
-            key={choice}
-            onPress={() => onChange(choice)}
-            style={({ pressed }) => [
-              styles.modeButton,
-              selected && { backgroundColor: colors.accent },
-              pressed && !selected && { backgroundColor: colors.selectedCell },
-            ]}
-          >
-            <Text style={[styles.modeButtonText, { color: selected ? colors.surface : colors.textSecondary }]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={styles.modeRow}>
+      <Text style={[styles.remainingLabel, { color: colors.textSecondary }]}>Remaining</Text>
+      <View style={[styles.modeGroup, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {(['cell-first', 'digit-first'] as const).map((choice) => {
+          const selected = mode === choice;
+          const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
+          return (
+            <Pressable
+              key={choice}
+              onPress={() => onChange(choice)}
+              hitSlop={{ top: 10, bottom: 10 }}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [
+                styles.modeButton,
+                selected && { backgroundColor: colors.accent },
+                pressed && !selected && { backgroundColor: colors.selectedCell },
+              ]}
+            >
+              <Text style={[styles.modeButtonText, selected && styles.modeButtonTextSelected, { color: selected ? colors.onAccent : colors.textSecondary }]}>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -474,15 +482,18 @@ const styles = StyleSheet.create({
   note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500' },
   invalidMarker: { position: 'absolute', top: 0, right: 2, fontSize: 9, lineHeight: 12, fontWeight: '800' },
   digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
-  modeGroup: { alignSelf: 'center', flexDirection: 'row', gap: 4, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control },
-  modeButton: { minHeight: 48, minWidth: 124, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: radii.control - 4 },
-  modeButtonText: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md, paddingHorizontal: 2 },
+  remainingLabel: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  modeGroup: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 2, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999 },
+  modeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  modeButtonText: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  modeButtonTextSelected: { fontWeight: '600' },
   keypad: { flexDirection: 'row', gap: spacing.xs, alignItems: 'stretch' },
   digitKey: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 2, paddingBottom: 4, paddingHorizontal: 1, borderWidth: 1, borderRadius: radii.control - 2 },
   digitWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
   digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center' },
   remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
-  controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
+  controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start', marginTop: spacing.md },
   controlItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   controlIconCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   controlDisabled: { opacity: 0.5 },
