@@ -1,4 +1,5 @@
 import { isWinningBoard, validateBoard } from '../../domain/sudoku/engine';
+import { createHintInventory } from '../../domain/sudoku/hints';
 import { createDifficultyProgress } from '../../domain/sudoku/progression';
 import { DIFFICULTY_MODES, type DifficultyMode, type SudokuPuzzle } from '../../domain/sudoku/types';
 import catalogData from '../data/puzzle-catalog.json';
@@ -22,7 +23,8 @@ function resetStore() {
     inputMode: 'cell-first',
     selectedDigit: null,
     pencilEnabled: false,
-    availableHints: 0,
+    hintInventory: createHintInventory(),
+    availableHints: 5,
     theme: 'default',
   });
 }

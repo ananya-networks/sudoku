@@ -173,7 +173,7 @@
 - [ ] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit is implemented in session/UI; Settings override wiring in `gameStore` remains)*.
 - [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
-- [ ] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(basic `useSmartHint` reveal is wired; default 5 starting hints, hint earning/daily cap/max balance rules, auto-cell selection, and count badge remain; explanation detail & banner placement moved to TODO)*.
+- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 8; UI tests in Workstream 9)*.
 - [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home *(basic `OutcomeNotice` with Restart/Home exists)*.
 - [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls and basic outcome notice are connected via `gameStore`; remove `validateBoard` from `game.tsx` and wire Smart Hint/Settings override)*.
 

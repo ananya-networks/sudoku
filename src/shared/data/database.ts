@@ -16,7 +16,7 @@ const initialSchemaSql = `
 
   CREATE TABLE v1_hint_inventory (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    balance INTEGER NOT NULL DEFAULT 0 CHECK (balance BETWEEN 0 AND 25),
+    balance INTEGER NOT NULL DEFAULT 5 CHECK (balance BETWEEN 0 AND 25),
     wins_toward_next_hint INTEGER NOT NULL DEFAULT 0 CHECK (wins_toward_next_hint BETWEEN 0 AND 2),
     daily_earned INTEGER NOT NULL DEFAULT 0 CHECK (daily_earned BETWEEN 0 AND 10),
     daily_earned_on TEXT

@@ -232,43 +232,47 @@ export function undoLastAction(session: GameSession): GameSession {
   };
 }
 
-/** Reveal a compatible digit in an editable cell and spend one held hint. */
-export function useSmartHint(session: GameSession, cell: CellPosition, completedAt = Date.now()): SmartHintResult {
-  if (
-    !isInProgress(session) ||
-    session.availableHints <= 0 ||
-    !isEditable(session.state, cell) ||
-    session.state.entries[cell.row]?.[cell.column]?.validity === 'valid'
-  ) {
+/** Reveal a compatible digit in an editable cell (or auto-pick a solvable empty cell) and spend one held hint. */
+export function useSmartHint(
+  session: GameSession,
+  cell?: CellPosition | null,
+  completedAt = Date.now(),
+): SmartHintResult {
+  if (!isInProgress(session) || session.availableHints <= 0) {
+    return { session, hint: null };
+  }
+
+  const targetCell = resolveSmartHintCell(session.state, cell ?? null);
+  if (!targetCell) {
     return { session, hint: null };
   }
 
   const completion = findCompatibleCompletion(
-    getBoardWithValidEntries(session.state, cell),
+    getBoardWithValidEntries(session.state, targetCell),
     session.state.puzzle.geometry,
   );
   if (!completion.hasCompletion) {
     return { session, hint: null };
   }
 
-  const digit = completion.completion[cell.row]?.[cell.column];
+  const digit = completion.completion[targetCell.row]?.[targetCell.column];
   if (digit === null || digit === undefined) {
     return { session, hint: null };
   }
 
   const entry: PlayerEntry = { value: digit, validity: 'valid', source: 'hint' };
-  const entries = setEntry(session.state.entries, cell, entry);
+  const entries = setEntry(session.state.entries, targetCell, entry);
   const notes = removeDigitFromPeerNotes(
-    clearCellNotes(session.state.notes, cell),
+    clearCellNotes(session.state.notes, targetCell),
     session.state.puzzle.geometry,
-    cell,
+    targetCell,
     digit,
   );
   const nextState: SudokuSessionState = {
     ...session.state,
     entries,
     notes,
-    selectedCell: cell,
+    selectedCell: targetCell,
     hintsUsed: session.state.hintsUsed + 1,
   };
   const completedState = markWinIfComplete(nextState, completedAt);
@@ -279,11 +283,50 @@ export function useSmartHint(session: GameSession, cell: CellPosition, completed
       availableHints: session.availableHints - 1,
     },
     hint: {
-      cell,
+      cell: targetCell,
       digit,
       explanation: 'This value fits the row, column, and box and preserves a valid completion.',
     },
   };
+}
+
+function resolveSmartHintCell(state: SudokuSessionState, cell: CellPosition | null): CellPosition | null {
+  if (cell && isEditable(state, cell) && state.entries[cell.row]?.[cell.column]?.validity !== 'valid') {
+    return cell;
+  }
+
+  const validBoard = getBoardWithValidEntries(state);
+  const candidates = calculateCandidates(validBoard, state.puzzle.geometry);
+  let bestEmptyCell: CellPosition | null = null;
+  let fewestCandidates = Number.POSITIVE_INFINITY;
+  let firstInvalidCell: CellPosition | null = null;
+  const size = state.puzzle.geometry.size;
+
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      if (state.puzzle.givens[row]?.[column] !== null) {
+        continue;
+      }
+      const entry = state.entries[row]?.[column];
+      if (entry?.validity === 'valid') {
+        continue;
+      }
+      if (entry?.validity === 'invalid') {
+        if (!firstInvalidCell) {
+          firstInvalidCell = { row, column };
+        }
+        continue;
+      }
+
+      const candidateCount = candidates[row]?.[column]?.length ?? 0;
+      if (candidateCount > 0 && candidateCount < fewestCandidates) {
+        fewestCandidates = candidateCount;
+        bestEmptyCell = { row, column };
+      }
+    }
+  }
+
+  return bestEmptyCell ?? firstInvalidCell;
 }
 
 /** Begin Auto Complete only when its correctness threshold is met. */

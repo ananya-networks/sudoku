@@ -182,7 +182,8 @@ export default function GameRoute() {
               colors={theme}
               pencilEnabled={pencilEnabled}
               undoEnabled={hasUndo}
-              hintEnabled={availableHints > 0 && session.state.selectedCell !== null}
+              hintEnabled={availableHints > 0 && session.state.autoComplete !== 'running'}
+              hintCount={availableHints}
               onAction={gameControl}
             />
             <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />

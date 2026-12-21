@@ -12,6 +12,7 @@ import {
   type GameSession,
 } from '../../domain/sudoku/session';
 import { assignNextPuzzle, createDifficultyProgress, recordPuzzleOutcome } from '../../domain/sudoku/progression';
+import { createHintInventory, recordWinForHints, spendHint, type HintInventory } from '../../domain/sudoku/hints';
 import { DIFFICULTY_MODES, type CellPosition, type DifficultyMode, type DifficultyProgress, type SudokuPuzzle } from '../../domain/sudoku/types';
 import type { ThemeId } from '../theme/tokens';
 
@@ -32,6 +33,7 @@ interface GameStore {
   inputMode: InputMode;
   selectedDigit: number | null;
   pencilEnabled: boolean;
+  hintInventory: HintInventory;
   availableHints: number;
   theme: ThemeId;
   startNewGame: (difficulty: DifficultyMode) => boolean;
@@ -54,15 +56,24 @@ function updateWinOutcome(
   session: GameSession,
   progress: Record<DifficultyMode, DifficultyProgress>,
   levelsByMode: Record<DifficultyMode, number>,
+  hintInventory: HintInventory,
 ) {
   if (session.state.completion.status !== 'won') {
-    return { progressByMode: progress, levelsByMode };
+    return {
+      progressByMode: progress,
+      levelsByMode,
+      hintInventory,
+      availableHints: hintInventory.balance,
+    };
   }
   const mode = session.state.puzzle.difficulty;
   const outcome = recordPuzzleOutcome(progress[mode], session.state.puzzle.id, 'won');
+  const nextHintInventory = outcome.winRecorded ? recordWinForHints(hintInventory) : hintInventory;
   return {
     progressByMode: { ...progress, [mode]: outcome.progress },
     levelsByMode: outcome.winRecorded ? { ...levelsByMode, [mode]: levelsByMode[mode] + 1 } : levelsByMode,
+    hintInventory: nextHintInventory,
+    availableHints: nextHintInventory.balance,
   };
 }
 
@@ -73,6 +84,8 @@ function releaseAssignedPuzzle(session: GameSession | null, progress: Record<Dif
   return { ...progress, [mode]: outcome.progress };
 }
 
+const initialHintInventory = createHintInventory();
+
 export const useGameStore = create<GameStore>()((set, get) => ({
   activeSession: null,
   levelsByMode: initialLevels,
@@ -80,7 +93,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   inputMode: 'cell-first',
   selectedDigit: null,
   pencilEnabled: false,
-  availableHints: 0,
+  hintInventory: initialHintInventory,
+  availableHints: initialHintInventory.balance,
   theme: 'default',
 
   startNewGame: (difficulty) => {
@@ -142,7 +156,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         const nextSession = enterValue(session, cell, selectedDigit);
         set((state) => ({
           activeSession: nextSession,
-          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode),
+          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode, state.hintInventory),
         }));
       }
       return;
@@ -164,7 +178,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set((state) => ({
           activeSession: nextSession,
           selectedDigit: digit,
-          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode),
+          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode, state.hintInventory),
         }));
       }
       return;
@@ -187,14 +201,19 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (session) set({ activeSession: undoLastAction(session) });
   },
   smartHint: () => {
-    const session = get().activeSession;
-    const cell = session?.state.selectedCell;
-    if (!session || !cell) return;
-    const result = applySmartHint({ ...session, availableHints: get().availableHints }, cell);
-    set((state) => ({
+    const state = get();
+    const session = state.activeSession;
+    if (!session) return;
+    const result = applySmartHint(
+      { ...session, availableHints: state.hintInventory.balance },
+      session.state.selectedCell,
+    );
+    if (!result.hint) return;
+
+    const spentInventory = spendHint(state.hintInventory);
+    set((current) => ({
       activeSession: result.session,
-      availableHints: result.session.availableHints,
-      ...updateWinOutcome(result.session, state.progressByMode, state.levelsByMode),
+      ...updateWinOutcome(result.session, current.progressByMode, current.levelsByMode, spentInventory),
     }));
   },
   tick: () => {

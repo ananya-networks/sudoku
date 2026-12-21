@@ -112,6 +112,21 @@ describe('game session transitions', () => {
     expect(undone.availableHints).toBe(0);
   });
 
+  it('auto-picks a solvable empty cell when no editable cell is selected', () => {
+    const session = createGameSession(twoBlankPuzzle, { availableHints: 2 });
+
+    const fromNoSelection = useSmartHint(session, null, 310);
+    expect(fromNoSelection.hint?.cell).toEqual({ row: 0, column: 1 });
+    expect(fromNoSelection.hint?.digit).toBe(2);
+    expect(fromNoSelection.session.state.selectedCell).toEqual({ row: 0, column: 1 });
+    expect(fromNoSelection.session.availableHints).toBe(1);
+
+    const fromGivenSelection = useSmartHint(fromNoSelection.session, { row: 0, column: 0 }, 320);
+    expect(fromGivenSelection.hint?.cell).toEqual({ row: 1, column: 3 });
+    expect(fromGivenSelection.hint?.digit).toBe(2);
+    expect(fromGivenSelection.session.state.completion.status).toBe('won');
+  });
+
   it('runs Auto Complete at 95% correct editable cells and prevents undo while running', () => {
     const geometry: GridGeometry = { size: 6, box: { rows: 2, columns: 3 } };
     const solution: SudokuBoard = [

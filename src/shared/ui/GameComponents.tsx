@@ -341,12 +341,14 @@ export function GameControls({
   pencilEnabled,
   undoEnabled,
   hintEnabled,
+  hintCount,
   onAction,
 }: {
   colors: ThemeColors;
   pencilEnabled: boolean;
   undoEnabled: boolean;
   hintEnabled: boolean;
+  hintCount: number;
   onAction: (action: GameControlAction) => void;
 }) {
   const controls: { action: GameControlAction; label: string; selected?: boolean; disabled?: boolean }[] = [
@@ -364,6 +366,7 @@ export function GameControls({
         const disabled = Boolean(control.disabled);
         const iconCircleBg = selected ? colors.selectedCell : colors.surface;
         const tintColor = disabled ? colors.disabled : selected ? colors.highlightText : colors.textPrimary;
+        const isSmartHint = control.action === 'smart-hint';
 
         return (
           <Pressable
@@ -371,7 +374,7 @@ export function GameControls({
             disabled={disabled}
             onPress={() => onAction(control.action)}
             accessibilityRole="button"
-            accessibilityLabel={control.label}
+            accessibilityLabel={isSmartHint ? `${control.label}, ${hintCount} remaining` : control.label}
             accessibilityState={{ selected, disabled }}
             style={({ pressed }) => [
               styles.controlItem,
@@ -389,6 +392,19 @@ export function GameControls({
               ]}
             >
               <ControlIcon action={control.action} color={tintColor} />
+              {isSmartHint && (
+                <View
+                  style={[
+                    styles.hintBadge,
+                    {
+                      backgroundColor: hintCount > 0 ? colors.accent : colors.disabled,
+                      borderColor: colors.surface,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.hintBadgeText, { color: colors.onAccent }]}>{hintCount}</Text>
+                </View>
+              )}
             </View>
             <Text
               numberOfLines={1}
@@ -496,6 +512,8 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
   controlItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   controlIconCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  hintBadge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  hintBadgeText: { fontSize: 11, lineHeight: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   controlDisabled: { opacity: 0.5 },
   controlPressed: { opacity: 0.7 },
   controlText: { fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
