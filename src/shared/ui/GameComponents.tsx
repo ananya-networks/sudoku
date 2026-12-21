@@ -132,9 +132,9 @@ export function SudokuBoard9x9({
   const selectedEntry = selectedCell ? state.entries[selectedCell.row]?.[selectedCell.column] : null;
   const selectedValue = selectedGiven ?? (selectedEntry?.validity === 'valid' ? selectedEntry.value : null);
   const selectedCellIsEmpty = Boolean(selectedCell && selectedGiven === null && selectedEntry === null);
-  const cellSize = boardWidth / 9;
-  const numberSize = Math.min(36, cellSize * 0.62 * numberScale);
-  const noteSize = Math.max(7, cellSize * 0.2);
+  const innerCellSize = (boardWidth - 14) / 9;
+  const numberSize = Math.min(40, Math.ceil(innerCellSize * 0.7 * numberScale));
+  const noteSize = Math.max(7, Math.min(13, Math.ceil(innerCellSize * 0.24)));
 
   return (
     <View style={[styles.board, { width: boardWidth, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
