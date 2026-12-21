@@ -25,7 +25,7 @@ This document defines the Version 1 product behavior, Sudoku rules, game-board e
 - Six named difficulty modes: Beginner, Easy, Medium, Hard, Expert, and Extreme.
 - A bundled, offline puzzle catalog; its allocation is defined in Section 3.5.2.
 - Player-facing scope is grouped into the four page requirements in Section 3.
-- A short congratulatory sound effect on puzzle wins, with a player setting to turn sound effects on or off.
+- A short congratulatory sound effect on puzzle wins, with a player setting to turn sound effects on or off *(moved to TODO in [`plan.md`](./plan.md))*.
 - Optional Sentry error/crash reporting. Telemetry must be best-effort, limited to diagnostics, and must not include puzzle contents or player-entered values.
 
 ### 2.2 Out of scope
@@ -70,7 +70,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Keep digits 1–9 visible in a single horizontal row on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
 - Support multiple themes. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
-- A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
+- A win opens the congrats page, shows a celebration animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it *(congratulatory sound and `expo-audio` playback moved to TODO in [`plan.md`](./plan.md))*. Display any newly earned achievements and other in-scope rewards when applicable, then return the player to Home.
 - Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home**.
 - Restart behavior follows Sections 4.2 and 4.7. Attempts that end in a loss or abandonment are not stored.
 

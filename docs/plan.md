@@ -26,6 +26,7 @@
 | 6   | Settings                                   | 5          |
 | 7   | Profile / Personal Stats                   | 3, 5, 6    |
 | 8   | Local persistence and release verification | 3–7        |
+| 9   | UI and integration tests                   | 3–8        |
 
 ---
 
@@ -40,7 +41,7 @@
 - [x] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
 - [x] Keep domain modules and reusable UI outside route files.
 - [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
-- [x] Add Reanimated with Worklets and Expo Audio through `npx expo install`, using versions compatible with the verified Expo SDK.
+- *(Moved to TODO)* Configure `expo-audio` playback when the Audio TODO is implemented (`react-native-reanimated` and `react-native-worklets` removed).
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
 - [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, achievements, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
@@ -163,11 +164,10 @@
 
 ### Tasks
 
-- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(remaining: clear `selectedDigit` when its 9th valid digit is placed and add store/UI tests)*.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(remaining: clear `selectedDigit` when its 9th valid digit is placed)*.
 - [x] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, Auto Notes candidates, and Erase.
-- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (`react-native-reanimated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(basic error color, `!` marker, and selected/invalid border exist; Reanimated conflict animation, reduced-motion fallback, and removing direct `validateBoard` conflict marking of clues from `game.tsx` remain)*.
-- [ ] *(TODO later)* Play the short congratulatory sound when a win occurs and sound effects are enabled.
+- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(basic error color, `!` marker, and selected/invalid border exist; `Animated` conflict animation, reduced-motion fallback, and removing direct `validateBoard` conflict marking of clues from `game.tsx` remain)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
 - [ ] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit is implemented in session/UI; Settings override wiring in `gameStore` remains)*.
@@ -252,13 +252,32 @@
 
 ---
 
+## Workstream 9 — UI and integration tests
+
+**Status:** Not started  
+**Depends on:** Workstreams 3–8
+
+### Tasks
+
+- [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
+- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint banner/highlight and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
+- [ ] Add UI and store tests for Settings and Profile / Personal Stats (mistake-limit toggle, theme switching across Default, Midnight, Rose, and Sage, Reset Progress confirmation, stats reconciliation, and achievements).
+- [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, achievements, `v1_game_status`, and per-mode pool state).
+
+### Exit criteria
+
+- [ ] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native`.
+- [ ] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals.
+
+---
+
 ## TODO (design and implement later)
 
 - [ ] **Auto Complete UI:** Specify and implement the Auto Complete activation path and running feedback/animation in the game board UI (without adding a standalone game-control button), connected to the existing engine and session-domain Auto Complete transitions.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
 - [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.
-- [ ] **Audio:** Specify and implement the short local congratulatory sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and interaction with the enabled-by-default Settings toggle.
+- [ ] **Audio (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
 - [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 6 and 7).
 - [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and outcome/achievement states after those layouts are designed.
 
