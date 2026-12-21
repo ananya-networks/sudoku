@@ -65,7 +65,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 - Render a responsive square 9×9 grid with visually clear 3×3 boundaries, paired directly beneath the status bar inside the centered play area above the bottom-anchored controls.
 - Show notes in smaller text than entered values.
-- Directly below the board, provide Undo, Erase, Pencil, Auto Notes, and Smart Hint as a single horizontal row of circular icon buttons with text labels underneath. Control behavior and availability follow Section 4. Auto Complete is a game behavior, not a separate game-control button; its activation path is specified in Section 4.9.
+- Directly below the board, provide Undo, Erase, Pencil, Auto Notes, and Smart Hint as a single horizontal row of circular icon buttons with text labels underneath. Control behavior and availability follow Section 4.
 - Above the keypad, show a `Remaining` label on the left and a compact Cell First / Digit First pill toggle on the right, with Cell First selected by default.
 - Keep digits 1–9 visible in a single horizontal row on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
@@ -213,7 +213,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 - Auto Complete becomes available when at least 95% of editable cells contain correct values.
 - It fills all remaining cells using a compatible valid completion and ends the puzzle as a win.
-- Auto Complete is not a separate game-control button. The activation path for eligible Auto Complete must be defined without adding a standalone button; do not assume it triggers automatically unless that behavior is explicitly selected in the design.
+- Auto Complete UI activation and running feedback are moved to TODO in [`plan.md`](./plan.md) (engine and session-domain support remain intact).
 - Auto Complete wins count toward completion stats, milestones, win streaks, and hint earning.
 - A Perfect Win has no mistakes and uses no Smart Hints. Auto Complete may still qualify if both conditions hold.
 

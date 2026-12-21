@@ -158,31 +158,30 @@
 
 ## Workstream 5 — Game board: gameplay features
 
-**Status:** Not started  
+**Status:** In progress  
 **Depends on:** Workstream 4
 
 ### Tasks
 
-- [ ] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad.
-- [ ] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
-- [ ] Add Pencil notes, Auto Notes candidates, and Erase.
-- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (`react-native-reanimated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(remaining: clear `selectedDigit` when its 9th valid digit is placed and add store/UI tests)*.
+- [x] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
+- [x] Add Pencil notes, Auto Notes candidates, and Erase.
+- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (`react-native-reanimated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(basic error color, `!` marker, and selected/invalid border exist; Reanimated conflict animation, reduced-motion fallback, and removing direct `validateBoard` conflict marking of clues from `game.tsx` remain)*.
 - [ ] *(TODO later)* Play the short congratulatory sound when a win occurs and sound effects are enabled.
-- [ ] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
-- [ ] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
-- [ ] Implement the five-mistake default limit and its Settings override.
-- [ ] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
-- [ ] Pause the timer while the app is backgrounded.
-- [ ] Add Smart Hint, hint earning/spending limits, and its explanation banner/highlight feedback.
-- [ ] Define the Auto Complete activation path and running feedback without adding a standalone game-control button, and trigger Auto Complete at the specified correctness threshold.
-- [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home.
-- [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI.
+- [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
+- [x] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
+- [ ] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit is implemented in session/UI; Settings override wiring in `gameStore` remains)*.
+- [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
+- [x] Pause the timer while the app is backgrounded.
+- [ ] Add Smart Hint, hint earning/spending limits, and its explanation banner/highlight feedback *(basic `useSmartHint` reveal is wired; hint earning/daily cap/max balance rules and explanation banner/cell highlight feedback remain)*.
+- [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home *(basic `OutcomeNotice` with Restart/Home exists)*.
+- [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls and basic outcome notice are connected via `gameStore`; remove `validateBoard` from `game.tsx` and wire Smart Hint/Settings override)*.
 
 ### Exit criteria
 
 - [ ] Gameplay controls and outcomes match Sections 4–5 of the design document.
 - [ ] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding.
-- [ ] Valid alternate solutions still win; Auto Complete uses a compatible completion.
+- [ ] Valid alternate solutions still win; domain Auto Complete uses a compatible completion.
 
 ---
 
@@ -255,6 +254,7 @@
 
 ## TODO (design and implement later)
 
+- [ ] **Auto Complete UI:** Specify and implement the Auto Complete activation path and running feedback/animation in the game board UI (without adding a standalone game-control button), connected to the existing engine and session-domain Auto Complete transitions.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
 - [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.

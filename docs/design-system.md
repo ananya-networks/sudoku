@@ -110,7 +110,7 @@ This pass defines component contracts for phone-portrait Home and Game Board. Ta
 | Sudoku grid and cell | 9×9 givens, entries, notes, selected cell, peer/matching/conflict data; cell selection action | Clue, empty, valid entry, invalid entry, note, selected, peer, matching digit, conflict. Selected empty cells show peers; selected filled cells show matching digits without peer wash. Clues are never editable. Selected + invalid overlap preserves selection and adds `!` error marker; `selectedDigit` matches show a corner dot marker. | Square 9×9 grid (`aspectRatio: 1`, `borderRadius: 10`, `2pt` outer/box borders, `1pt` cell borders); `Math.ceil` number/note sizing from `innerCellSize`; centered with status inside `boardArea` (`<344pt` horizontal scroll fallback) |
 | Digit keypad and key | Digits 1–9, remaining correct placements, selected digit; digit selection action | Single horizontal 9-key row; available, selected, and disabled at zero remaining. Disabled takes precedence; invalid entries do not reduce remaining count. | `minHeight: 62`; `30/34` (`500`) digit centered above `11/14` remaining count; fits available width cleanly |
 | Cell First / Digit First group | Current choice and choice-change action | Positioned between game controls and keypad (`modeRow`): `Remaining` label on the left, compact `Cell First` / `Digit First` pill toggle on the right (`Cell First` default). In Digit First with no digit selected, tapping an empty cell selects it. | `13/18` label, `999` pill radius with `11/14` buttons and `10pt` vertical `hitSlop`; `accent` / `onAccent` selected state |
-| Game control | Undo, Erase, Pencil, Auto Notes (`PencilSparkles`), Smart Hint; callback and availability from session state | Positioned directly below the board inside bottom-anchored `bottomControls` as a single 5-column row. Enabled/disabled and selected states; Auto Notes fills candidates and skips valued cells. No standalone Auto Complete button. | `48×48` circular icon badges with `12/16` labels below (`selectedCell` fill + `highlightText` when selected; `disabled` tint at `0.5` opacity) |
+| Game control | Undo, Erase, Pencil, Auto Notes (`PencilSparkles`), Smart Hint; callback and availability from session state | Positioned directly below the board inside bottom-anchored `bottomControls` as a single 5-column row. Enabled/disabled and selected states; Auto Notes fills candidates and skips valued cells. | `48×48` circular icon badges with `12/16` labels below (`selectedCell` fill + `highlightText` when selected; `disabled` tint at `0.5` opacity) |
 
 ---
 
@@ -118,7 +118,7 @@ This pass defines component contracts for phone-portrait Home and Game Board. Ta
 
 Tracked in Workstream 5 in [`plan.md`](./plan.md):
 
-- **Auto Complete, Smart Hint & conflict states:** Specify Auto Complete's eligibility/running activation path without a standalone control button, Smart Hint explanation/highlight presentation, and overlap precedence for peer conflicts vs. cell-only invalid entries.
+- **Smart Hint & conflict states:** Specify Smart Hint explanation/highlight presentation and overlap precedence for peer conflicts vs. cell-only invalid entries.
 - **Conflict/invalid cell animation:** Specify a non-blocking `react-native-reanimated` shake/pulse for duplicate conflicts and cell-only invalid entries with a reduced-motion fallback.
 
 ---
@@ -127,6 +127,7 @@ Tracked in Workstream 5 in [`plan.md`](./plan.md):
 
 These areas remain in Version 1 scope in [`design-document.md`](./design-document.md), and are marked TODO to be designed and implemented later:
 
+- **Auto Complete UI:** Specify and implement the UI activation path and running feedback/animation on top of the existing engine and session-domain Auto Complete support without adding a standalone game-control button.
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
 - **Congratulation & game-finished screens:** Separate congrats outcome layout, celebration animation, newly earned achievement/reward presentation, and full mistake-limit loss outcome layout.
 - **Audio:** Short local congratulatory win sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
