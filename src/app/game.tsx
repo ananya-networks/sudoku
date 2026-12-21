@@ -11,7 +11,7 @@ import {
   GameStatus,
   InputModeGroup,
   OutcomeNotice,
-  SudokuBoard,
+  SudokuBoard9x9,
   type GameControlAction,
 } from '../shared/ui/GameComponents';
 import { themes, spacing } from '../shared/theme/tokens';
@@ -144,7 +144,7 @@ export default function GameRoute() {
         onTogglePause={() => setPausedPuzzleId((current) => (current === activePuzzleId ? null : activePuzzleId ?? null))}
       />
       <ScrollView horizontal={width < 344} contentContainerStyle={styles.boardViewport} showsHorizontalScrollIndicator={false}>
-        <SudokuBoard
+        <SudokuBoard9x9
           session={session}
           boardWidth={boardWidth}
           numberScale={1}
