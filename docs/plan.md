@@ -133,7 +133,7 @@
 
 ## Workstream 4 — Game board: basic
 
-**Status:** In progress
+**Status:** Complete
 **Depends on:** Workstreams 1 and 2
 
 ### Tasks
@@ -149,10 +149,10 @@
 
 ### Exit criteria
 
-- [ ] A player can start a catalog puzzle and enter digits using Cell First.
-- [ ] The board and keypad fit the supported phone portrait layout (tablet layout moved to TODO).
-- [ ] The header, status row, digit counts, and navigation show the correct game state.
-- [ ] Game screens render domain state and dispatch actions without implementing game rules or puzzle progression.
+- [x] A player can start a catalog puzzle and enter digits using Cell First.
+- [x] The board and keypad fit the supported phone portrait layout (tablet layout moved to TODO).
+- [x] The header, status row, digit counts, and navigation show the correct game state.
+- [x] Game screens render domain state and dispatch actions without implementing game rules or puzzle progression.
 
 ---
 
