@@ -116,9 +116,8 @@ This pass defines component contracts for phone-portrait Home and Game Board. Ta
 
 ## 3. Open Design Work — Phone Portrait Game Board
 
-Tracked across Workstreams 4 and 5 in [`plan.md`](./plan.md):
+Tracked in Workstream 5 in [`plan.md`](./plan.md):
 
-- **Contrast & token audit:** Verify contrast and state distinction for all existing semantic tokens across Default, Midnight, Rose, and Sage on the Game Board.
 - **Auto Complete, Smart Hint & conflict states:** Specify Auto Complete's eligibility/running activation path without a standalone control button, Smart Hint explanation/highlight presentation, and overlap precedence for peer conflicts vs. cell-only invalid entries.
 - **Conflict/invalid cell animation:** Specify a non-blocking `react-native-reanimated` shake/pulse for duplicate conflicts and cell-only invalid entries with a reduced-motion fallback.
 
@@ -131,7 +130,7 @@ These areas remain in Version 1 scope in [`design-document.md`](./design-documen
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
 - **Congratulation & game-finished screens:** Separate congrats outcome layout, celebration animation, newly earned achievement/reward presentation, and full mistake-limit loss outcome layout.
 - **Audio:** Short local congratulatory win sound asset, playback trigger, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
-- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, and Reset Progress confirmation, including immediate preview and active selection indicators.
+- **Settings & theme contrast audit:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, Reset Progress confirmation (including immediate preview and active selection indicators), and auditing contrast and state distinction across Default, Midnight, Rose, and Sage.
 - **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history).
 - **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Settings, Profile, and outcome/achievement states when those screens are designed.
 

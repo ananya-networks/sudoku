@@ -146,7 +146,6 @@
 - [x] Implement the bottom-anchored lower play UI: single-row circular icon + label game controls (`Undo`, `Erase`, `Pencil`, `Auto Notes`, `Smart Hint`) directly below the board, `Remaining` label with a compact `Cell First` / `Digit First` toggle above the keypad (`Cell First` default), and centered status + board spacing above.
 - [x] Connect cell and keypad interactions to the game-session domain and render its returned state; do not validate entries in the screen or board components.
 - [x] Build the board, keypad, status, and game-control UI from the reusable themed components defined in [`design-system.md`](./design-system.md).
-- [ ] Audit contrast and state distinction for existing semantic tokens across Default, Midnight, Rose, and Sage on the Game Board.
 
 ### Exit criteria
 
@@ -196,7 +195,7 @@
 
 - [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [ ] Add the sound-effects on/off setting, enabled by default.
-- [ ] Add theme selection.
+- [ ] Add theme selection and audit contrast and state distinction for existing semantic tokens across Default, Midnight, Rose, and Sage.
 - [ ] Add Reset Progress with confirmation.
 - [ ] Provide Settings entry points on Gameplay and Profile.
 - [ ] Connect settings and Reset Progress to the local data boundary established in Workstream 0.
