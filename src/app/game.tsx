@@ -127,6 +127,17 @@ export default function GameRoute() {
 
   const boardWidth = Math.max(280, Math.min(width - spacing.md * 2, 620));
   const isOutcome = completion === 'won' || completion === 'lost';
+  const boardElement = (
+    <SudokuBoard9x9
+      session={session}
+      boardWidth={boardWidth}
+      numberScale={1}
+      selectedDigit={selectedDigit}
+      colors={theme}
+      onCellPress={tapCell}
+      invalidCells={invalidCells}
+    />
+  );
 
   return (
     <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient} contentGap={spacing.xs}>
@@ -137,28 +148,26 @@ export default function GameRoute() {
         onHome={() => router.dismissTo('/')}
         onSettings={() => router.push('/settings')}
       />
-      <GameStatus
-        session={session}
-        colors={theme}
-        paused={paused}
-        onTogglePause={() => setPausedPuzzleId((current) => (current === activePuzzleId ? null : activePuzzleId ?? null))}
-      />
-      <ScrollView
-        horizontal={width < 344}
-        style={styles.boardScroll}
-        contentContainerStyle={[styles.boardViewport, width < 344 && styles.boardViewportHorizontal]}
-        showsHorizontalScrollIndicator={false}
-      >
-        <SudokuBoard9x9
+      <View style={styles.boardArea}>
+        <GameStatus
           session={session}
-          boardWidth={boardWidth}
-          numberScale={1}
-          selectedDigit={selectedDigit}
           colors={theme}
-          onCellPress={tapCell}
-          invalidCells={invalidCells}
+          paused={paused}
+          onTogglePause={() => setPausedPuzzleId((current) => (current === activePuzzleId ? null : activePuzzleId ?? null))}
         />
-      </ScrollView>
+        {width < 344 ? (
+          <ScrollView
+            horizontal
+            style={styles.horizontalBoardScroll}
+            contentContainerStyle={styles.horizontalBoardContent}
+            showsHorizontalScrollIndicator={false}
+          >
+            {boardElement}
+          </ScrollView>
+        ) : (
+          boardElement
+        )}
+      </View>
       <View style={styles.bottomControls}>
         {isOutcome ? (
           <OutcomeNotice
@@ -186,8 +195,8 @@ export default function GameRoute() {
 }
 
 const styles = StyleSheet.create({
-  boardScroll: { flexGrow: 1 },
-  boardViewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xs },
-  boardViewportHorizontal: { flexGrow: 1, justifyContent: 'flex-start', alignItems: 'center' },
-  bottomControls: { marginTop: 'auto', gap: spacing.xs },
+  boardArea: { flexGrow: 1, justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
+  horizontalBoardScroll: { flexGrow: 0, width: '100%' },
+  horizontalBoardContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  bottomControls: { marginTop: 'auto', paddingTop: spacing.xs, gap: spacing.xs },
 });

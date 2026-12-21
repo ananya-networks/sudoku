@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
   digitWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
   digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center' },
   remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
-  controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start', marginTop: spacing.sm },
+  controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
   controlItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   controlIconCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   controlDisabled: { opacity: 0.5 },
