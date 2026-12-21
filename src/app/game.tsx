@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, AppState, ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { validateBoard } from '../domain/sudoku/engine';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
@@ -159,32 +159,35 @@ export default function GameRoute() {
           invalidCells={invalidCells}
         />
       </ScrollView>
-      {isOutcome ? (
-        <OutcomeNotice
-          status={completion}
-          colors={theme}
-          onRestart={confirmRestart}
-          onHome={homeFromOutcome}
-        />
-      ) : (
-        <>
-          <GameControls
+      <View style={styles.bottomControls}>
+        {isOutcome ? (
+          <OutcomeNotice
+            status={completion}
             colors={theme}
-            pencilEnabled={pencilEnabled}
-            undoEnabled={hasUndo}
-            hintEnabled={availableHints > 0 && session.state.selectedCell !== null}
-            onAction={gameControl}
+            onRestart={confirmRestart}
+            onHome={homeFromOutcome}
           />
-          <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
-          <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
-        </>
-      )}
+        ) : (
+          <>
+            <GameControls
+              colors={theme}
+              pencilEnabled={pencilEnabled}
+              undoEnabled={hasUndo}
+              hintEnabled={availableHints > 0 && session.state.selectedCell !== null}
+              onAction={gameControl}
+            />
+            <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
+            <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
+          </>
+        )}
+      </View>
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  boardScroll: { flexGrow: 0 },
-  boardViewport: { alignItems: 'center', justifyContent: 'flex-start', paddingVertical: spacing.xs },
-  boardViewportHorizontal: { flexGrow: 1, justifyContent: 'center', alignItems: 'flex-start' },
+  boardScroll: { flexGrow: 1 },
+  boardViewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xs },
+  boardViewportHorizontal: { flexGrow: 1, justifyContent: 'flex-start', alignItems: 'center' },
+  bottomControls: { marginTop: 'auto', gap: spacing.xs },
 });
