@@ -227,7 +227,31 @@ export function applyFastPencil(session: GameSession): GameSession {
     }),
   );
 
+  if (areNotesEqual(state.notes, notes)) {
+    return session;
+  }
+
   return pushUndoFrame(session, { ...state, notes });
+}
+
+function areNotesEqual(left: NotesGrid, right: NotesGrid): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  return left.every((row, rowIndex) => {
+    const rightRow = right[rowIndex];
+    if (!rightRow || row.length !== rightRow.length) {
+      return false;
+    }
+    return row.every((cellNotes, columnIndex) => {
+      const rightCellNotes = rightRow[columnIndex];
+      return (
+        rightCellNotes !== undefined &&
+        cellNotes.length === rightCellNotes.length &&
+        cellNotes.every((digit, noteIndex) => digit === rightCellNotes[noteIndex])
+      );
+    });
+  });
 }
 
 /** Clear an editable value and its notes. */

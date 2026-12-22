@@ -170,12 +170,17 @@ describe('game session transitions', () => {
     expect(session.state.entries[0]?.[1]?.validity).toBe('valid');
   });
 
-  it('fills Fast Pencil notes only in empty cells', () => {
+  it('fills Fast Pencil notes only in empty cells and skips duplicate undo frames', () => {
     const session = applyFastPencil(createGameSession(twoBlankPuzzle));
 
     expect(session.state.notes[0]?.[1]).toEqual([2]);
     expect(session.state.notes[1]?.[3]).toEqual([2]);
     expect(session.state.notes[0]?.[0]).toEqual([]);
+    expect(session.state.undoDepth).toBe(1);
+
+    const repeated = applyFastPencil(session);
+    expect(repeated).toBe(session);
+    expect(repeated.state.undoDepth).toBe(1);
   });
 
   it('erases an editable cell and its notes, with undo restoring the notes', () => {
