@@ -75,8 +75,8 @@ export function ContinuePuzzleCard({
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow }]}>
       <View style={styles.continueDetails}>
-        <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>Continue puzzle</Text>
-        <Text style={[styles.puzzleMode, { color: colors.highlightText }]}>
+        <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>CONTINUE PUZZLE</Text>
+        <Text style={[styles.puzzleMode, { color: colors.textPrimary }]}>
           {difficultyLabels[difficulty]} · Level {currentLevel}
         </Text>
         <Text style={[styles.supporting, { color: colors.textSecondary }]}>
@@ -127,20 +127,19 @@ export function DifficultyModeCard({ colors, mode, level, selected, onPress }: D
         styles.modeRow,
         {
           backgroundColor: colors.surface,
-          borderColor: selected ? modeAccent : colors.border,
+          borderColor: selected ? modeAccent : `${modeAccent}4D`,
+          borderWidth: selected ? 1.5 : 1,
           shadowColor: colors.shadow,
         },
         pressed && { opacity: 0.82 },
       ]}
     >
-      {selected && (
-        <LinearGradient
-          colors={colors.difficultyCardGradients[mode]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[StyleSheet.absoluteFill, styles.modeRowGradient]}
-        />
-      )}
+      <LinearGradient
+        colors={colors.difficultyCardGradients[mode]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFill, styles.modeRowGradient]}
+      />
       <View style={styles.modeContentRow}>
         <View style={styles.modeIconSlot}>
           <ModeIcon size={28} color={modeAccent} strokeWidth={2} />
@@ -194,9 +193,10 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   cardTitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    letterSpacing: 0.6,
   },
   puzzleMode: {
     fontSize: 20,
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   supporting: {
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 18,
     fontWeight: '400',
   },
@@ -269,11 +269,11 @@ const styles = StyleSheet.create({
   levelLabel: {
     alignSelf: 'flex-start',
     overflow: 'hidden',
-    borderRadius: 10,
-    paddingHorizontal: 8,
+    borderRadius: 999,
+    paddingHorizontal: 9,
     paddingVertical: 2,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11,
+    lineHeight: 15,
     fontWeight: '700',
   },
 });
