@@ -10,7 +10,7 @@ This document defines the Version 1 visual foundations, semantic theme tokens, t
 
 ## 1. Visual Foundations
 
-Version 1 supports four themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (navy and cyan), **Rose** (blush and muted rose), and **Sage** (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
+Version 1 supports four themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (deep navy and cyan), **Rose** (warm cream and amber-orange), and **Sage** (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
 
 Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shared/theme/tokens.ts`) rather than repeating raw colors in screen or component styles. Keep game rules, scoring, and puzzle assignment outside presentation components.
 
@@ -28,11 +28,11 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 
 | Semantic role | Baseline value | Use |
 | --- | --- | --- |
-| `background` | `#F2F4FA` | Screen background |
+| `background` | `#F4F5F9` | Screen background |
 | `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
 | `textPrimary` | `#28303E` | Main content and given digits |
 | `textSecondary` | `#697386` | Supporting copy and secondary labels |
-| `accent` | `#075CE5` | Primary actions, valid entered digits, and selected emphasis |
+| `accent` | `#1B6CFB` | Primary actions, selected emphasis, and valid entered digits (`highlightText`) |
 | `border` | `#CCD3E0` | Card edges and board separators |
 | `disabled` | `#A8AFBC` | Disabled controls and labels |
 
@@ -40,9 +40,9 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 
 | Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` | `border` | `disabled` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Midnight | `#131725` | `#222D49` | `#E8EAED` | `#9A9EA7` | `#265EE8` | `#34425F` | `#788598` |
-| Rose | `#FFF5F6` | `#FFFFFF` | `#2C0B13` | `#6F5058` | `#C45A71` | `#EBD5DA` | `#AB989D` |
-| Sage | `#EAF2E9` | `#FFFFFF` | `#182A1F` | `#566D61` | `#306B56` | `#D9E4D9` | `#98A99D` |
+| Midnight | `#0F1829` | `#1D2939` | `#E8EAED` | `#9A9EA7` | `#2DB8F3` | `#2F3E56` | `#788598` |
+| Rose | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#6B5B53` | `#EA6400` | `#E9D6C5` | `#A6958A` |
+| Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#566D61` | `#21784D` | `#D5E1D5` | `#95A69A` |
 
 Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `error`, `success`, `gridLine`, `boxLine`, `pageGradient`, `resumeGradient`, and per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, and `difficultyCardGradients`. Distinguish errors and selection with more than color alone.
 

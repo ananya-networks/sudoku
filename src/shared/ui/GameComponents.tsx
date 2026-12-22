@@ -333,7 +333,7 @@ function SudokuBoardCell({
           styles.cellValue,
           {
             fontSize: numberSize,
-            color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
+            color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.highlightText,
           },
         ]}
       >
