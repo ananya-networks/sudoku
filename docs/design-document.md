@@ -171,7 +171,7 @@ This section defines gameplay behavior independently from the presentation of th
 - **Digit First:** select a keypad digit, then tap an empty cell to enter it. With no keypad digit selected, tapping an empty cell selects it.
 - Selecting an empty cell highlights its row, column, and 3×3 box. Do not apply this peer highlight to a selected filled cell.
 - Selecting a filled cell containing a valid digit highlights every matching digit on the board, including matches outside the selected row and column.
-- Show a valid entered digit in the normal text color. Show an incorrect or duplicate entry in an error/warning color and animate matching conflicting digits in its row, column, or 3×3 box when present. For a cell-only invalid entry, animate the entered cell.
+- Show givens in the primary text color and valid entered digits in the theme accent color. Show an incorrect or duplicate entry in an error/warning color and animate matching conflicting digits in its row, column, or 3×3 box when present. For a cell-only invalid entry, animate the entered cell.
 - An entered value is invalid if it duplicates a value in the same row, column, or 3×3 box, or if it cannot appear in that cell in any valid completion compatible with the current board.
 - A value with no duplicate that is allowed by at least one compatible valid completion is valid, even when it differs from the stored canonical solution.
 - Invalid values count as mistakes. Score effects are specified in Section 5; mistake-limit effects are specified in Section 4.7.

@@ -180,7 +180,7 @@ export function SudokuBoard9x9({
                       styles.cellValue,
                       {
                         fontSize: numberSize,
-                        color: isInvalid ? colors.error : colors.textPrimary,
+                        color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
                       },
                     ]}
                   >

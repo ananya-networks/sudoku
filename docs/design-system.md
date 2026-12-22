@@ -30,9 +30,9 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | --- | --- | --- |
 | `background` | `#F2F4FA` | Screen background |
 | `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
-| `textPrimary` | `#28303E` | Main content and entered values |
+| `textPrimary` | `#28303E` | Main content and given digits |
 | `textSecondary` | `#697386` | Supporting copy and secondary labels |
-| `accent` | `#075CE5` | Primary actions and selected emphasis |
+| `accent` | `#075CE5` | Primary actions, valid entered digits, and selected emphasis |
 | `border` | `#CCD3E0` | Card edges and board separators |
 | `disabled` | `#A8AFBC` | Disabled controls and labels |
 
