@@ -180,7 +180,7 @@ export function SudokuBoard9x9({
                       styles.cellValue,
                       {
                         fontSize: numberSize,
-                        color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
+                        color: isInvalid ? colors.error : colors.textPrimary,
                       },
                     ]}
                   >
@@ -493,9 +493,9 @@ const styles = StyleSheet.create({
   board: { alignSelf: 'center', aspectRatio: 1, flexDirection: 'column', borderRadius: 10, borderWidth: 2, overflow: 'hidden' },
   boardRow: { flex: 1, flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  cellValue: { fontWeight: '500', textAlign: 'center' },
+  cellValue: { fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
   notesGrid: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'stretch' },
-  note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500' },
+  note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500', fontVariant: ['tabular-nums'] },
   invalidMarker: { position: 'absolute', top: 0, right: 2, fontSize: 9, lineHeight: 12, fontWeight: '800' },
   digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
   modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md, paddingHorizontal: 2 },
@@ -507,8 +507,8 @@ const styles = StyleSheet.create({
   keypad: { flexDirection: 'row', gap: spacing.xs, alignItems: 'stretch' },
   digitKey: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 2, paddingBottom: 4, paddingHorizontal: 1, borderWidth: 1, borderRadius: radii.control - 2 },
   digitWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
-  digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center' },
-  remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center', fontVariant: ['tabular-nums'] },
   controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
   controlItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   controlIconCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
