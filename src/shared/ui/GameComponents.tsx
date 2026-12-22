@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw, Settings } from 'lucide-react-native';
 import type { GameSession } from '../../domain/sudoku/session';
@@ -199,6 +199,88 @@ export function SudokuBoard9x9({
   );
 }
 
+function ConflictPulseOverlay({
+  conflictId,
+  reduceMotion,
+  errorColor,
+}: {
+  conflictId: number;
+  reduceMotion: boolean;
+  errorColor: string;
+}) {
+  const [pulseAnim] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulseAnim.setValue(1);
+      const timer = setTimeout(() => {
+        pulseAnim.setValue(0);
+      }, 450);
+      return () => {
+        clearTimeout(timer);
+        pulseAnim.setValue(0);
+      };
+    }
+
+    const useNativeDriver = Platform.OS !== 'web';
+    pulseAnim.setValue(0);
+    const animation = Animated.sequence([
+      Animated.timing(pulseAnim, { toValue: 1, duration: 120, useNativeDriver }),
+      Animated.delay(180),
+      Animated.timing(pulseAnim, { toValue: 0, duration: 220, useNativeDriver }),
+    ]);
+    animation.start();
+
+    return () => {
+      animation.stop();
+      pulseAnim.setValue(0);
+    };
+  }, [conflictId, pulseAnim, reduceMotion]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: `${errorColor}26`,
+          opacity: pulseAnim,
+        },
+      ]}
+    />
+  );
+}
+
+function ConflictShakeDigit({
+  conflictId,
+  children,
+}: {
+  conflictId: number;
+  children: ReactNode;
+}) {
+  const [shakeAnim] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const useNativeDriver = Platform.OS !== 'web';
+    shakeAnim.setValue(0);
+    const animation = Animated.sequence([
+      Animated.timing(shakeAnim, { toValue: -4, duration: 55, useNativeDriver }),
+      Animated.timing(shakeAnim, { toValue: 4, duration: 55, useNativeDriver }),
+      Animated.timing(shakeAnim, { toValue: -3, duration: 50, useNativeDriver }),
+      Animated.timing(shakeAnim, { toValue: 2, duration: 50, useNativeDriver }),
+      Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver }),
+    ]);
+    animation.start();
+
+    return () => {
+      animation.stop();
+      shakeAnim.setValue(0);
+    };
+  }, [conflictId, shakeAnim]);
+
+  return <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>{children}</Animated.View>;
+}
+
 function SudokuBoardCell({
   position,
   given,
@@ -234,56 +316,6 @@ function SudokuBoardCell({
   colors: ThemeColors;
   onPress: (cell: CellPosition) => void;
 }) {
-  const [shakeAnim] = useState(() => new Animated.Value(0));
-  const [pulseAnim] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    if (conflictId === null) {
-      shakeAnim.stopAnimation();
-      pulseAnim.stopAnimation();
-      shakeAnim.setValue(0);
-      pulseAnim.setValue(0);
-      return;
-    }
-
-    if (reduceMotion) {
-      shakeAnim.setValue(0);
-      pulseAnim.setValue(1);
-      const timer = setTimeout(() => {
-        pulseAnim.setValue(0);
-      }, 450);
-      return () => {
-        clearTimeout(timer);
-        pulseAnim.setValue(0);
-      };
-    }
-
-    const useNativeDriver = Platform.OS !== 'web';
-    shakeAnim.setValue(0);
-    pulseAnim.setValue(0);
-    const animation = Animated.parallel([
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1, duration: 120, useNativeDriver }),
-        Animated.delay(180),
-        Animated.timing(pulseAnim, { toValue: 0, duration: 220, useNativeDriver }),
-      ]),
-      Animated.sequence([
-        Animated.timing(shakeAnim, { toValue: -4, duration: 55, useNativeDriver }),
-        Animated.timing(shakeAnim, { toValue: 4, duration: 55, useNativeDriver }),
-        Animated.timing(shakeAnim, { toValue: -3, duration: 50, useNativeDriver }),
-        Animated.timing(shakeAnim, { toValue: 2, duration: 50, useNativeDriver }),
-        Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver }),
-      ]),
-    ]);
-    animation.start();
-
-    return () => {
-      animation.stop();
-      shakeAnim.setValue(0);
-      pulseAnim.setValue(0);
-    };
-  }, [conflictId, pulseAnim, reduceMotion, shakeAnim]);
-
   const { row: rowIndex, column: columnIndex } = position;
   const hasNote = given === null && entry === null;
   let backgroundColor: string = colors.surface;
@@ -294,6 +326,20 @@ function SudokuBoardCell({
 
   const isBoxRight = columnIndex % 3 === 2 && columnIndex < 8;
   const isBoxBottom = rowIndex % 3 === 2 && rowIndex < 8;
+  const digitText =
+    value !== null ? (
+      <Text
+        style={[
+          styles.cellValue,
+          {
+            fontSize: numberSize,
+            color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
+          },
+        ]}
+      >
+        {value}
+      </Text>
+    ) : null;
 
   return (
     <Pressable
@@ -310,30 +356,15 @@ function SudokuBoardCell({
         pressed && { opacity: 0.82 },
       ]}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            backgroundColor: `${colors.error}26`,
-            opacity: pulseAnim,
-          },
-        ]}
-      />
-      {value !== null ? (
-        <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
-          <Text
-            style={[
-              styles.cellValue,
-              {
-                fontSize: numberSize,
-                color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
-              },
-            ]}
-          >
-            {value}
-          </Text>
-        </Animated.View>
+      {conflictId !== null && (
+        <ConflictPulseOverlay conflictId={conflictId} reduceMotion={reduceMotion} errorColor={colors.error} />
+      )}
+      {digitText !== null ? (
+        conflictId !== null && !reduceMotion ? (
+          <ConflictShakeDigit conflictId={conflictId}>{digitText}</ConflictShakeDigit>
+        ) : (
+          digitText
+        )
       ) : hasNote ? (
         <View style={styles.notesGrid}>
           {Array.from({ length: 9 }, (_, noteIndex) => {
