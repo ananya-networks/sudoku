@@ -49,7 +49,9 @@ export function GameHeader({
         accessibilityLabel="Settings"
         style={({ pressed }) => [styles.headerIconAction, pressed && { opacity: 0.65 }]}
       >
-        <Settings size={22} color={colors.textPrimary} strokeWidth={2} />
+        <View style={[styles.settingsCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Settings size={20} color={colors.textPrimary} strokeWidth={1.9} />
+        </View>
       </Pressable>
     </View>
   );
@@ -381,10 +383,9 @@ function SudokuBoardCell({
         <View
           pointerEvents="none"
           style={[
-            StyleSheet.absoluteFill,
+            styles.selectedBorder,
             {
               borderColor: colors.accent,
-              borderWidth: 2,
             },
           ]}
         />
@@ -628,7 +629,7 @@ function SimpleAction({ label, colors, onPress, primary = false }: { label: stri
       onPress={onPress}
       style={({ pressed }) => [styles.simpleAction, { backgroundColor: primary ? colors.accent : colors.surface, borderColor: colors.accent }, pressed && { opacity: 0.75 }]}
     >
-      <Text style={{ color: primary ? colors.surface : colors.accent, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: primary ? colors.onAccent : colors.accent, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -644,6 +645,7 @@ const styles = StyleSheet.create({
   headerTitleWrap: { flex: 1, minWidth: 0 },
   headerTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
   headerIconAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  settingsCircle: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   statusBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.xs },
   statusLeft: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center' },
   statusMiddle: { alignItems: 'center', justifyContent: 'center' },
@@ -660,12 +662,13 @@ const styles = StyleSheet.create({
   cellValue: { fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
   notesGrid: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'stretch' },
   note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500', fontVariant: ['tabular-nums'] },
+  selectedBorder: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, borderWidth: 2 },
   digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
   modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md, paddingHorizontal: 2 },
   remainingLabel: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
-  modeGroup: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 2, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999 },
-  modeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-  modeButtonText: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  modeGroup: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999 },
+  modeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999 },
+  modeButtonText: { fontSize: 12, lineHeight: 15, fontWeight: '500' },
   modeButtonTextSelected: { fontWeight: '600' },
   keypad: { flexDirection: 'row', gap: spacing.xs, alignItems: 'stretch' },
   digitKey: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 2, paddingBottom: 4, paddingHorizontal: 1, borderWidth: 1, borderRadius: radii.control - 2 },
