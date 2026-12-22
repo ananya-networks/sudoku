@@ -167,7 +167,7 @@
 - [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(remaining: clear `selectedDigit` when its 9th valid digit is placed)*.
 - [x] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, Auto Notes candidates, and Erase.
-- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(basic error color, `!` marker, and selected/invalid border exist; `Animated` conflict animation, reduced-motion fallback, and removing direct `validateBoard` conflict marking of clues from `game.tsx` remain)*.
+- [ ] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(error-wins overlap precedence without blending selection/error colors and removal of direct `validateBoard` from `game.tsx` are implemented; `Animated` conflict animation and reduced-motion fallback remain)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
 - [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 6; UI/store tests in Workstream 9)*.
@@ -175,7 +175,7 @@
 - [x] Pause the timer while the app is backgrounded.
 - [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 8; UI tests in Workstream 9)*.
 - [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home *(basic `OutcomeNotice` with Restart/Home exists)*.
-- [ ] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic outcome notice are connected via `gameStore`; removing direct `validateBoard` from `game.tsx` remains)*.
+- [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI)*.
 
 ### Exit criteria
 

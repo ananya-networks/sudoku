@@ -116,7 +116,6 @@ export function SudokuBoard9x9({
   selectedDigit,
   colors,
   onCellPress,
-  invalidCells,
 }: {
   session: GameSession;
   boardWidth: number;
@@ -124,7 +123,6 @@ export function SudokuBoard9x9({
   selectedDigit: number | null;
   colors: ThemeColors;
   onCellPress: (cell: CellPosition) => void;
-  invalidCells?: ReadonlySet<string>;
 }) {
   const { state } = session;
   const selectedCell = state.selectedCell;
@@ -146,14 +144,14 @@ export function SudokuBoard9x9({
             const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
             const value = given ?? entry?.value ?? null;
             const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf9x9(position, selectedCell);
-            const isMatching = selectedValue !== null && value === selectedValue && !isSelected;
-            const isInvalid = entry?.validity === 'invalid' || invalidCells?.has(`${rowIndex}-${columnIndex}`) === true;
+            const isInvalid = entry?.validity === 'invalid';
+            const isMatching = selectedValue !== null && value === selectedValue && !isSelected && !isInvalid;
             const hasNote = given === null && entry === null;
             let backgroundColor: string = colors.surface;
             if (isPeer) backgroundColor = colors.peerCell;
             if (isMatching) backgroundColor = colors.matchingCell;
             if (isSelected) backgroundColor = colors.selectedCell;
-            if (isInvalid && !isSelected) backgroundColor = `${colors.error}18`;
+            if (isInvalid) backgroundColor = `${colors.error}18`;
 
             const isBoxRight = columnIndex % 3 === 2 && columnIndex < 8;
             const isBoxBottom = rowIndex % 3 === 2 && rowIndex < 8;
@@ -198,20 +196,19 @@ export function SudokuBoard9x9({
                     })}
                   </View>
                 ) : null}
-                {(isSelected || isInvalid) && (
+                {isSelected && !isInvalid && (
                   <View
                     pointerEvents="none"
                     style={[
                       StyleSheet.absoluteFill,
                       {
-                        borderColor: isInvalid ? colors.error : colors.accent,
-                        borderWidth: isSelected ? 2 : 1.5,
+                        borderColor: colors.accent,
+                        borderWidth: 2,
                       },
                     ]}
                   />
                 )}
-                {isInvalid && <Text style={[styles.invalidMarker, { color: colors.error }]}>!</Text>}
-                {selectedDigit !== null && value === selectedDigit && !isSelected && (
+                {selectedDigit !== null && value === selectedDigit && !isSelected && !isInvalid && (
                   <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
                 )}
               </Pressable>
@@ -496,7 +493,6 @@ const styles = StyleSheet.create({
   cellValue: { fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
   notesGrid: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'stretch' },
   note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500', fontVariant: ['tabular-nums'] },
-  invalidMarker: { position: 'absolute', top: 0, right: 2, fontSize: 9, lineHeight: 12, fontWeight: '800' },
   digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
   modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md, paddingHorizontal: 2 },
   remainingLabel: { fontSize: 13, lineHeight: 18, fontWeight: '500' },

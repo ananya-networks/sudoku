@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { validateBoard } from '../domain/sudoku/engine';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
@@ -97,10 +96,6 @@ export default function GameRoute() {
     );
   }
 
-  const board = session.state.puzzle.givens.map((row, rowIndex) =>
-    row.map((given, columnIndex) => given ?? session.state.entries[rowIndex]?.[columnIndex]?.value ?? null),
-  );
-  const invalidCells = new Set(validateBoard(board, session.state.puzzle.geometry).invalidCells.map(({ row, column }) => `${row}-${column}`));
   const hasUndo = session.undoStack.length > 0 && session.state.autoComplete !== 'running';
   const gameControl = (action: GameControlAction) => {
     switch (action) {
@@ -135,7 +130,6 @@ export default function GameRoute() {
       selectedDigit={selectedDigit}
       colors={theme}
       onCellPress={tapCell}
-      invalidCells={invalidCells}
     />
   );
 
