@@ -3,9 +3,11 @@ import catalogData from '../data/puzzle-catalog.json';
 import {
   applyFastPencil,
   createGameSession,
+  DEFAULT_MISTAKE_LIMIT,
   enterValue,
   eraseCell,
   selectCell,
+  setMistakeLimit as applyMistakeLimit,
   togglePencilNote,
   undoLastAction,
   useSmartHint as applySmartHint,
@@ -33,12 +35,15 @@ interface GameStore {
   inputMode: InputMode;
   selectedDigit: number | null;
   pencilEnabled: boolean;
+  mistakeLimitEnabled: boolean;
+  mistakeLimit: number;
   hintInventory: HintInventory;
   availableHints: number;
   theme: ThemeId;
   startNewGame: (difficulty: DifficultyMode) => boolean;
   restartActiveGame: () => void;
   abandonActiveGame: () => void;
+  setMistakeLimitEnabled: (enabled: boolean) => void;
   setInputMode: (mode: InputMode) => void;
   setSelectedDigit: (digit: number | null) => void;
   tapCell: (cell: CellPosition) => void;
@@ -93,6 +98,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   inputMode: 'cell-first',
   selectedDigit: null,
   pencilEnabled: false,
+  mistakeLimitEnabled: true,
+  mistakeLimit: DEFAULT_MISTAKE_LIMIT,
   hintInventory: initialHintInventory,
   availableHints: initialHintInventory.balance,
   theme: 'default',
@@ -109,7 +116,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (!puzzle) return false;
 
     set({
-      activeSession: createGameSession(puzzle, { availableHints: state.availableHints }),
+      activeSession: createGameSession(puzzle, {
+        mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
+        availableHints: state.availableHints,
+      }),
       progressByMode: { ...releasedProgress, [difficulty]: assignment.progress },
       inputMode: 'cell-first',
       selectedDigit: null,
@@ -119,12 +129,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   restartActiveGame: () => {
-    const session = get().activeSession;
+    const state = get();
+    const session = state.activeSession;
     if (!session) return;
     set({
       activeSession: createGameSession(session.state.puzzle, {
-        mistakeLimit: session.state.mistakeLimit,
-        availableHints: get().availableHints,
+        mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
+        availableHints: state.availableHints,
       }),
       inputMode: 'cell-first',
       selectedDigit: null,
@@ -138,6 +149,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     pencilEnabled: false,
     progressByMode: releaseAssignedPuzzle(state.activeSession, state.progressByMode),
   })),
+  setMistakeLimitEnabled: (mistakeLimitEnabled) =>
+    set((state) => {
+      const limit = mistakeLimitEnabled ? state.mistakeLimit : null;
+      return {
+        mistakeLimitEnabled,
+        activeSession: state.activeSession ? applyMistakeLimit(state.activeSession, limit) : null,
+      };
+    }),
   setInputMode: (inputMode) => set({ inputMode, selectedDigit: null }),
   setSelectedDigit: (selectedDigit) => set({ selectedDigit }),
 

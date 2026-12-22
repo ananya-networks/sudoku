@@ -46,6 +46,8 @@ export interface SmartHintResult {
   readonly hint: SmartHint | null;
 }
 
+export const DEFAULT_MISTAKE_LIMIT = 5;
+
 const BASE_SCORE: Record<DifficultyMode, number> = {
   beginner: 100,
   easy: 200,
@@ -84,6 +86,37 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
     },
     availableHints: normalizeHintBalance(options.availableHints),
     undoStack: [],
+  };
+}
+
+/** Update the mistake limit for an active session, ending in loss if already exceeded. */
+export function setMistakeLimit(
+  session: GameSession,
+  mistakeLimit: number | null,
+  completedAt = Date.now(),
+): GameSession {
+  if (!isInProgress(session)) {
+    return session;
+  }
+
+  const normalizedLimit = normalizeMistakeLimit(mistakeLimit);
+  if (normalizedLimit !== null && session.state.mistakes >= normalizedLimit) {
+    return {
+      ...session,
+      state: {
+        ...session.state,
+        mistakeLimit: normalizedLimit,
+        completion: { status: 'lost', completedAt, reason: 'mistake-limit' },
+      },
+    };
+  }
+
+  return {
+    ...session,
+    state: {
+      ...session.state,
+      mistakeLimit: normalizedLimit,
+    },
   };
 }
 
@@ -486,7 +519,7 @@ function normalizeMistakeLimit(limit: number | null | undefined): number | null 
   if (limit === null) {
     return null;
   }
-  return limit === undefined || !Number.isInteger(limit) || limit < 1 ? 5 : limit;
+  return limit === undefined || !Number.isInteger(limit) || limit < 1 ? DEFAULT_MISTAKE_LIMIT : limit;
 }
 
 function normalizeHintBalance(balance: number | undefined): number {

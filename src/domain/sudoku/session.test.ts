@@ -1,9 +1,11 @@
 import {
   applyFastPencil,
   createGameSession,
+  DEFAULT_MISTAKE_LIMIT,
   eraseCell,
   enterValue,
   finishAutoComplete,
+  setMistakeLimit,
   startAutoComplete,
   togglePencilNote,
   undoLastAction,
@@ -43,6 +45,45 @@ describe('game session transitions', () => {
     expect(undone.state.mistakes).toBe(0);
     expect(undone.state.score).toBe(210);
     expect(twoBlankPuzzle.givens[0]?.[1]).toBeNull();
+  });
+
+  it('ends the attempt at the default five-mistake limit and supports disabling/re-enabling the override', () => {
+    let defaultSession = createGameSession(twoBlankPuzzle);
+    expect(defaultSession.state.mistakeLimit).toBe(DEFAULT_MISTAKE_LIMIT);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      defaultSession = enterValue(defaultSession, { row: 0, column: 1 }, 4, 1000 + attempt);
+    }
+    expect(defaultSession.state.mistakes).toBe(5);
+    expect(defaultSession.state.completion).toEqual({
+      status: 'lost',
+      completedAt: 1004,
+      reason: 'mistake-limit',
+    });
+
+    let activeSession = createGameSession(twoBlankPuzzle);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      activeSession = enterValue(activeSession, { row: 0, column: 1 }, 4, 2000 + attempt);
+    }
+    const unlimitedSession = setMistakeLimit(activeSession, null);
+    expect(unlimitedSession.state.mistakeLimit).toBeNull();
+
+    const sixMistakes = enterValue(
+      enterValue(unlimitedSession, { row: 0, column: 1 }, 4, 2010),
+      { row: 0, column: 1 },
+      4,
+      2011,
+    );
+    expect(sixMistakes.state.mistakes).toBe(6);
+    expect(sixMistakes.state.completion.status).toBe('in-progress');
+
+    const reEnabledLost = setMistakeLimit(sixMistakes, DEFAULT_MISTAKE_LIMIT, 2020);
+    expect(reEnabledLost.state.mistakeLimit).toBe(5);
+    expect(reEnabledLost.state.completion).toEqual({
+      status: 'lost',
+      completedAt: 2020,
+      reason: 'mistake-limit',
+    });
   });
 
   it('ends the attempt at the configured mistake limit', () => {

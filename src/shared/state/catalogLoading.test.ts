@@ -1,6 +1,7 @@
 import { isWinningBoard, validateBoard } from '../../domain/sudoku/engine';
 import { createHintInventory } from '../../domain/sudoku/hints';
 import { createDifficultyProgress } from '../../domain/sudoku/progression';
+import { DEFAULT_MISTAKE_LIMIT } from '../../domain/sudoku/session';
 import { DIFFICULTY_MODES, type DifficultyMode, type SudokuPuzzle } from '../../domain/sudoku/types';
 import catalogData from '../data/puzzle-catalog.json';
 import { useGameStore } from './gameStore';
@@ -23,6 +24,8 @@ function resetStore() {
     inputMode: 'cell-first',
     selectedDigit: null,
     pencilEnabled: false,
+    mistakeLimitEnabled: true,
+    mistakeLimit: DEFAULT_MISTAKE_LIMIT,
     hintInventory: createHintInventory(),
     availableHints: 5,
     theme: 'default',
