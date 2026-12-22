@@ -104,6 +104,16 @@ export type CompletionState =
 
 export type AutoCompleteState = 'idle' | 'running';
 
+export type ConflictFeedbackKind = 'duplicate-conflict' | 'cell-invalid';
+
+/** Transient move-level conflict target data for one-shot UI feedback. */
+export interface ConflictFeedback {
+  readonly id: number;
+  readonly kind: ConflictFeedbackKind;
+  readonly enteredCell: CellPosition;
+  readonly animatedCells: readonly CellPosition[];
+}
+
 /** UI-independent snapshot consumed by screens and persistence. */
 export interface SudokuSessionState {
   readonly puzzle: SudokuPuzzle;

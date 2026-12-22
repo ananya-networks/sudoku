@@ -44,7 +44,56 @@ describe('game session transitions', () => {
     expect(undone.state.entries[0]?.[1]).toBeNull();
     expect(undone.state.mistakes).toBe(0);
     expect(undone.state.score).toBe(210);
+    expect(undone.lastConflict).toBeNull();
     expect(twoBlankPuzzle.givens[0]?.[1]).toBeNull();
+  });
+
+  it('records duplicate peer conflicts vs cell-only invalid metadata and clears on valid move', () => {
+    const session = createGameSession(twoBlankPuzzle);
+    const duplicate = enterValue(session, { row: 0, column: 1 }, 4, 100);
+    expect(duplicate.lastConflict).toEqual({
+      id: 1,
+      kind: 'duplicate-conflict',
+      enteredCell: { row: 0, column: 1 },
+      animatedCells: [
+        { row: 0, column: 3 },
+        { row: 1, column: 1 },
+      ],
+    });
+
+    const repeatDuplicate = enterValue(duplicate, { row: 0, column: 1 }, 3, 101);
+    expect(repeatDuplicate.lastConflict).toEqual({
+      id: 2,
+      kind: 'duplicate-conflict',
+      enteredCell: { row: 0, column: 1 },
+      animatedCells: [
+        { row: 0, column: 2 },
+        { row: 1, column: 0 },
+        { row: 3, column: 1 },
+      ],
+    });
+
+    const cellOnlyPuzzle: SudokuPuzzle = {
+      id: 'cell-only-4x4',
+      geometry: geometry4,
+      givens: [
+        [null, null, 3, 4],
+        [null, null, 1, 2],
+        [null, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+      difficulty: 'easy',
+    };
+    const cellOnlyInvalid = enterValue(createGameSession(cellOnlyPuzzle), { row: 0, column: 0 }, 2, 102);
+    expect(cellOnlyInvalid.lastConflict).toEqual({
+      id: 1,
+      kind: 'cell-invalid',
+      enteredCell: { row: 0, column: 0 },
+      animatedCells: [{ row: 0, column: 0 }],
+    });
+
+    const validEntry = enterValue(duplicate, { row: 0, column: 1 }, 2, 103);
+    expect(validEntry.lastConflict).toBeNull();
   });
 
   it('ends the attempt at the default five-mistake limit and supports disabling/re-enabling the override', () => {

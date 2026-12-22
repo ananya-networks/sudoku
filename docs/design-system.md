@@ -118,7 +118,7 @@ This pass defines component contracts for phone-portrait Home and Game Board. Ta
 
 Tracked in Workstream 5 in [`plan.md`](./plan.md):
 
-- **Conflict/invalid cell animation:** Specify a non-blocking shake/pulse animation (using React Native `Animated`, with a reduced-motion fallback) for duplicate conflicts and cell-only invalid entries.
+- None remaining for Phone Portrait Game Board; conflict pulse/shake animation uses React Native `Animated` with an `AccessibilityInfo.isReduceMotionEnabled` static-highlight fallback.
 
 ---
 

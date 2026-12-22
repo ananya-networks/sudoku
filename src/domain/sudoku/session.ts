@@ -7,6 +7,7 @@ import {
 } from './engine';
 import type {
   CellPosition,
+  ConflictFeedback,
   DifficultyMode,
   EntriesGrid,
   GridGeometry,
@@ -28,6 +29,7 @@ export interface GameSession {
   readonly state: SudokuSessionState;
   readonly availableHints: number;
   readonly undoStack: readonly UndoFrame[];
+  readonly lastConflict?: ConflictFeedback | null;
 }
 
 export interface CreateGameSessionOptions {
@@ -86,6 +88,7 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
     },
     availableHints: normalizeHintBalance(options.availableHints),
     undoStack: [],
+    lastConflict: null,
   };
 }
 
@@ -167,14 +170,19 @@ export function enterValue(
     mistakes,
     score,
   };
+  const conflict = isValidEntry ? null : createConflictFeedback(session, cell, digit);
 
   if (!isValidEntry && nextState.mistakeLimit !== null && mistakes >= nextState.mistakeLimit) {
-    return pushUndoFrame(session, {
-      ...nextState,
-      completion: { status: 'lost', completedAt, reason: 'mistake-limit' },
-    });
+    return pushUndoFrame(
+      session,
+      {
+        ...nextState,
+        completion: { status: 'lost', completedAt, reason: 'mistake-limit' },
+      },
+      conflict,
+    );
   } else {
-    return pushUndoFrame(session, markWinIfComplete(nextState, completedAt));
+    return pushUndoFrame(session, markWinIfComplete(nextState, completedAt), conflict);
   }
 }
 
@@ -253,6 +261,7 @@ export function undoLastAction(session: GameSession): GameSession {
   return {
     ...session,
     undoStack,
+    lastConflict: null,
     state: {
       ...session.state,
       entries: frame.entries,
@@ -403,6 +412,7 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
 
   return {
     ...session,
+    lastConflict: null,
     state: {
       ...state,
       entries,
@@ -439,7 +449,11 @@ function getBoardWithValidEntries(state: SudokuSessionState, omitCell?: CellPosi
   );
 }
 
-function pushUndoFrame(session: GameSession, state: SudokuSessionState): GameSession {
+function pushUndoFrame(
+  session: GameSession,
+  state: SudokuSessionState,
+  lastConflict: ConflictFeedback | null = null,
+): GameSession {
   const frame: UndoFrame = {
     entries: cloneEntries(session.state.entries),
     notes: cloneNotes(session.state.notes),
@@ -451,8 +465,49 @@ function pushUndoFrame(session: GameSession, state: SudokuSessionState): GameSes
   return {
     ...session,
     undoStack,
+    lastConflict,
     state: { ...state, undoDepth: undoStack.length },
   };
+}
+
+function createConflictFeedback(session: GameSession, cell: CellPosition, digit: number): ConflictFeedback {
+  const conflictingPeers = getConflictingPeerCells(session.state, cell, digit);
+  const id = (session.lastConflict?.id ?? 0) + 1;
+  return conflictingPeers.length > 0
+    ? { id, kind: 'duplicate-conflict', enteredCell: cell, animatedCells: conflictingPeers }
+    : { id, kind: 'cell-invalid', enteredCell: cell, animatedCells: [cell] };
+}
+
+function getConflictingPeerCells(state: SudokuSessionState, cell: CellPosition, digit: number): CellPosition[] {
+  const size = state.puzzle.geometry.size;
+  const box = state.puzzle.geometry.box;
+  const firstBoxRow = Math.floor(cell.row / box.rows) * box.rows;
+  const firstBoxColumn = Math.floor(cell.column / box.columns) * box.columns;
+  const conflicts: CellPosition[] = [];
+
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      if (row === cell.row && column === cell.column) {
+        continue;
+      }
+      const isPeer =
+        row === cell.row ||
+        column === cell.column ||
+        (row >= firstBoxRow &&
+          row < firstBoxRow + box.rows &&
+          column >= firstBoxColumn &&
+          column < firstBoxColumn + box.columns);
+      if (!isPeer) {
+        continue;
+      }
+      const value = state.puzzle.givens[row]?.[column] ?? state.entries[row]?.[column]?.value ?? null;
+      if (value === digit) {
+        conflicts.push({ row, column });
+      }
+    }
+  }
+
+  return conflicts;
 }
 
 function setEntry(entries: EntriesGrid, cell: CellPosition, entry: PlayerEntry | null): EntriesGrid {

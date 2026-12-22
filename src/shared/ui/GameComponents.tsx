@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw, Settings } from 'lucide-react-native';
 import type { GameSession } from '../../domain/sudoku/session';
-import type { CellPosition, DifficultyMode } from '../../domain/sudoku/types';
+import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { radii, spacing } from '../theme/tokens';
 
@@ -133,6 +134,28 @@ export function SudokuBoard9x9({
   const innerCellSize = (boardWidth - 14) / 9;
   const numberSize = Math.min(40, Math.ceil(innerCellSize * 0.7 * numberScale));
   const noteSize = Math.max(7, Math.min(13, Math.ceil(innerCellSize * 0.24)));
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((enabled) => {
+        if (mounted) setReduceMotion(Boolean(enabled));
+      })
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (enabled) => {
+      setReduceMotion(Boolean(enabled));
+    });
+    return () => {
+      mounted = false;
+      subscription?.remove?.();
+    };
+  }, []);
+
+  const activeConflict = session.lastConflict ?? null;
+  const conflictKeys = new Set(
+    (activeConflict?.animatedCells ?? []).map(({ row, column }) => `${row}-${column}`),
+  );
 
   return (
     <View style={[styles.board, { width: boardWidth, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
@@ -146,77 +169,199 @@ export function SudokuBoard9x9({
             const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf9x9(position, selectedCell);
             const isInvalid = entry?.validity === 'invalid';
             const isMatching = selectedValue !== null && value === selectedValue && !isSelected && !isInvalid;
-            const hasNote = given === null && entry === null;
-            let backgroundColor: string = colors.surface;
-            if (isPeer) backgroundColor = colors.peerCell;
-            if (isMatching) backgroundColor = colors.matchingCell;
-            if (isSelected) backgroundColor = colors.selectedCell;
-            if (isInvalid) backgroundColor = `${colors.error}18`;
-
-            const isBoxRight = columnIndex % 3 === 2 && columnIndex < 8;
-            const isBoxBottom = rowIndex % 3 === 2 && rowIndex < 8;
+            const conflictId = conflictKeys.has(`${rowIndex}-${columnIndex}`) ? (activeConflict?.id ?? null) : null;
 
             return (
-              <Pressable
+              <SudokuBoardCell
                 key={`${rowIndex}-${columnIndex}`}
-                onPress={() => onCellPress(position)}
-                style={({ pressed }) => [
-                  styles.cell,
-                  {
-                    backgroundColor,
-                    borderRightWidth: columnIndex === 8 ? 0 : isBoxRight ? 2 : 1,
-                    borderBottomWidth: rowIndex === 8 ? 0 : isBoxBottom ? 2 : 1,
-                    borderRightColor: isBoxRight ? colors.boxLine : colors.gridLine,
-                    borderBottomColor: isBoxBottom ? colors.boxLine : colors.gridLine,
-                  },
-                  pressed && { opacity: 0.82 },
-                ]}
-              >
-                {value !== null ? (
-                  <Text
-                    style={[
-                      styles.cellValue,
-                      {
-                        fontSize: numberSize,
-                        color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
-                      },
-                    ]}
-                  >
-                    {value}
-                  </Text>
-                ) : hasNote ? (
-                  <View style={styles.notesGrid}>
-                    {Array.from({ length: 9 }, (_, noteIndex) => {
-                      const note = state.notes[rowIndex]?.[columnIndex]?.includes(noteIndex + 1) ?? false;
-                      return (
-                        <Text key={noteIndex} style={[styles.note, { color: colors.textSecondary, fontSize: noteSize }]}>
-                          {note ? noteIndex + 1 : ''}
-                        </Text>
-                      );
-                    })}
-                  </View>
-                ) : null}
-                {isSelected && !isInvalid && (
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      {
-                        borderColor: colors.accent,
-                        borderWidth: 2,
-                      },
-                    ]}
-                  />
-                )}
-                {selectedDigit !== null && value === selectedDigit && !isSelected && !isInvalid && (
-                  <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
-                )}
-              </Pressable>
+                position={position}
+                given={given}
+                entry={entry}
+                notes={state.notes[rowIndex]?.[columnIndex] ?? []}
+                value={value}
+                isSelected={isSelected}
+                isPeer={isPeer}
+                isMatching={isMatching}
+                isInvalid={isInvalid}
+                selectedDigit={selectedDigit}
+                conflictId={conflictId}
+                reduceMotion={reduceMotion}
+                numberSize={numberSize}
+                noteSize={noteSize}
+                colors={colors}
+                onPress={onCellPress}
+              />
             );
           })}
         </View>
       ))}
     </View>
+  );
+}
+
+function SudokuBoardCell({
+  position,
+  given,
+  entry,
+  notes,
+  value,
+  isSelected,
+  isPeer,
+  isMatching,
+  isInvalid,
+  selectedDigit,
+  conflictId,
+  reduceMotion,
+  numberSize,
+  noteSize,
+  colors,
+  onPress,
+}: {
+  position: CellPosition;
+  given: number | null;
+  entry: PlayerEntry | null;
+  notes: readonly number[];
+  value: number | null;
+  isSelected: boolean;
+  isPeer: boolean;
+  isMatching: boolean;
+  isInvalid: boolean;
+  selectedDigit: number | null;
+  conflictId: number | null;
+  reduceMotion: boolean;
+  numberSize: number;
+  noteSize: number;
+  colors: ThemeColors;
+  onPress: (cell: CellPosition) => void;
+}) {
+  const [shakeAnim] = useState(() => new Animated.Value(0));
+  const [pulseAnim] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (conflictId === null) {
+      shakeAnim.stopAnimation();
+      pulseAnim.stopAnimation();
+      shakeAnim.setValue(0);
+      pulseAnim.setValue(0);
+      return;
+    }
+
+    if (reduceMotion) {
+      shakeAnim.setValue(0);
+      pulseAnim.setValue(1);
+      const timer = setTimeout(() => {
+        pulseAnim.setValue(0);
+      }, 450);
+      return () => {
+        clearTimeout(timer);
+        pulseAnim.setValue(0);
+      };
+    }
+
+    const useNativeDriver = Platform.OS !== 'web';
+    shakeAnim.setValue(0);
+    pulseAnim.setValue(0);
+    const animation = Animated.parallel([
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 120, useNativeDriver }),
+        Animated.delay(180),
+        Animated.timing(pulseAnim, { toValue: 0, duration: 220, useNativeDriver }),
+      ]),
+      Animated.sequence([
+        Animated.timing(shakeAnim, { toValue: -4, duration: 55, useNativeDriver }),
+        Animated.timing(shakeAnim, { toValue: 4, duration: 55, useNativeDriver }),
+        Animated.timing(shakeAnim, { toValue: -3, duration: 50, useNativeDriver }),
+        Animated.timing(shakeAnim, { toValue: 2, duration: 50, useNativeDriver }),
+        Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver }),
+      ]),
+    ]);
+    animation.start();
+
+    return () => {
+      animation.stop();
+      shakeAnim.setValue(0);
+      pulseAnim.setValue(0);
+    };
+  }, [conflictId, pulseAnim, reduceMotion, shakeAnim]);
+
+  const { row: rowIndex, column: columnIndex } = position;
+  const hasNote = given === null && entry === null;
+  let backgroundColor: string = colors.surface;
+  if (isPeer) backgroundColor = colors.peerCell;
+  if (isMatching) backgroundColor = colors.matchingCell;
+  if (isSelected) backgroundColor = colors.selectedCell;
+  if (isInvalid) backgroundColor = `${colors.error}18`;
+
+  const isBoxRight = columnIndex % 3 === 2 && columnIndex < 8;
+  const isBoxBottom = rowIndex % 3 === 2 && rowIndex < 8;
+
+  return (
+    <Pressable
+      onPress={() => onPress(position)}
+      style={({ pressed }) => [
+        styles.cell,
+        {
+          backgroundColor,
+          borderRightWidth: columnIndex === 8 ? 0 : isBoxRight ? 2 : 1,
+          borderBottomWidth: rowIndex === 8 ? 0 : isBoxBottom ? 2 : 1,
+          borderRightColor: isBoxRight ? colors.boxLine : colors.gridLine,
+          borderBottomColor: isBoxBottom ? colors.boxLine : colors.gridLine,
+        },
+        pressed && { opacity: 0.82 },
+      ]}
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: `${colors.error}26`,
+            opacity: pulseAnim,
+          },
+        ]}
+      />
+      {value !== null ? (
+        <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
+          <Text
+            style={[
+              styles.cellValue,
+              {
+                fontSize: numberSize,
+                color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.accent,
+              },
+            ]}
+          >
+            {value}
+          </Text>
+        </Animated.View>
+      ) : hasNote ? (
+        <View style={styles.notesGrid}>
+          {Array.from({ length: 9 }, (_, noteIndex) => {
+            const note = notes.includes(noteIndex + 1);
+            return (
+              <Text key={noteIndex} style={[styles.note, { color: colors.textSecondary, fontSize: noteSize }]}>
+                {note ? noteIndex + 1 : ''}
+              </Text>
+            );
+          })}
+        </View>
+      ) : null}
+      {isSelected && !isInvalid && (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderColor: colors.accent,
+              borderWidth: 2,
+            },
+          ]}
+        />
+      )}
+      {selectedDigit !== null && value === selectedDigit && !isSelected && !isInvalid && (
+        <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
+      )}
+    </Pressable>
   );
 }
 
