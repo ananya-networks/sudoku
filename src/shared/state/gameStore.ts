@@ -6,6 +6,7 @@ import {
   DEFAULT_MISTAKE_LIMIT,
   enterValue,
   eraseCell,
+  resolveNextSelectedDigit,
   selectCell,
   setMistakeLimit as applyMistakeLimit,
   togglePencilNote,
@@ -173,8 +174,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set({ activeSession: togglePencilNote(session, cell, selectedDigit) });
       } else {
         const nextSession = enterValue(session, cell, selectedDigit);
+        const nextSelectedDigit = resolveNextSelectedDigit(nextSession, selectedDigit);
         set((state) => ({
           activeSession: nextSession,
+          selectedDigit: nextSelectedDigit,
           ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode, state.hintInventory),
         }));
       }
@@ -194,9 +197,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set({ activeSession: togglePencilNote(session, selectedCell, digit), selectedDigit: digit });
       } else {
         const nextSession = enterValue(session, selectedCell, digit);
+        const nextSelectedDigit = resolveNextSelectedDigit(nextSession, digit);
         set((state) => ({
           activeSession: nextSession,
-          selectedDigit: digit,
+          selectedDigit: nextSelectedDigit,
           ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode, state.hintInventory),
         }));
       }
@@ -230,8 +234,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (!result.hint) return;
 
     const spentInventory = spendHint(state.hintInventory);
+    const nextSelectedDigit = resolveNextSelectedDigit(result.session, state.selectedDigit);
     set((current) => ({
       activeSession: result.session,
+      selectedDigit: nextSelectedDigit,
       ...updateWinOutcome(result.session, current.progressByMode, current.levelsByMode, spentInventory),
     }));
   },

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw, Settings } from 'lucide-react-native';
-import type { GameSession } from '../../domain/sudoku/session';
+import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { radii, spacing } from '../theme/tokens';
@@ -455,16 +455,7 @@ export function DigitKeypad({
   colors: ThemeColors;
   onDigitPress: (digit: number) => void;
 }) {
-  const size = session.state.puzzle.geometry.size;
-  const placed = Array.from({ length: size }, (_, index) => {
-    const digit = index + 1;
-    let count = 0;
-    session.state.puzzle.givens.forEach((row, rowIndex) => row.forEach((given, columnIndex) => {
-      const entry = session.state.entries[rowIndex]?.[columnIndex];
-      if (given === digit || (entry?.validity === 'valid' && entry.value === digit)) count += 1;
-    }));
-    return { digit, remaining: Math.max(0, size - count) };
-  });
+  const placed = getRemainingDigitCounts(session.state);
 
   return (
     <View style={styles.keypad}>

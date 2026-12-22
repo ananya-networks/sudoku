@@ -423,6 +423,57 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
   };
 }
 
+/** Count remaining valid placements needed for each digit 1..size. */
+export function getRemainingDigitCounts(state: SudokuSessionState): { digit: number; remaining: number }[] {
+  const size = state.puzzle.geometry.size;
+  const counts = Array.from({ length: size }, () => 0);
+
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const given = state.puzzle.givens[row]?.[column] ?? null;
+      const entry = state.entries[row]?.[column] ?? null;
+      const digit = given ?? (entry?.validity === 'valid' ? entry.value : null);
+      if (digit !== null && digit >= 1 && digit <= size) {
+        counts[digit - 1] = (counts[digit - 1] ?? 0) + 1;
+      }
+    }
+  }
+
+  return counts.map((placed, index) => ({
+    digit: index + 1,
+    remaining: Math.max(0, size - placed),
+  }));
+}
+
+/**
+ * Keep the selected digit while it still has placements left; once all valid
+ * occurrences are placed, advance to the next digit with remaining > 0 or null.
+ */
+export function resolveNextSelectedDigit(session: GameSession, currentDigit: number | null): number | null {
+  if (currentDigit === null || session.state.completion.status !== 'in-progress') {
+    return null;
+  }
+
+  const remainingCounts = getRemainingDigitCounts(session.state);
+  const size = remainingCounts.length;
+  if (currentDigit < 1 || currentDigit > size) {
+    return null;
+  }
+
+  if ((remainingCounts[currentDigit - 1]?.remaining ?? 0) > 0) {
+    return currentDigit;
+  }
+
+  for (let offset = 1; offset < size; offset += 1) {
+    const candidate = ((currentDigit - 1 + offset) % size) + 1;
+    if ((remainingCounts[candidate - 1]?.remaining ?? 0) > 0) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
 function markWinIfComplete(state: SudokuSessionState, completedAt: number): SudokuSessionState {
   const board = getBoardWithValidEntries(state);
   if (isWinningBoard(board, state.puzzle.geometry)) {

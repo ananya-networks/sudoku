@@ -5,6 +5,8 @@ import {
   eraseCell,
   enterValue,
   finishAutoComplete,
+  getRemainingDigitCounts,
+  resolveNextSelectedDigit,
   setMistakeLimit,
   startAutoComplete,
   togglePencilNote,
@@ -268,5 +270,43 @@ describe('game session transitions', () => {
       validity: 'valid',
       source: 'auto-complete',
     });
+  });
+
+  it('advances selectedDigit to the next digit with remaining placements or clears to null', () => {
+    const multiDigitPuzzle: SudokuPuzzle = {
+      id: 'next-digit-4x4',
+      geometry: geometry4,
+      givens: [
+        [1, 2, 3, null],
+        [3, 4, 1, 2],
+        [2, 1, 4, null],
+        [4, null, 2, 1],
+      ],
+      difficulty: 'easy',
+    };
+
+    const initial = createGameSession(multiDigitPuzzle);
+    expect(getRemainingDigitCounts(initial.state)).toEqual([
+      { digit: 1, remaining: 0 },
+      { digit: 2, remaining: 0 },
+      { digit: 3, remaining: 2 },
+      { digit: 4, remaining: 1 },
+    ]);
+
+    // Placing the 4th valid 4 advances to the next digit with remaining > 0 (wraps 4 -> 3).
+    const placedFour = enterValue(initial, { row: 0, column: 3 }, 4, 600);
+    expect(resolveNextSelectedDigit(placedFour, 4)).toBe(3);
+
+    // Entering an invalid 3 leaves 3's remaining count unchanged and keeps 3 selected.
+    const invalidThree = enterValue(placedFour, { row: 2, column: 3 }, 3, 601);
+    expect(resolveNextSelectedDigit(invalidThree, 3)).toBe(3);
+
+    // Placing the remaining 3s finishes the puzzle and clears selectedDigit to null.
+    const placedFirstThree = enterValue(placedFour, { row: 2, column: 3 }, 3, 602);
+    expect(resolveNextSelectedDigit(placedFirstThree, 3)).toBe(3);
+
+    const won = enterValue(placedFirstThree, { row: 3, column: 1 }, 3, 603);
+    expect(won.state.completion.status).toBe('won');
+    expect(resolveNextSelectedDigit(won, 3)).toBeNull();
   });
 });
