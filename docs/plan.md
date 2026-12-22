@@ -23,10 +23,11 @@
 | 3   | Home page                                  | 0, 2       |
 | 4   | Game board — basic                         | 1, 2       |
 | 5   | Game board — gameplay features             | 4          |
-| 6   | Settings                                   | 5          |
-| 7   | Profile / Personal Stats                   | 3, 5, 6    |
-| 8   | Local persistence and release verification | 3–7        |
-| 9   | UI and integration tests                   | 3–8        |
+| 6   | Win/loss outcomes and themes               | 5          |
+| 7   | Settings                                   | 5, 6       |
+| 8   | Profile / Personal Stats                   | 3, 5, 6, 7 |
+| 9   | Local persistence and release verification | 3–8        |
+| 10  | UI and integration tests                   | 3–9        |
 
 ---
 
@@ -127,7 +128,7 @@
 ### Exit criteria
 
 - [x] Home content and navigation match Section 3.1 of the design document.
-- [x] Resume restores the active game. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 8.
+- [x] Resume restores the active game. Each New Game mode card uses that mode's next unused puzzle; relaunch restoration is verified in Workstream 9.
 - [x] Explore is visible and cannot navigate to an implemented Explore experience.
 
 ---
@@ -159,42 +160,60 @@
 
 ## Workstream 5 — Game board: gameplay features
 
-**Status:** In progress  
+**Status:** Complete  
 **Depends on:** Workstream 4
 
 ### Tasks
 
-- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears/advances `selectedDigit` to the next digit with `remaining > 0` or `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 9)*.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears/advances `selectedDigit` to the next digit with `remaining > 0` or `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 10)*.
 - [x] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, Auto Notes candidates, and Erase.
-- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 9)*.
+- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 10)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
-- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 6; UI/store tests in Workstream 9)*.
+- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 10)*.
 - [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
-- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 8; UI tests in Workstream 9)*.
-- [ ] *(TODO later)* Implement full win/loss outcome screens: congrats celebration for every win, applicable earned achievements/rewards, Restart, and Home *(basic `OutcomeNotice` with Restart/Home exists)*.
-- [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI)*.
+- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 10)*.
+- [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI; full win/loss outcome screens moved to Workstream 6)*.
 
 ### Exit criteria
 
-- [ ] Gameplay controls and outcomes match Sections 4–5 of the design document.
-- [ ] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding.
-- [ ] Valid alternate solutions still win; domain Auto Complete uses a compatible completion.
+- [x] Gameplay controls and basic outcomes match Sections 4–5 of the design document *(full win/loss outcome screens moved to Workstream 6)*.
+- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 10; relaunch persistence in Workstream 9)*.
+- [x] Valid alternate solutions still win; domain Auto Complete uses a compatible completion.
 
 ---
 
-## Workstream 6 — Settings
+## Workstream 6 — Win/loss outcomes and themes
+
+**Status:** TODO (design and implement later)  
+**Depends on:** Workstream 5
+
+### Tasks
+
+- [ ] Design and implement the full win congratulatory outcome screen and celebration animation across Default, Midnight, Rose, and Sage, showing newly earned achievements/rewards *(integrated with Workstream 8)* and returning to Home *(replaces basic `OutcomeNotice` win state)*.
+- [ ] Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes.
+- [ ] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, outcome screens, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Rose, and Sage *(e.g. Midnight `accent` vs `highlightText` contrast on valid board entries)*.
+- [ ] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for outcome screens, achievement/reward items, and theme states.
+
+### Exit criteria
+
+- [ ] Every win displays the congrats outcome screen, celebration animation, and applicable newly earned achievements/rewards before returning to Home; every mistake-limit loss offers Restart and Home.
+- [ ] All four themes (Default, Midnight, Rose, and Sage) render consistently across every screen and outcome state with verified contrast and non-color state distinction.
+
+---
+
+## Workstream 7 — Settings
 
 **Status:** TODO (design and implement later)
-**Depends on:** Workstream 5
+**Depends on:** Workstreams 5 and 6
 
 ### Tasks
 
 - [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [ ] Add the sound-effects on/off setting, enabled by default.
-- [ ] Add theme selection and audit contrast and state distinction for existing semantic tokens across Default, Midnight, Rose, and Sage.
+- [ ] Add theme selection in Settings *(cross-screen theme polish and contrast audit tracked in Workstream 6)*.
 - [ ] Add Reset Progress with confirmation.
 - [ ] Provide Settings entry points on Gameplay and Profile.
 - [ ] Connect settings and Reset Progress to the local data boundary established in Workstream 0.
@@ -202,14 +221,14 @@
 ### Exit criteria
 
 - [ ] Settings are reachable from both required pages and affect gameplay.
-- [ ] Settings affect the active app session; relaunch persistence and reset behavior are verified in Workstream 8.
+- [ ] Settings affect the active app session; relaunch persistence and reset behavior are verified in Workstream 9.
 
 ---
 
-## Workstream 7 — Profile / Personal Stats
+## Workstream 8 — Profile / Personal Stats
 
 **Status:** TODO (design and implement later)
-**Depends on:** Workstreams 3, 5, and 6
+**Depends on:** Workstreams 3, 5, 6, and 7
 
 ### Tasks
 
@@ -224,14 +243,14 @@
 
 - [ ] Profile metrics and achievements reconcile with game outcomes.
 - [ ] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
-- [ ] Profile exposes the required statistics and achievements; persistence is verified in Workstream 8.
+- [ ] Profile exposes the required statistics and achievements; persistence is verified in Workstream 9.
 
 ---
 
-## Workstream 8 — Local persistence, integration, and release checks
+## Workstream 9 — Local persistence, integration, and release checks
 
 **Status:** Not started  
-**Depends on:** Workstreams 3–7
+**Depends on:** Workstreams 3–8
 
 ### Tasks
 
@@ -252,16 +271,16 @@
 
 ---
 
-## Workstream 9 — UI and integration tests
+## Workstream 10 — UI and integration tests
 
 **Status:** Not started  
-**Depends on:** Workstreams 3–8
+**Depends on:** Workstreams 3–9
 
 ### Tasks
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
 - [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
-- [ ] Add UI and store tests for Settings and Profile / Personal Stats (mistake-limit toggle, theme switching across Default, Midnight, Rose, and Sage, Reset Progress confirmation, stats reconciliation, and achievements).
+- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Rose, and Sage, Reset Progress confirmation, stats reconciliation, achievements, and congrats/loss flows).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, achievements, `v1_game_status`, and per-mode pool state).
 
 ### Exit criteria
@@ -277,10 +296,10 @@
 - [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
-- [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes.
+- [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes *(tracked in Workstream 6)*.
 - [ ] **Audio (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 6 and 7).
-- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and outcome/achievement states after those layouts are designed.
+- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8).
+- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and outcome/achievement states after those layouts are designed *(tracked in Workstreams 6, 7, and 8)*.
 
 ---
 
