@@ -44,7 +44,7 @@
 - [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
 - *(Moved to TODO)* Configure `expo-audio` playback when the Audio TODO is implemented (`react-native-reanimated` and `react-native-worklets` removed).
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
-- [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, achievements, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
+- [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
 - [x] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
 - [x] Confirm phone portrait layout and add `react-native-web` / `react-dom` for browser development preview *(tablet portrait/landscape layout moved to TODO)*.
@@ -192,7 +192,7 @@
 
 ### Tasks
 
-- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Warm Cream, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration moved to TODO / Workstream 8; replaces `OutcomeNotice` win state)*.
+- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Warm Cream, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(replaces `OutcomeNotice` win state)*.
 - [x] Design and implement the Game Over (mistake-limit loss) popup over the game board across Default, Midnight, Warm Cream, and Sage (`docs/layout/*/lost.png`) with `Game Over` title, `Current Progress` bar/percentage, encouraging message, `RESTART →`, `NEW GAME →`, and `← Back to Home` actions.
 - [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win/Loss outcomes, and theme switching via `gameStore`; Settings theme-selector UI moved to Workstream 7), and audit contrast and non-color state distinction across Default, Midnight, Warm Cream, and Sage.
 - [x] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for Win/Loss outcome screens and theme contrast audit.
@@ -230,18 +230,15 @@
 
 ### Tasks
 
-- [ ] Add Profile access to Stats and achievements.
-- [ ] Store Games Won, Perfect Wins, and Best Time per mode in `v1_game_status` as defined in Section 4.10. Defer Best Win Streak to the next version.
-- [ ] Implement global milestones and difficulty-specific achievements, including unbounded win-streak milestones.
-- [ ] Do not retain win-by-win history or lost and abandoned attempts.
-- [ ] Show newly earned achievements and applicable rewards on the congrats page.
-- [ ] Add the Settings entry point to Profile.
+- [ ] Add Profile access to Stats.
+- [ ] Store Games Won, Perfect Wins, and Best Time per mode in `v1_game_status` as defined in Section 4.10.
+- [x] Add the Settings entry point to Profile *(completed in Workstream 7)*.
 
 ### Exit criteria
 
-- [ ] Profile metrics and achievements reconcile with game outcomes.
+- [ ] Profile metrics reconcile with game outcomes.
 - [ ] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
-- [ ] Profile exposes the required statistics and achievements; persistence is verified in Workstream 9.
+- [ ] Profile exposes the required statistics; persistence is verified in Workstream 9.
 
 ---
 
@@ -252,7 +249,7 @@
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, achievements, game status, and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source; do not add level gates or level-based pool rotation. Remove obsolete level-batch progress fields.
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, game status, and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source; do not add level gates or level-based pool rotation. Remove obsolete level-batch progress fields.
 - [ ] Pause elapsed time when the app is backgrounded and restore it correctly on return.
 - [ ] Verify offline gameplay and local catalog loading with network access unavailable.
 - [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.
@@ -278,8 +275,8 @@
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
 - [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
-- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, stats reconciliation, achievements, and congrats/loss flows).
-- [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, achievements, `v1_game_status`, and per-mode pool state).
+- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, stats reconciliation, and congrats/loss flows).
+- [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
 
 ### Exit criteria
 
@@ -294,13 +291,15 @@
 - [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Warm Cream, and Sage.
-- [ ] **Win achievements integration:** Display newly earned achievements and applicable rewards on the Win congrats screen once Workstream 8 defines and unlocks achievements.
+- [ ] **Achievements:** Define and implement difficulty-specific achievements (wins/completions, best times, mistake-free solves, hint-free solves; Auto Complete wins count toward completion stats and achievements; using a Smart Hint disqualifies hint-free achievements; no currency or rank rewards), Profile achievement display, `v1_achievements` persistence, and newly earned achievements on the Win congrats screen.
+- [ ] **Global milestones:** Implement global milestones for the first cell/value entered, first row completed, first box completed, and first puzzle won.
+- [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Profile:** Design Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstream 8).
-- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Profile and achievement states after that layout is designed *(tracked in Workstream 8)*.
+- [ ] **Profile:** Design Profile (Stats, replacing the placeholder) across all four themes (implemented in Workstream 8).
+- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Profile after that layout is designed *(tracked in Workstream 8)*.
 
 ---
 
 ## Deferred from Version 1
 
-Daily Challenges, Tournaments, and Daily Streak are planned for the next version. Other deferred work is listed in Section 2.2 of the design document. Do not add deferred features to the workstreams above unless the source requirements are updated.
+Daily Challenges and Tournaments are planned for the next version (Daily Streak, Best Win Streak, and win-streak milestones are tracked in TODO above). Other deferred work is listed in Section 2.2 of the design document. Do not add deferred features to the workstreams above unless the source requirements are updated.

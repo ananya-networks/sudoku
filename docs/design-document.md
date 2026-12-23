@@ -32,11 +32,11 @@ This document defines the Version 1 product behavior, Sudoku rules, game-board e
 
 Do not add ads or an ad SDK, ad placeholders or consent/configuration, premium purchases, currency or rank rewards, online gameplay dependencies, user accounts, backend services, or cross-device sync.
 
-**Planned for the next version:** Daily Challenges, Tournaments, and Daily Streak. These features are not part of the current release.
+**Planned for the next version:** Daily Challenges and Tournaments. These features are not part of the current release.
 
 ## 3. High-level page requirements for planning
 
-This is the Version 1 plan-level feature inventory: four page requirements—Home, Gameplay, Profile, and Settings—and two shared system requirements—Sudoku Engine/Puzzle Generator and Rewards/Achievements. Detailed rules are cross-referenced below.
+This is the Version 1 plan-level feature inventory: four page requirements—Home, Gameplay, Profile, and Settings—and one shared system requirement—Sudoku Engine/Puzzle Generator. Detailed rules are cross-referenced below.
 
 ### 3.1 Home Page Requirements
 
@@ -70,7 +70,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Keep digits 1–9 visible in a single horizontal row on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
 - Support multiple themes. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
-- A win opens the congrats page, displays the completed puzzle's difficulty/level badge, Time, Score, Accuracy, Mistakes, and Hints Used without page animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it *(congratulatory sound and `expo-audio` playback moved to TODO in [`plan.md`](./plan.md))*. Display any newly earned achievements and other in-scope rewards when applicable *(added in Workstream 8)*. Provide a **Next Puzzle** primary action to immediately start the next unused puzzle in the same difficulty mode alongside the primary bottom tab navigation (`Home`, disabled `Explore`, and `Personal`).
+- A win opens the congrats page, displays the completed puzzle's difficulty/level badge, Time, Score, Accuracy, Mistakes, and Hints Used without page animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it *(congratulatory sound and `expo-audio` playback moved to TODO in [`plan.md`](./plan.md))*. Provide a **Next Puzzle** primary action to immediately start the next unused puzzle in the same difficulty mode alongside the primary bottom tab navigation (`Home`, disabled `Explore`, and `Personal`).
 - Reaching the enabled mistake limit ends the attempt and displays a Game Over popup over the game board showing Current Progress, an encouraging message, and **Restart**, **New Game**, and **Back to Home** actions.
 - Restart behavior follows Sections 4.2 and 4.7. Attempts that end in a loss or abandonment are not stored.
 
@@ -78,12 +78,12 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 #### 3.3.1 Profile destinations
 
-- Provide access to Stats and achievements.
+- Provide access to Stats.
 - Provide a Settings entry point.
 
-#### 3.3.2 Stats and achievements
+#### 3.3.2 Stats
 
-- Show the statistics and achievements defined in Section 4.10.
+- Show the statistics defined in Section 4.10.
 
 ### 3.4 Settings Page Requirements
 
@@ -129,13 +129,7 @@ Use canonical technique IDs for puzzle metadata, with player-friendly descriptio
 
 “Applying a naked pair” and “discovering a naked pair” refer to the same technique; use one canonical Naked Pair tag. Pointing and claiming are the two directions of locked candidates.
 
-### 3.6 Rewards and Achievements Requirements
-
-- Track achievements and statistics according to Section 4.10 and display them in Profile.
-- On a win, show the celebration animation and any newly earned achievement or other in-scope reward on the congrats page, as specified in Section 3.2.2.
-- Currency and rank rewards are excluded from the current release.
-
-### 3.7 Design system and themes
+### 3.6 Design system and themes
 
 Version 1 supports four visual themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (deep navy and cyan), **Warm Cream** (`warm-cream`, warm cream and amber-orange), and **Sage** (pale sage and forest green). Use [`docs/layout/`](./layout/README.md) as visual inspiration; this document takes precedence where reference content conflicts with Version 1 requirements.
 
@@ -159,7 +153,7 @@ This section defines gameplay behavior independently from the presentation of th
 - Maintain a separate shuffled puzzle pool for each mode. Assign the next unused puzzle from the selected mode; avoid repeats until that mode's pool is exhausted, then reshuffle and start a new cycle.
 - Mark a puzzle as used when it is assigned so abandoning it does not cause the same puzzle to appear immediately again. Resume restores the active puzzle. Restart after a loss replays that same puzzle from the beginning.
 - Keep the selected mode fixed for the puzzle. Variation in puzzle ratings may provide variety within that mode, but the app does not present that variation as a sequence the player must climb.
-- Use the existing Games Won stat and achievements to show progress. A win increments the selected mode's win count; a loss or abandonment does not. Do not keep a win-by-win history.
+- Use the existing Games Won stat to show progress. A win increments the selected mode's win count; a loss or abandonment does not. Do not keep a win-by-win history.
 
 ### 4.3 Board input and entry validation
 
@@ -204,25 +198,21 @@ This section defines gameplay behavior independently from the presentation of th
 - Earn one hint per three total wins. Auto Complete wins count toward earning.
 - Earn at most ten hints per local calendar day. Unused hints carry forward, with a maximum balance of 25.
 - Reaching the daily earning cap does not prevent spending hints already held.
-- Using a Smart Hint disqualifies the attempt from Perfect Win and hint-free achievements.
+- Using a Smart Hint disqualifies the attempt from a Perfect Win.
 
 ### 4.9 Auto Complete and wins
 
 - Auto Complete becomes available when at least 95% of editable cells contain correct values.
 - It fills all remaining cells using a compatible valid completion and ends the puzzle as a win.
 - Auto Complete UI activation and running feedback are moved to TODO in [`plan.md`](./plan.md) (engine and session-domain support remain intact).
-- Auto Complete wins count toward completion stats, milestones, win streaks, and hint earning.
+- Auto Complete wins count toward completion stats and hint earning.
 - A Perfect Win has no mistakes and uses no Smart Hints. Auto Complete may still qualify if both conditions hold.
 
-### 4.10 Stats and achievements
+### 4.10 Stats
 
 - Store these per-difficulty stats in `v1_game_status`: Games Won, Perfect Wins, and Best Time.
-- Defer Best Win Streak to the next version. Do not add other per-difficulty summary stats in Version 1.
+- Do not add other per-difficulty summary stats in Version 1.
 - Do not keep win-by-win history or store lost and abandoned attempts. Update the per-mode stats when a game is won, then clear the active game.
-- Include global milestones for the first cell/value entered, first row completed, first box completed, and first puzzle won.
-- Include difficulty-specific achievements for wins/completions, best times, mistake-free solves, hint-free solves, and consecutive wins.
-- Win-streak achievement milestones are 3, 5, 10, and 20 wins, then every 10 wins thereafter, without a maximum.
-- Do not award currency or rank rewards.
 
 ### 4.11 Gameplay architecture responsibilities
 
@@ -264,7 +254,7 @@ For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600`
 
 ## 6. Local data and privacy requirements
 
-- The device is the source of truth. Save and restore the active puzzle, settings, hint balance, achievements, game status, and per-mode puzzle progress locally.
+- The device is the source of truth. Save and restore the active puzzle, settings, hint balance, game status, and per-mode puzzle progress locally.
 - Do not retain records for lost, abandoned, or won games. The active game is saved only while it is in progress.
 - Persist the sound-effects setting locally and apply it to the congratulatory sound on wins.
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
