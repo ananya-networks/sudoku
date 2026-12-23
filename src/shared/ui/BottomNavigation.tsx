@@ -1,7 +1,15 @@
 import { Link, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Compass, House, UserRound, type LucideIcon } from 'lucide-react-native';
-import { colors as defaultColors, spacing, typography, type ThemeColors } from '../theme/tokens';
+import {
+  borderWidths,
+  colors as defaultColors,
+  radii,
+  sizes,
+  spacing,
+  typography,
+  type ThemeColors,
+} from '../theme/tokens';
 
 type ActiveTab = { href: '/' | '/profile'; label: 'Home' | 'Personal' };
 type DisabledTab = { href: '/explore'; label: 'Explore'; disabled: true };
@@ -105,13 +113,13 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: borderWidths.hairline,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs,
   },
   tab: {
     flex: 1,
-    minHeight: 52,
+    minHeight: sizes.tabBarItem,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
@@ -120,7 +128,7 @@ const styles = StyleSheet.create({
   },
   labelGroup: {
     alignItems: 'center',
-    gap: 3,
+    gap: spacing.xxs,
   },
   label: {
     ...typography.micro,
@@ -129,7 +137,7 @@ const styles = StyleSheet.create({
   indicator: {
     width: 4,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radii.pill,
     backgroundColor: 'transparent',
   },
 });

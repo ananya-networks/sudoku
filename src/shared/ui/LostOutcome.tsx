@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight } from 'lucide-react-native';
 import { getSessionProgressPercent, type GameSession } from '../../domain/sudoku/session';
-import { spacing, typography, type ThemeColors } from '../theme/tokens';
+import { borderWidths, radii, shadows, sizes, spacing, typography, type ThemeColors } from '../theme/tokens';
 
 export interface LostOutcomeModalProps {
   session: GameSession;
@@ -122,20 +122,16 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 344,
-    borderRadius: 28,
-    borderWidth: 1,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 28,
+    borderRadius: radii.modal,
+    borderWidth: borderWidths.thin,
+    padding: spacing.lg,
     alignItems: 'center',
     gap: spacing.md,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    elevation: 6,
+    ...shadows.modal,
   },
   headerBlock: {
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.xs,
   },
   eyebrow: {
     ...typography.eyebrow,
@@ -150,9 +146,8 @@ const styles = StyleSheet.create({
   },
   progressBox: {
     width: '100%',
-    borderRadius: 16,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
+    borderRadius: radii.button,
+    padding: spacing.md,
     gap: spacing.sm,
   },
   progressTitle: {
@@ -163,17 +158,17 @@ const styles = StyleSheet.create({
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.sm + spacing.xs,
   },
   progressTrack: {
     flex: 1,
     height: 10,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 999,
+    borderRadius: radii.pill,
   },
   progressValue: {
     ...typography.caption,
@@ -191,46 +186,46 @@ const styles = StyleSheet.create({
   },
   actions: {
     width: '100%',
-    gap: 12,
+    gap: spacing.sm + spacing.xs,
     marginTop: spacing.xs,
   },
   primaryPress: {
-    borderRadius: 16,
+    borderRadius: radii.button,
     overflow: 'hidden',
   },
   primaryButton: {
-    minHeight: 50,
+    minHeight: sizes.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: 16,
+    borderRadius: radii.button,
   },
   primaryLabel: {
     ...typography.button,
     letterSpacing: 0.5,
   },
   secondaryButton: {
-    minHeight: 50,
+    minHeight: sizes.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: radii.button,
+    borderWidth: borderWidths.medium,
   },
   secondaryLabel: {
     ...typography.button,
     letterSpacing: 0.5,
   },
   backButton: {
-    minHeight: 48,
+    minHeight: sizes.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: spacing.xs,
   },
   backLabel: {
     ...typography.controlLabel,

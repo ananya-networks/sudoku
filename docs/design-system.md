@@ -69,11 +69,12 @@ Keep text scalable. Do not fix container heights around text; allow labels to wr
 
 ### 1.4 Spacing, Shape, and Sizing
 
-- **Spacing scale:** `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, `xl = 32` points (`md` for compact control/content gaps and standard card padding, `lg` for section separation, `xl` for major section breaks).
-- **Radii:** `card = 20` points, `control = 14` points.
+- **Spacing scale:** `xxs = 2`, `xs = 4`, `sm = 8`, `md = 16`, `lg = 24`, `xl = 32` points (`md` for compact control/content gaps and standard card padding, `lg` for section separation and modal padding, `xl` for major section breaks).
+- **Radii:** `modal = 28`, `card = 20`, `button = 16`, `control = 14`, `key = 12`, `board = 10`, `pill = 999` points.
+- **Border widths & shadows:** `borderWidths` (`hairline`, `thin = 1`, `medium = 1.5`, `thick = 2`) and shared `shadows` (`card`, `modal`) in `src/shared/theme/tokens.ts`.
 - **Content shell:** Center page content and cap width at `920` points (`AppScreen`); let cards and primary actions fill available content width.
-- **Touch targets:** Use a minimum `48`-point touch target for interactive buttons, tabs, and grouped mode controls (smaller button faces may use `hitSlop` to preserve `48` points).
-- **Shadows & elevation:** Keep soft, low-contrast card shadows consistent across Continue and difficulty cards in every theme.
+- **Touch targets & button sizes:** `sizes` in `src/shared/theme/tokens.ts` standardizes `touchTarget = 48`, `button = 52` (full-width CTAs), `compactButton = 44` (with `hitSlop` to preserve `48` points), and `tabBarItem = 52`.
+- **Shadows & elevation:** Apply `shadows.card` and `borderWidths.thin` consistently across `SurfaceCard`, `ContinuePuzzleCard`, `DifficultyModeCard`, and `WinOutcome` stat cards; apply `shadows.modal` on `LostOutcomeModal`.
 - **Board geometry:** Keep the Sudoku board square and size cells evenly within the available width; tablet portrait/landscape placement and constraints are tracked in Section 4 TODOs.
 
 ### 1.5 Shared Component Guidance

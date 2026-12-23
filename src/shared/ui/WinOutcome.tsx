@@ -4,7 +4,7 @@ import { ArrowRight, Lightbulb, Target, Timer, Trophy, X } from 'lucide-react-na
 import { getSessionAccuracy, type GameSession } from '../../domain/sudoku/session';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
-import { radii, spacing, typography } from '../theme/tokens';
+import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 import { AppScreen } from './AppScreen';
 import { BottomNavigation } from './BottomNavigation';
 import { formatTime } from './GameComponents';
@@ -213,9 +213,9 @@ const styles = StyleSheet.create({
   },
   modePill: {
     marginTop: spacing.xs,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
   },
   modePillText: {
     ...typography.caption,
@@ -229,17 +229,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    borderWidth: 1,
+    padding: spacing.md,
+    borderWidth: borderWidths.thin,
     borderRadius: radii.card,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+    ...shadows.card,
   },
   statTextColumn: {
-    gap: 2,
+    gap: spacing.xxs,
   },
   cardEyebrow: {
     ...typography.eyebrow,
@@ -249,9 +245,9 @@ const styles = StyleSheet.create({
     ...typography.statValue,
   },
   statBadgeCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: sizes.touchTarget,
+    height: sizes.touchTarget,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -259,13 +255,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
-    paddingVertical: 14,
-    borderWidth: 1,
+    paddingVertical: spacing.md,
+    borderWidth: borderWidths.thin,
     borderRadius: radii.card,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+    ...shadows.card,
   },
   metricColumn: {
     flex: 1,
@@ -274,12 +267,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    paddingHorizontal: 2,
+    paddingHorizontal: spacing.xxs,
   },
   metricIconCircle: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -295,7 +288,7 @@ const styles = StyleSheet.create({
     ...typography.micro,
   },
   metricDivider: {
-    width: 1,
+    width: borderWidths.thin,
     height: 30,
   },
   tabularText: {
@@ -306,17 +299,17 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
   },
   ctaPress: {
-    borderRadius: radii.control + 2,
+    borderRadius: radii.button,
     overflow: 'hidden',
   },
   ctaGradient: {
-    minHeight: 54,
+    minHeight: sizes.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    borderRadius: radii.control + 2,
+    borderRadius: radii.button,
   },
   ctaLabel: {
     ...typography.button,

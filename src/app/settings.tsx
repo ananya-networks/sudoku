@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react-native';
 import { AppScreen } from '../shared/ui/AppScreen';
 import { SurfaceCard } from '../shared/ui/SurfaceCard';
 import { useGameStore } from '../shared/state/gameStore';
-import { spacing, themes, typography } from '../shared/theme/tokens';
+import { spacing, sizes, themes, typography } from '../shared/theme/tokens';
 
 export default function SettingsRoute() {
   const themeId = useGameStore((state) => state.theme);
@@ -34,7 +34,7 @@ export default function SettingsRoute() {
 const styles = StyleSheet.create({
   backButton: {
     alignSelf: 'flex-start',
-    minHeight: 48,
+    minHeight: sizes.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,

@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native';
+
 export const themes = {
   default: {
     background: '#F4F5F9',
@@ -218,6 +220,7 @@ export type ThemeColors = (typeof themes)[ThemeId];
 export const colors = themes.default;
 
 export const spacing = {
+  xxs: 2,
   xs: 4,
   sm: 8,
   md: 16,
@@ -226,8 +229,42 @@ export const spacing = {
 } as const;
 
 export const radii = {
+  modal: 28,
   card: 20,
+  button: 16,
   control: 14,
+  key: 12,
+  board: 10,
+  pill: 999,
+} as const;
+
+export const borderWidths = {
+  hairline: StyleSheet.hairlineWidth,
+  thin: 1,
+  medium: 1.5,
+  thick: 2,
+} as const;
+
+export const shadows = {
+  card: {
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  modal: {
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+} as const;
+
+export const sizes = {
+  touchTarget: 48,
+  button: 52,
+  compactButton: 44,
+  tabBarItem: 52,
 } as const;
 
 export const typography = {

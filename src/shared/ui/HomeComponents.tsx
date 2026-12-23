@@ -3,7 +3,7 @@ import { Brain, CircleDot, Flame, PlayIcon, Smile, Sprout, Zap, type LucideIcon 
 import { LinearGradient } from 'expo-linear-gradient';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
-import { radii, spacing, typography } from '../theme/tokens';
+import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -35,7 +35,9 @@ export function BrandLogoMark({ colors }: { colors: ThemeColors }) {
             key={index}
             style={[
               styles.logoCell,
-              isDiagonal ? { backgroundColor: colors.accent } : { borderWidth: 1.5, borderColor: colors.boxLine },
+              isDiagonal
+                ? { backgroundColor: colors.accent }
+                : { borderWidth: borderWidths.medium, borderColor: colors.boxLine },
             ]}
           />
         );
@@ -119,7 +121,7 @@ export function DifficultyModeCard({ colors, mode, level, selected, onPress }: D
         {
           backgroundColor: colors.surface,
           borderColor: selected ? modeAccent : `${modeAccent}4D`,
-          borderWidth: selected ? 1.5 : 1,
+          borderWidth: selected ? borderWidths.medium : borderWidths.thin,
           shadowColor: colors.shadow,
         },
         pressed && { opacity: 0.82 },
@@ -154,26 +156,23 @@ const styles = StyleSheet.create({
     height: 34,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 2,
+    gap: spacing.xxs,
     alignContent: 'center',
     justifyContent: 'center',
   },
   logoCell: {
     width: 9.5,
     height: 9.5,
-    borderRadius: 2.5,
+    borderRadius: spacing.xxs,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderWidth: 1,
+    borderWidth: borderWidths.thin,
     borderRadius: radii.card,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 1,
+    ...shadows.card,
   },
   continueDetails: {
     flex: 1,
@@ -197,12 +196,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   action: {
-    minHeight: 44,
+    minHeight: sizes.compactButton,
     flexDirection: 'row',
     gap: spacing.xs,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.control,
   },
@@ -215,15 +214,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '48%',
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + spacing.xs,
     borderRadius: radii.control,
-    borderWidth: 1,
+    borderWidth: borderWidths.thin,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 1,
+    ...shadows.card,
   },
   modeRowGradient: {
     borderRadius: radii.control - 1,
@@ -241,7 +237,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     alignItems: 'flex-start',
-    gap: 6,
+    gap: spacing.xs,
   },
   modeLabel: {
     ...typography.bodyStrong,
@@ -249,9 +245,9 @@ const styles = StyleSheet.create({
   levelLabel: {
     alignSelf: 'flex-start',
     overflow: 'hidden',
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 2,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
     ...typography.badge,
   },
 });
