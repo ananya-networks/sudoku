@@ -192,9 +192,9 @@
 
 ### Tasks
 
-- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Warm Cream, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration deferred to Workstream 8; replaces `OutcomeNotice` win state)*.
+- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Warm Cream, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration moved to TODO / Workstream 8; replaces `OutcomeNotice` win state)*.
 - [x] Design and implement the Game Over (mistake-limit loss) popup over the game board across Default, Midnight, Warm Cream, and Sage (`docs/layout/*/lost.png`) with `Game Over` title, `Current Progress` bar/percentage, encouraging message, `RESTART →`, `NEW GAME →`, and `← Back to Home` actions.
-- [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win/Loss outcomes, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Warm Cream, and Sage.
+- [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win/Loss outcomes, and theme switching via `gameStore`; Settings theme-selector UI moved to Workstream 7), and audit contrast and non-color state distinction across Default, Midnight, Warm Cream, and Sage.
 - [x] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for Win/Loss outcome screens and theme contrast audit.
 
 ### Exit criteria
@@ -213,7 +213,7 @@
 
 - [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [ ] Add the sound-effects on/off setting, enabled by default.
-- [ ] Add theme selection in Settings *(cross-screen theme polish and contrast audit tracked in Workstream 6)*.
+- [ ] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, and Sage *(connected to `gameStore` theme state)*.
 - [ ] Add Reset Progress with confirmation.
 - [ ] Provide Settings entry points on Gameplay and Profile.
 - [ ] Connect settings and Reset Progress to the local data boundary established in Workstream 0.
@@ -296,8 +296,9 @@
 - [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Warm Cream, and Sage.
-- [ ] **Audio (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8), plus integrating newly earned achievements onto the Win congrats screen.
+- [ ] **Win achievements integration:** Display newly earned achievements and applicable rewards on the Win congrats screen once Workstream 8 defines and unlocks achievements.
+- [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
+- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme-selector UI, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8).
 - [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and loss/achievement states after those layouts are designed *(tracked in Workstreams 7 and 8)*.
 
 ---

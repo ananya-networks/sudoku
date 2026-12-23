@@ -601,39 +601,6 @@ function ControlIcon({ action, color }: { action: GameControlAction; color: stri
   }
 }
 
-export function OutcomeNotice({
-  status,
-  colors,
-  onRestart,
-  onHome,
-}: {
-  status: 'won' | 'lost';
-  colors: ThemeColors;
-  onRestart: () => void;
-  onHome: () => void;
-}) {
-  return (
-    <View style={[styles.outcome, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.outcomeTitle, { color: colors.textPrimary }]}>{status === 'won' ? 'Puzzle complete' : 'Mistake limit reached'}</Text>
-      <View style={styles.outcomeActions}>
-        {status === 'lost' && <SimpleAction label="Restart" colors={colors} onPress={onRestart} />}
-        <SimpleAction label="Home" colors={colors} onPress={onHome} primary />
-      </View>
-    </View>
-  );
-}
-
-function SimpleAction({ label, colors, onPress, primary = false }: { label: string; colors: ThemeColors; onPress: () => void; primary?: boolean }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.simpleAction, { backgroundColor: primary ? colors.accent : colors.surface, borderColor: colors.accent }, pressed && { opacity: 0.75 }]}
-    >
-      <Text style={{ color: primary ? colors.onAccent : colors.accent, fontWeight: '700' }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 export function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
   const remainingSeconds = (seconds % 60).toString().padStart(2, '0');
@@ -684,8 +651,4 @@ const styles = StyleSheet.create({
   controlPressed: { opacity: 0.7 },
   controlText: { fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
   controlTextSelected: { fontWeight: '700' },
-  outcome: { gap: spacing.md, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.card },
-  outcomeTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
-  outcomeActions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  simpleAction: { minHeight: 48, flexGrow: 1, flexBasis: 120, justifyContent: 'center', alignItems: 'center', padding: spacing.md, borderRadius: radii.control, borderWidth: 1 },
 });
