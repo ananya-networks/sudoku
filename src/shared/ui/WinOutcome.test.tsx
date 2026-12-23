@@ -48,7 +48,7 @@ function createWonSession({
 }
 
 describe('WinOutcomeView', () => {
-  const themeIds: ThemeId[] = ['default', 'midnight', 'rose', 'sage'];
+  const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
 
   it.each(themeIds)('renders win summary, Next Puzzle, and bottom tabs for %s theme', async (themeId) => {
     const onNextPuzzle = jest.fn();
@@ -103,7 +103,7 @@ describe('WinOutcomeView', () => {
       <WinOutcomeView
         session={session}
         level={3}
-        colors={themes.rose}
+        colors={themes['warm-cream']}
         onNextPuzzle={jest.fn()}
         onNavigateTab={jest.fn()}
       />,

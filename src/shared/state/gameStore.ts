@@ -16,7 +16,13 @@ import {
 } from '../../domain/sudoku/session';
 import { assignNextPuzzle, createDifficultyProgress, recordPuzzleOutcome } from '../../domain/sudoku/progression';
 import { createHintInventory, recordWinForHints, spendHint, type HintInventory } from '../../domain/sudoku/hints';
-import { DIFFICULTY_MODES, type CellPosition, type DifficultyMode, type DifficultyProgress, type SudokuPuzzle } from '../../domain/sudoku/types';
+import {
+  DIFFICULTY_MODES,
+  type CellPosition,
+  type DifficultyMode,
+  type DifficultyProgress,
+  type SudokuPuzzle,
+} from '../../domain/sudoku/types';
 import type { ThemeId } from '../theme/tokens';
 
 type InputMode = 'cell-first' | 'digit-first';
@@ -27,7 +33,7 @@ const initialProgress = Object.fromEntries(
   DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
 ) as Record<DifficultyMode, DifficultyProgress>;
 const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
-const themeIds: ThemeId[] = ['default', 'midnight', 'rose', 'sage'];
+const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
 
 interface GameStore {
   activeSession: GameSession | null;
@@ -144,12 +150,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     });
   },
 
-  abandonActiveGame: () => set((state) => ({
-    activeSession: null,
-    selectedDigit: null,
-    pencilEnabled: false,
-    progressByMode: releaseAssignedPuzzle(state.activeSession, state.progressByMode),
-  })),
+  abandonActiveGame: () =>
+    set((state) => ({
+      activeSession: null,
+      selectedDigit: null,
+      pencilEnabled: false,
+      progressByMode: releaseAssignedPuzzle(state.activeSession, state.progressByMode),
+    })),
   setMistakeLimitEnabled: (mistakeLimitEnabled) =>
     set((state) => {
       const limit = mistakeLimitEnabled ? state.mistakeLimit : null;
@@ -244,7 +251,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   tick: () => {
     const session = get().activeSession;
     if (!session || session.state.completion.status !== 'in-progress') return;
-    set({ activeSession: { ...session, state: { ...session.state, elapsedSeconds: session.state.elapsedSeconds + 1 } } });
+    set({
+      activeSession: { ...session, state: { ...session.state, elapsedSeconds: session.state.elapsedSeconds + 1 } },
+    });
   },
   cycleTheme: () => {
     const index = themeIds.indexOf(get().theme);

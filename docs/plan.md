@@ -192,15 +192,15 @@
 
 ### Tasks
 
-- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Rose, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration deferred to Workstream 8; replaces `OutcomeNotice` win state)*.
+- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Warm Cream, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration deferred to Workstream 8; replaces `OutcomeNotice` win state)*.
 - *(Moved to TODO)* Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes *(current release keeps inline `OutcomeNotice` for loss)*.
-- [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win outcome screen, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Rose, and Sage.
+- [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win outcome screen, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Warm Cream, and Sage.
 - [x] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for the Win outcome screen and theme contrast audit.
 
 ### Exit criteria
 
 - [x] Every win displays the congrats outcome screen with Time/Score/Accuracy/Mistakes/Hints Used summary, `Next Puzzle` action, and `BottomNavigation` (no animation); mistake-limit loss continues to offer Restart and Home.
-- [x] All four themes (Default, Midnight, Rose, and Sage) render consistently across every screen and the Win outcome state with verified contrast and non-color state distinction.
+- [x] All four themes (Default, Midnight, Warm Cream, and Sage) render consistently across every screen and the Win outcome state with verified contrast and non-color state distinction.
 
 ---
 
@@ -280,7 +280,7 @@
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
 - [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
-- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Rose, and Sage, Reset Progress confirmation, stats reconciliation, achievements, and congrats/loss flows).
+- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, Reset Progress confirmation, stats reconciliation, achievements, and congrats/loss flows).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, achievements, `v1_game_status`, and per-mode pool state).
 
 ### Exit criteria
@@ -295,7 +295,7 @@
 - [ ] **Auto Complete UI:** Specify and implement the Auto Complete activation path and running feedback/animation in the game board UI (without adding a standalone game-control button), connected to the existing engine and session-domain Auto Complete transitions.
 - [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
-- [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
+- [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Warm Cream, and Sage.
 - [ ] **Mistake-limit loss outcome:** Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes *(moved from Workstream 6; inline `OutcomeNotice` remains in place for loss)*.
 - [ ] **Audio (`expo-audio`):** Specify and implement the short local congratulatory win sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
 - [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8), plus integrating newly earned achievements onto the Win congrats screen.

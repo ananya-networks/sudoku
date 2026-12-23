@@ -123,7 +123,7 @@ export const themes = {
       navDisabled: '#788598',
     },
   },
-  rose: {
+  'warm-cream': {
     background: '#FEF4E8',
     surface: '#FFFFFF',
     textPrimary: '#1E2738',
