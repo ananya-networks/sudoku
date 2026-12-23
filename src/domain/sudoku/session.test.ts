@@ -6,6 +6,7 @@ import {
   enterValue,
   finishAutoComplete,
   getRemainingDigitCounts,
+  getSessionAccuracy,
   resolveNextSelectedDigit,
   setMistakeLimit,
   startAutoComplete,
@@ -313,5 +314,33 @@ describe('game session transitions', () => {
     const won = enterValue(placedFirstThree, { row: 3, column: 1 }, 3, 603);
     expect(won.state.completion.status).toBe('won');
     expect(resolveNextSelectedDigit(won, 3)).toBeNull();
+  });
+
+  it('computes whole-percentage accuracy from valid entries and mistakes', () => {
+    const accuracyPuzzle: SudokuPuzzle = {
+      id: 'accuracy-4x4',
+      geometry: geometry4,
+      givens: [
+        [1, null, 3, null],
+        [3, 4, 1, 2],
+        [2, 1, 4, null],
+        [4, null, 2, 1],
+      ],
+      difficulty: 'beginner',
+    };
+
+    const initial = createGameSession(accuracyPuzzle);
+    expect(getSessionAccuracy(initial.state)).toBe(100);
+
+    // 1 mistake + 4 valid entries = 4 / 5 = 80%
+    const withMistake = enterValue(initial, { row: 0, column: 1 }, 1, 100);
+    let solved = enterValue(withMistake, { row: 0, column: 1 }, 2, 101);
+    solved = enterValue(solved, { row: 0, column: 3 }, 4, 102);
+    solved = enterValue(solved, { row: 2, column: 3 }, 3, 103);
+    solved = enterValue(solved, { row: 3, column: 1 }, 3, 104);
+
+    expect(solved.state.completion.status).toBe('won');
+    expect(solved.state.mistakes).toBe(1);
+    expect(getSessionAccuracy(solved.state)).toBe(80);
   });
 });

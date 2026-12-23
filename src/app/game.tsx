@@ -13,6 +13,7 @@ import {
   SudokuBoard9x9,
   type GameControlAction,
 } from '../shared/ui/GameComponents';
+import { WinOutcomeView } from '../shared/ui/WinOutcome';
 import { themes, spacing } from '../shared/theme/tokens';
 import { useGameStore } from '../shared/state/gameStore';
 
@@ -50,9 +51,7 @@ export default function GameRoute() {
     if (exitingRef.current) return;
     if (start && handledStartRef.current !== start) {
       handledStartRef.current = start;
-      const requestedMode = DIFFICULTY_MODES.includes(mode as DifficultyMode)
-        ? (mode as DifficultyMode)
-        : 'beginner';
+      const requestedMode = DIFFICULTY_MODES.includes(mode as DifficultyMode) ? (mode as DifficultyMode) : 'beginner';
       if (!startNewGame(requestedMode)) {
         exitingRef.current = true;
         Alert.alert('Puzzle unavailable', 'There is no puzzle available for this difficulty.', [
@@ -99,18 +98,35 @@ export default function GameRoute() {
   const hasUndo = session.undoStack.length > 0 && session.state.autoComplete !== 'running';
   const gameControl = (action: GameControlAction) => {
     switch (action) {
-      case 'pencil': togglePencil(); break;
-      case 'auto-notes': autoNotes(); break;
-      case 'erase': eraseSelected(); break;
-      case 'undo': undo(); break;
-      case 'smart-hint': smartHint(); break;
+      case 'pencil':
+        togglePencil();
+        break;
+      case 'auto-notes':
+        autoNotes();
+        break;
+      case 'erase':
+        eraseSelected();
+        break;
+      case 'undo':
+        undo();
+        break;
+      case 'smart-hint':
+        smartHint();
+        break;
     }
   };
 
   function confirmRestart() {
     Alert.alert('Restart this puzzle?', 'Your current entries and notes will be cleared.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Restart', style: 'destructive', onPress: () => { setPausedPuzzleId(null); restartActiveGame(); } },
+      {
+        text: 'Restart',
+        style: 'destructive',
+        onPress: () => {
+          setPausedPuzzleId(null);
+          restartActiveGame();
+        },
+      },
     ]);
   }
 
@@ -120,8 +136,44 @@ export default function GameRoute() {
     router.dismissTo('/');
   }
 
+  function navigateFromWin(href: '/' | '/profile') {
+    exitingRef.current = true;
+    abandonActiveGame();
+    if (href === '/') {
+      router.dismissTo('/');
+    } else {
+      router.replace('/profile');
+    }
+  }
+
+  function startNextPuzzle() {
+    if (!session) return;
+    setPausedPuzzleId(null);
+    const difficulty = session.state.puzzle.difficulty;
+    if (!startNewGame(difficulty)) {
+      exitingRef.current = true;
+      abandonActiveGame();
+      Alert.alert('Puzzle unavailable', 'There is no puzzle available for this difficulty.', [
+        { text: 'OK', onPress: () => router.dismissTo('/') },
+      ]);
+    }
+  }
+
+  if (completion === 'won') {
+    const completedLevel = Math.max(1, levelsByMode[session.state.puzzle.difficulty] - 1);
+    return (
+      <WinOutcomeView
+        session={session}
+        level={completedLevel}
+        colors={theme}
+        onNextPuzzle={startNextPuzzle}
+        onNavigateTab={navigateFromWin}
+      />
+    );
+  }
+
   const boardWidth = Math.max(280, Math.min(width - spacing.md * 2, 620));
-  const isOutcome = completion === 'won' || completion === 'lost';
+  const isOutcome = completion === 'lost';
   const boardElement = (
     <SudokuBoard9x9
       session={session}
@@ -147,7 +199,9 @@ export default function GameRoute() {
           session={session}
           colors={theme}
           paused={paused}
-          onTogglePause={() => setPausedPuzzleId((current) => (current === activePuzzleId ? null : activePuzzleId ?? null))}
+          onTogglePause={() =>
+            setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)))
+          }
         />
         {width < 344 ? (
           <ScrollView
@@ -164,12 +218,7 @@ export default function GameRoute() {
       </View>
       <View style={styles.bottomControls}>
         {isOutcome ? (
-          <OutcomeNotice
-            status={completion}
-            colors={theme}
-            onRestart={confirmRestart}
-            onHome={homeFromOutcome}
-          />
+          <OutcomeNotice status={completion} colors={theme} onRestart={confirmRestart} onHome={homeFromOutcome} />
         ) : (
           <>
             <GameControls

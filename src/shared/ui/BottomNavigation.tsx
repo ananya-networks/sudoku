@@ -18,13 +18,30 @@ const tabIcons: Record<ActiveTab['label'] | DisabledTab['label'], LucideIcon> = 
   Personal: UserRound,
 };
 
-export function BottomNavigation({ colors = defaultColors }: { colors?: ThemeColors }) {
+export interface BottomNavigationPalette {
+  surface: string;
+  border: string;
+  accent: string;
+  textSecondary: string;
+  disabled: string;
+}
+
+export function BottomNavigation({
+  colors = defaultColors,
+  activeHref,
+  onTabPress,
+}: {
+  colors?: ThemeColors | BottomNavigationPalette;
+  activeHref?: '/' | '/profile';
+  onTabPress?: (href: '/' | '/profile') => void;
+}) {
   const pathname = usePathname();
+  const currentHref = activeHref ?? pathname;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
       {tabs.map((tab) => {
-        const selected = pathname === tab.href;
+        const selected = currentHref === tab.href;
         const Icon = tabIcons[tab.label];
         const color = 'disabled' in tab ? colors.disabled : selected ? colors.accent : colors.textSecondary;
         const label = (
@@ -34,19 +51,39 @@ export function BottomNavigation({ colors = defaultColors }: { colors?: ThemeCol
           </View>
         );
 
-        return 'disabled' in tab ? (
-          <View
-            key={tab.label}
-            style={styles.tab}
-            accessible
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ disabled: true }}
-          >
-            <Icon size={20} color={color} strokeWidth={2} />
-            {label}
-          </View>
-        ) : (
+        if ('disabled' in tab) {
+          return (
+            <View
+              key={tab.label}
+              style={styles.tab}
+              accessible
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ disabled: true }}
+            >
+              <Icon size={20} color={color} strokeWidth={2} />
+              {label}
+            </View>
+          );
+        }
+
+        if (onTabPress) {
+          return (
+            <Pressable
+              key={tab.label}
+              onPress={() => onTabPress(tab.href)}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+            >
+              <Icon size={20} color={color} strokeWidth={2} />
+              {label}
+            </Pressable>
+          );
+        }
+
+        return (
           <Link key={tab.label} href={tab.href} asChild>
             <Pressable
               style={styles.tab}

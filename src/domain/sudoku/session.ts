@@ -469,6 +469,27 @@ export function getRemainingDigitCounts(state: SudokuSessionState): { digit: num
   }));
 }
 
+/** Calculate whole-percentage move accuracy from valid placements and recorded mistakes. */
+export function getSessionAccuracy(state: SudokuSessionState): number {
+  const size = state.puzzle.geometry.size;
+  let validEntries = 0;
+
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      if (state.puzzle.givens[row]?.[column] === null && state.entries[row]?.[column]?.validity === 'valid') {
+        validEntries += 1;
+      }
+    }
+  }
+
+  const totalAttempts = validEntries + state.mistakes;
+  if (totalAttempts <= 0) {
+    return 100;
+  }
+
+  return Math.max(0, Math.min(100, Math.round((validEntries / totalAttempts) * 100)));
+}
+
 /**
  * Keep the selected digit while it still has placements left; once all valid
  * occurrences are placed, advance to the next digit with remaining > 0 or null.

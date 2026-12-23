@@ -185,22 +185,22 @@
 
 ---
 
-## Workstream 6 — Win/loss outcomes and themes
+## Workstream 6 — Win outcome and themes
 
-**Status:** TODO (design and implement later)  
+**Status:** Complete  
 **Depends on:** Workstream 5
 
 ### Tasks
 
-- [ ] Design and implement the full win congratulatory outcome screen and celebration animation across Default, Midnight, Rose, and Sage, showing newly earned achievements/rewards *(integrated with Workstream 8)* and returning to Home *(replaces basic `OutcomeNotice` win state)*.
-- [ ] Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes.
-- [ ] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, outcome screens, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Rose, and Sage *(e.g. Midnight `accent` vs `highlightText` contrast on valid board entries)*.
-- [ ] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for outcome screens, achievement/reward items, and theme states.
+- [x] Design and implement the full win congratulatory outcome screen and celebration animation across Default, Midnight, Rose, and Sage using `assets/gold-cup.png` (without top corner laurel branches), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration deferred to Workstream 8; replaces `OutcomeNotice` win state)*.
+- *(Moved to TODO)* Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes *(current release keeps inline `OutcomeNotice` for loss)*.
+- [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win outcome screen, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Rose, and Sage.
+- [x] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for the Win outcome screen and theme contrast audit.
 
 ### Exit criteria
 
-- [ ] Every win displays the congrats outcome screen, celebration animation, and applicable newly earned achievements/rewards before returning to Home; every mistake-limit loss offers Restart and Home.
-- [ ] All four themes (Default, Midnight, Rose, and Sage) render consistently across every screen and outcome state with verified contrast and non-color state distinction.
+- [x] Every win displays the congrats outcome screen, celebration animation, Time/Score/Accuracy/Mistakes/Hints Used summary, `Next Puzzle` action, and `BottomNavigation`; mistake-limit loss continues to offer Restart and Home.
+- [x] All four themes (Default, Midnight, Rose, and Sage) render consistently across every screen and the Win outcome state with verified contrast and non-color state distinction.
 
 ---
 
@@ -296,10 +296,10 @@
 - [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Rose, and Sage.
-- [ ] **Congratulation & game-finished outcomes:** Design and implement the congrats page, celebration animation, and full mistake-limit loss outcome layout across all four themes *(tracked in Workstream 6)*.
-- [ ] **Audio (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8).
-- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and outcome/achievement states after those layouts are designed *(tracked in Workstreams 6, 7, and 8)*.
+- [ ] **Mistake-limit loss outcome:** Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes *(moved from Workstream 6; inline `OutcomeNotice` remains in place for loss)*.
+- [ ] **Audio (`expo-audio`):** Specify and implement the short local congratulatory win sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
+- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8), plus integrating newly earned achievements onto the Win congrats screen.
+- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and loss/achievement states after those layouts are designed *(tracked in Workstreams 7 and 8)*.
 
 ---
 

@@ -31,20 +31,20 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | `background` | `#F4F5F9` | Screen background |
 | `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
 | `textPrimary` | `#28303E` | Main content and given digits |
-| `textSecondary` | `#697386` | Supporting copy and secondary labels |
-| `accent` | `#1B6CFB` | Primary actions, selected emphasis, and valid entered digits (`highlightText`) |
+| `textSecondary` | `#5D677A` | Supporting copy and secondary labels |
+| `accent` | `#1B6CFB` | Primary actions, selected emphasis, and valid entered digits (`highlightText` `#1455DC`) |
 | `border` | `#CCD3E0` | Card edges and board separators |
 | `disabled` | `#A8AFBC` | Disabled controls and labels |
 
 #### Theme variants
 
-| Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` | `border` | `disabled` |
+| Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` / `highlightText` | `border` | `disabled` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Midnight | `#0F1829` | `#1D2939` | `#E8EAED` | `#9A9EA7` | `#2DB8F3` | `#2F3E56` | `#788598` |
-| Rose | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#6B5B53` | `#EA6400` | `#E9D6C5` | `#A6958A` |
-| Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#566D61` | `#21784D` | `#D5E1D5` | `#95A69A` |
+| Midnight | `#0F1829` | `#1D2939` | `#E8EAED` | `#9A9EA7` | `#2DB8F3` / `#6CD3FF` | `#2F3E56` | `#788598` |
+| Rose | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#6B5B53` | `#C54E00` / `#A74100` | `#E9D6C5` | `#A6958A` |
+| Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#566D61` | `#21784D` / `#1C714A` | `#D5E1D5` | `#95A69A` |
 
-Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `error`, `success`, `gridLine`, `boxLine`, `pageGradient`, `resumeGradient`, and per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, and `difficultyCardGradients`. Distinguish errors and selection with more than color alone.
+Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `error`, `success`, `gridLine`, `boxLine`, `pageGradient`, `resumeGradient`, per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, `difficultyCardGradients`, and per-theme `win` outcome tokens (`heroGradient`, `headline`, `pillBg`, `pillText`, `cardBg`, `cardBorder`, `textPrimary`, `textSecondary`, `ctaGradient`, `ctaText`, `navActive`, matching `docs/layout/{default,midnight,rose,sage}/win.png`, including Rose's blush-pink and deep burgundy congrats palette). Distinguish errors and selection with more than color alone.
 
 ### 1.3 Typography
 
@@ -111,6 +111,7 @@ This pass defines component contracts for phone-portrait Home and Game Board. Ta
 | Digit keypad and key | Digits 1–9, remaining correct placements, selected digit; digit selection action | Single horizontal 9-key row; available, selected, and disabled at zero remaining. Disabled takes precedence; invalid entries do not reduce remaining count. | `minHeight: 62`; `30/34` (`500`) digit centered above `11/14` remaining count; fits available width cleanly |
 | Cell First / Digit First group | Current choice and choice-change action | Positioned between game controls and keypad (`modeRow`): `Remaining` label on the left, compact `Cell First` / `Digit First` pill toggle on the right (`Cell First` default). In Digit First with no digit selected, tapping an empty cell selects it. | `13/18` label, `999` pill radius with `12/15` buttons (`12pt` horizontal / `4pt` vertical padding) and `10pt` vertical `hitSlop`; `accent` / `onAccent` selected state |
 | Game control | Undo, Erase, Pencil, Auto Notes (`PencilSparkles`), Smart Hint (with hint count badge); callback and availability from session state | Positioned directly below the board inside bottom-anchored `bottomControls` as a single 5-column row. Enabled/disabled and selected states; Auto Notes fills candidates and skips valued cells; Smart Hint shows the current hint balance badge. | `48×48` circular icon badges with `12/16` labels below (`selectedCell` fill + `highlightText` when selected; `disabled` tint at `0.5` opacity) |
+| Win congrats screen | Completed puzzle difficulty, level, elapsed time, final score, accuracy, mistakes, hints used; `Next Puzzle` action and bottom tab navigation | Uses `assets/gold-cup.png` hero trophy (without corner laurel branches) with celebratory entrance animation (`Animated`, reduced-motion fallback), dynamic headline/subtitle, mode/level pill, full-width `TIME` card with stopwatch icon, full-width `SCORE` card (Weekly Best omitted), 3-column `Accuracy` / `Mistakes` / `Hints Used` row, `NEXT PUZZLE →` primary CTA, and `BottomNavigation` (`Home`, disabled `Explore`, `Personal`). Excludes worldwide percentile pill, global tournament ranking, and challenge rewards. | Uses `theme.win` semantic tokens (`heroGradient`, `headline`, `pillBg`/`pillText`, `cardBg`/`cardBorder`, `ctaGradient`/`ctaText`, `navActive`) across Default, Midnight, Rose (blush/burgundy per `rose/win.png`), and Sage; `≥48pt` CTA and tab targets; `tabular-nums` values |
 
 ---
 
@@ -129,11 +130,11 @@ These areas remain in Version 1 scope in [`design-document.md`](./design-documen
 - **Auto Complete UI:** Specify and implement the UI activation path and running feedback/animation on top of the existing engine and session-domain Auto Complete support without adding a standalone game-control button.
 - **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the explanation banner placement/dismissal in the game board UI.
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
-- **Congratulation & game-finished screens:** Separate congrats outcome layout, celebration animation, newly earned achievement/reward presentation, and full mistake-limit loss outcome layout.
+- **Mistake-limit loss outcome screen:** Full mistake-limit loss outcome layout across all four themes *(moved to TODO; current release retains basic inline `OutcomeNotice` for loss)*.
 - **Audio (`expo-audio`):** Short local congratulatory win sound asset, playback trigger when sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
-- **Settings & theme contrast audit:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, Reset Progress confirmation (including immediate preview and active selection indicators), and auditing contrast and state distinction across Default, Midnight, Rose, and Sage.
-- **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history).
-- **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Settings, Profile, and outcome/achievement states when those screens are designed.
+- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, Reset Progress confirmation (including immediate preview and active selection indicators).
+- **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history), plus integrating newly earned achievements onto the Win congrats screen.
+- **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Settings, Profile, and loss/achievement states when those screens are designed.
 
 ---
 
