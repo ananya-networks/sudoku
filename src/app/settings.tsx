@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react-native';
 import { AppScreen } from '../shared/ui/AppScreen';
 import { SurfaceCard } from '../shared/ui/SurfaceCard';
 import { useGameStore } from '../shared/state/gameStore';
-import { spacing, themes } from '../shared/theme/tokens';
+import { spacing, themes, typography } from '../shared/theme/tokens';
 
 export default function SettingsRoute() {
   const themeId = useGameStore((state) => state.theme);
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingRight: spacing.sm,
   },
-  backLink: { fontSize: 15, fontWeight: '600' },
-  title: { fontSize: 30, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 24 },
+  backLink: { ...typography.controlLabel },
+  title: { ...typography.pageTitle },
+  body: { ...typography.body },
 });

@@ -1,7 +1,7 @@
 import { Link, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Compass, House, UserRound, type LucideIcon } from 'lucide-react-native';
-import { colors as defaultColors, spacing, type ThemeColors } from '../theme/tokens';
+import { colors as defaultColors, spacing, typography, type ThemeColors } from '../theme/tokens';
 
 type ActiveTab = { href: '/' | '/profile'; label: 'Home' | 'Personal' };
 type DisabledTab = { href: '/explore'; label: 'Explore'; disabled: true };
@@ -123,8 +123,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   label: {
-    fontSize: 11,
-    fontWeight: '500',
+    ...typography.micro,
   },
   selectedLabel: { fontWeight: '700' },
   indicator: {

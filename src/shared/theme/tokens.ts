@@ -229,3 +229,22 @@ export const radii = {
   card: 20,
   control: 14,
 } as const;
+
+export const typography = {
+  display: { fontSize: 32, lineHeight: 38, fontWeight: '700' },
+  pageTitle: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
+  heroTitle: { fontSize: 28, lineHeight: 34, fontWeight: '800' },
+  statValue: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
+  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  metricValue: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  controlLabel: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  button: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  eyebrow: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  meta: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  micro: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  badge: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  keypadDigit: { fontSize: 30, lineHeight: 34, fontWeight: '500' },
+} as const;

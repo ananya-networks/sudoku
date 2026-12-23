@@ -48,16 +48,22 @@ Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `hig
 
 ### 1.3 Typography
 
-Use the platform system font stack for general app text; board digits and notes scale proportionally from cell size so they fit within their cells.
+Use the platform system font stack for general app text via shared `typography` tokens in `src/shared/theme/tokens.ts`; board digits and notes scale proportionally from cell size so they fit within their cells.
 
-| Role | Size / line height | Weight |
-| --- | --- | --- |
-| Greeting / display | 32 / 38 | 700 |
-| Page title | 30 / 36 | 700 |
-| Section title / card title | 20 / 26 | 700 |
-| Body | 16 / 24 | 400 |
-| Control label | 15 / 20 | 600 |
-| Caption | 13 / 18 | 500 |
+| Token | Role | Size / line height | Weight |
+| --- | --- | --- | --- |
+| `display` | Greeting / display | 32 / 38 | 700 |
+| `pageTitle` | Page title (`Personal`, `Settings`, `Game Over`) | 30 / 36 | 700 |
+| `heroTitle` | Win hero headline | 28 / 34 | 800 |
+| `statValue` | Win primary stat (`TIME`, `SCORE`) | 28 / 34 | 700 |
+| `sectionTitle` | Section title / card title / game header | 20 / 26 | 700 |
+| `body` / `bodyStrong` | Body copy / mode titles & links | 16 / 24 | 400 / 600 |
+| `metricValue` | Compact stat metric (`Accuracy`, `Mistakes`, `Hints Used`) | 16 / 20 | 700 |
+| `controlLabel` / `button` | Control label / primary CTA button | 15 / 20 | 600 / 700 |
+| `caption` | Supporting copy / pill label | 13 / 18 | 500 |
+| `eyebrow` / `meta` | Card eyebrow / status & control labels | 12 / 16 | 600 / 500 |
+| `micro` / `badge` | Tab & keypad sublabels / count badges | 11 / 14 | 500 / 700 |
+| `keypadDigit` | Digit keypad 1–9 | 30 / 34 | 500 |
 
 Keep text scalable. Do not fix container heights around text; allow labels to wrap or layouts to scroll when system text size increases.
 

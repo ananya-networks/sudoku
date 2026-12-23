@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight } from 'lucide-react-native';
 import { getSessionProgressPercent, type GameSession } from '../../domain/sudoku/session';
-import { spacing, type ThemeColors } from '../theme/tokens';
+import { spacing, typography, type ThemeColors } from '../theme/tokens';
 
 export interface LostOutcomeModalProps {
   session: GameSession;
@@ -138,15 +138,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   eyebrow: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...typography.eyebrow,
     fontWeight: '700',
     letterSpacing: 1,
     textAlign: 'center',
   },
   title: {
-    fontSize: 30,
-    lineHeight: 36,
+    ...typography.pageTitle,
     fontWeight: '800',
     textAlign: 'center',
   },
@@ -158,8 +156,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   progressTitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.caption,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -179,15 +176,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   progressValue: {
-    fontSize: 14,
-    lineHeight: 18,
+    ...typography.caption,
     fontWeight: '700',
   },
   tabularText: {
     fontVariant: ['tabular-nums'],
   },
   message: {
-    fontSize: 15,
+    ...typography.controlLabel,
     lineHeight: 22,
     fontWeight: '500',
     textAlign: 'center',
@@ -212,9 +208,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   primaryLabel: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '700',
+    ...typography.button,
     letterSpacing: 0.5,
   },
   secondaryButton: {
@@ -228,9 +222,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   secondaryLabel: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '700',
+    ...typography.button,
     letterSpacing: 0.5,
   },
   backButton: {
@@ -241,8 +233,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   backLabel: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typography.controlLabel,
   },
 });

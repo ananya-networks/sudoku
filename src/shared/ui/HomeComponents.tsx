@@ -3,7 +3,7 @@ import { Brain, CircleDot, Flame, PlayIcon, Smile, Sprout, Zap, type LucideIcon 
 import { LinearGradient } from 'expo-linear-gradient';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
-import { radii, spacing } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -181,19 +181,14 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   cardTitle: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
+    ...typography.eyebrow,
     letterSpacing: 0.6,
   },
   puzzleMode: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700',
+    ...typography.sectionTitle,
   },
   supporting: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.caption,
     fontWeight: '400',
   },
   actionPress: {
@@ -212,8 +207,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.control,
   },
   actionLabel: {
-    fontSize: 14,
-    lineHeight: 18,
+    ...typography.caption,
     fontWeight: '600',
   },
   modeRow: {
@@ -250,9 +244,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   modeLabel: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '600',
+    ...typography.bodyStrong,
   },
   levelLabel: {
     alignSelf: 'flex-start',
@@ -260,8 +252,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 2,
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '700',
+    ...typography.badge,
   },
 });

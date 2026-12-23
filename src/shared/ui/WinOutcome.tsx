@@ -4,7 +4,7 @@ import { ArrowRight, Lightbulb, Target, Timer, Trophy, X } from 'lucide-react-na
 import { getSessionAccuracy, type GameSession } from '../../domain/sudoku/session';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
-import { radii, spacing } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { AppScreen } from './AppScreen';
 import { BottomNavigation } from './BottomNavigation';
 import { formatTime } from './GameComponents';
@@ -202,15 +202,12 @@ const styles = StyleSheet.create({
     height: 152,
   },
   headline: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
+    ...typography.heroTitle,
     letterSpacing: 0.6,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
+    ...typography.controlLabel,
     fontWeight: '500',
     textAlign: 'center',
   },
@@ -221,8 +218,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   modePillText: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.caption,
     fontWeight: '600',
   },
   cardsStack: {
@@ -246,15 +242,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   cardEyebrow: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
+    ...typography.eyebrow,
     letterSpacing: 0.7,
   },
   primaryStatValue: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
+    ...typography.statValue,
   },
   statBadgeCircle: {
     width: 48,
@@ -297,14 +289,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   metricValue: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '700',
+    ...typography.metricValue,
   },
   metricLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '500',
+    ...typography.micro,
   },
   metricDivider: {
     width: 1,
@@ -331,9 +319,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.control + 2,
   },
   ctaLabel: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '700',
+    ...typography.button,
     letterSpacing: 0.6,
   },
 });

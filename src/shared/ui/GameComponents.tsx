@@ -1,10 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw, Settings } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Eraser,
+  Lightbulb,
+  Pause,
+  Pencil,
+  PencilSparkles,
+  Play,
+  RotateCcw,
+  Settings,
+} from 'lucide-react-native';
 import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
-import { radii, spacing } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -77,7 +87,9 @@ export function GameStatus({
       <View style={styles.statusLeft}>
         <Text style={[styles.statusMistakes, styles.tabularText, { color: colors.textSecondary }]}>
           Mistakes{' '}
-          <Text style={[hasMistake && styles.statusMetaStrong, { color: hasMistake ? colors.error : colors.textSecondary }]}>
+          <Text
+            style={[hasMistake && styles.statusMetaStrong, { color: hasMistake ? colors.error : colors.textSecondary }]}
+          >
             {state.mistakeLimit === null ? `${state.mistakes}` : `${state.mistakes}/${state.mistakeLimit}`}
           </Text>
         </Text>
@@ -155,9 +167,7 @@ export function SudokuBoard9x9({
   }, []);
 
   const activeConflict = session.lastConflict ?? null;
-  const conflictKeys = new Set(
-    (activeConflict?.animatedCells ?? []).map(({ row, column }) => `${row}-${column}`),
-  );
+  const conflictKeys = new Set((activeConflict?.animatedCells ?? []).map(({ row, column }) => `${row}-${column}`));
 
   return (
     <View style={[styles.board, { width: boardWidth, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
@@ -253,13 +263,7 @@ function ConflictPulseOverlay({
   );
 }
 
-function ConflictShakeDigit({
-  conflictId,
-  children,
-}: {
-  conflictId: number;
-  children: ReactNode;
-}) {
+function ConflictShakeDigit({ conflictId, children }: { conflictId: number; children: ReactNode }) {
   const [shakeAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -434,7 +438,13 @@ export function InputModeGroup({
                 pressed && !selected && { backgroundColor: colors.selectedCell },
               ]}
             >
-              <Text style={[styles.modeButtonText, selected && styles.modeButtonTextSelected, { color: selected ? colors.onAccent : colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.modeButtonText,
+                  selected && styles.modeButtonTextSelected,
+                  { color: selected ? colors.onAccent : colors.textSecondary },
+                ]}
+              >
                 {label}
               </Text>
             </Pressable>
@@ -470,7 +480,10 @@ export function DigitKeypad({
             onPress={() => onDigitPress(digit)}
             style={({ pressed }) => [
               styles.digitKey,
-              { backgroundColor: selected ? colors.selectedCell : colors.surface, borderColor: selected ? colors.accent : colors.border },
+              {
+                backgroundColor: selected ? colors.selectedCell : colors.surface,
+                borderColor: selected ? colors.accent : colors.border,
+              },
               disabled && { backgroundColor: colors.background, borderColor: colors.border },
               pressed && !disabled && { opacity: 0.7 },
             ]}
@@ -602,7 +615,9 @@ function ControlIcon({ action, color }: { action: GameControlAction; color: stri
 }
 
 export function formatTime(seconds: number): string {
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const minutes = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0');
   const remainingSeconds = (seconds % 60).toString().padStart(2, '0');
   return `${minutes}:${remainingSeconds}`;
 }
@@ -610,45 +625,143 @@ export function formatTime(seconds: number): string {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   headerTitleWrap: { flex: 1, minWidth: 0 },
-  headerTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
+  headerTitle: { ...typography.sectionTitle, textAlign: 'center' },
   headerIconAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  settingsCircle: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  statusBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.xs },
+  settingsCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs,
+  },
   statusLeft: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center' },
   statusMiddle: { alignItems: 'center', justifyContent: 'center' },
-  statusEnd: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs },
-  statusMistakes: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  statusScore: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  statusSubtle: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  pauseButton: { width: 24, height: 24, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  statusEnd: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+  },
+  statusMistakes: { ...typography.meta },
+  statusScore: { ...typography.controlLabel, fontWeight: '500' },
+  statusSubtle: { ...typography.meta },
+  pauseButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   statusMetaStrong: { fontWeight: '700' },
   tabularText: { fontVariant: ['tabular-nums'] },
-  board: { alignSelf: 'center', aspectRatio: 1, flexDirection: 'column', borderRadius: 10, borderWidth: 2, overflow: 'hidden' },
+  board: {
+    alignSelf: 'center',
+    aspectRatio: 1,
+    flexDirection: 'column',
+    borderRadius: 10,
+    borderWidth: 2,
+    overflow: 'hidden',
+  },
   boardRow: { flex: 1, flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cellValue: { fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  notesGrid: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'stretch' },
-  note: { width: '33.333%', height: '33.333%', textAlign: 'center', textAlignVertical: 'center', fontWeight: '500', fontVariant: ['tabular-nums'] },
+  notesGrid: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    bottom: 1,
+    left: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'stretch',
+  },
+  note: {
+    width: '33.333%',
+    height: '33.333%',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
   selectedBorder: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, borderWidth: 2 },
   digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 2, bottom: 2 },
-  modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md, paddingHorizontal: 2 },
-  remainingLabel: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
-  modeGroup: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999 },
-  modeButton: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999 },
-  modeButtonText: { fontSize: 12, lineHeight: 15, fontWeight: '500' },
+  modeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+    paddingHorizontal: 2,
+  },
+  remainingLabel: { ...typography.caption },
+  modeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    padding: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
+  },
+  modeButton: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  modeButtonText: { ...typography.meta, lineHeight: 15 },
   modeButtonTextSelected: { fontWeight: '600' },
   keypad: { flexDirection: 'row', gap: spacing.xs, alignItems: 'stretch' },
-  digitKey: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 2, paddingBottom: 4, paddingHorizontal: 1, borderWidth: 1, borderRadius: radii.control - 2 },
+  digitKey: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 62,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingTop: 2,
+    paddingBottom: 4,
+    paddingHorizontal: 1,
+    borderWidth: 1,
+    borderRadius: radii.control - 2,
+  },
   digitWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
-  digitText: { fontSize: 30, lineHeight: 34, fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  remainingText: { fontSize: 11, lineHeight: 14, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  digitText: { ...typography.keypadDigit, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  remainingText: { ...typography.micro, fontWeight: '400', textAlign: 'center', fontVariant: ['tabular-nums'] },
   controls: { flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-start' },
   controlItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
-  controlIconCircle: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  hintBadge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  hintBadgeText: { fontSize: 11, lineHeight: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  controlIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hintBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hintBadgeText: { ...typography.badge, lineHeight: 13, fontVariant: ['tabular-nums'] },
   controlDisabled: { opacity: 0.5 },
   controlPressed: { opacity: 0.7 },
-  controlText: { fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
+  controlText: { ...typography.meta, textAlign: 'center' },
   controlTextSelected: { fontWeight: '700' },
 });

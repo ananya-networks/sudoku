@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors as defaultColors, radii, spacing, type ThemeColors } from '../theme/tokens';
+import { colors as defaultColors, radii, spacing, typography, type ThemeColors } from '../theme/tokens';
 
 type SurfaceCardProps = PropsWithChildren<{
   title: string;
@@ -24,7 +24,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
+    ...typography.sectionTitle,
   },
 });

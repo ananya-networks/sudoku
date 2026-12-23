@@ -6,7 +6,7 @@ import { BottomNavigation } from '../shared/ui/BottomNavigation';
 import { BrandLogoMark, ContinuePuzzleCard, DifficultyModeCard } from '../shared/ui/HomeComponents';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { useGameStore } from '../shared/state/gameStore';
-import { themes, spacing } from '../shared/theme/tokens';
+import { themes, spacing, typography } from '../shared/theme/tokens';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -54,14 +54,10 @@ export default function HomeRoute() {
     };
 
     if (activeSession?.state.completion.status === 'in-progress') {
-      Alert.alert(
-        'Start a new game?',
-        'Your current puzzle will be replaced.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'New Game', style: 'destructive', onPress: confirmStart },
-        ],
-      );
+      Alert.alert('Start a new game?', 'Your current puzzle will be replaced.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'New Game', style: 'destructive', onPress: confirmStart },
+      ]);
       return;
     }
     confirmStart();
@@ -112,10 +108,10 @@ export default function HomeRoute() {
 const styles = StyleSheet.create({
   greetingBlock: { gap: spacing.xs },
   brandGreetingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  heading: { flexShrink: 1, fontSize: 32, lineHeight: 38, fontWeight: '700' },
-  subtitle: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
+  heading: { flexShrink: 1, ...typography.display },
+  subtitle: { ...typography.body },
   bottomSection: { marginTop: 'auto', gap: spacing.lg },
   newGameSection: { gap: spacing.sm },
-  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  sectionTitle: { ...typography.sectionTitle },
   modeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

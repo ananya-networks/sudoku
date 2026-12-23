@@ -4,7 +4,7 @@ import { AppScreen } from '../shared/ui/AppScreen';
 import { BottomNavigation } from '../shared/ui/BottomNavigation';
 import { SurfaceCard } from '../shared/ui/SurfaceCard';
 import { useGameStore } from '../shared/state/gameStore';
-import { themes } from '../shared/theme/tokens';
+import { themes, typography } from '../shared/theme/tokens';
 
 export default function ProfileRoute() {
   const themeId = useGameStore((state) => state.theme);
@@ -26,7 +26,7 @@ export default function ProfileRoute() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 30, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 24 },
-  settingsLink: { fontSize: 16, fontWeight: '600' },
+  title: { ...typography.pageTitle },
+  body: { ...typography.body },
+  settingsLink: { ...typography.bodyStrong },
 });
