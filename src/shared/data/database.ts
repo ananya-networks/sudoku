@@ -8,8 +8,7 @@ const initialSchemaSql = `
     mistake_limit_enabled INTEGER NOT NULL DEFAULT 1 CHECK (mistake_limit_enabled IN (0, 1)),
     mistake_limit INTEGER NOT NULL DEFAULT 5 CHECK (mistake_limit >= 1),
     sound_effects_enabled INTEGER NOT NULL DEFAULT 1 CHECK (sound_effects_enabled IN (0, 1)),
-    theme_id TEXT NOT NULL DEFAULT 'default',
-    board_number_size INTEGER NOT NULL DEFAULT 1 CHECK (board_number_size BETWEEN 0 AND 2)
+    theme_id TEXT NOT NULL DEFAULT 'default'
   );
 
   INSERT INTO v1_settings (id) VALUES (1);

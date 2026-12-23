@@ -44,6 +44,7 @@ interface GameStore {
   pencilEnabled: boolean;
   mistakeLimitEnabled: boolean;
   mistakeLimit: number;
+  soundEffectsEnabled: boolean;
   hintInventory: HintInventory;
   availableHints: number;
   theme: ThemeId;
@@ -51,6 +52,7 @@ interface GameStore {
   restartActiveGame: () => void;
   abandonActiveGame: () => void;
   setMistakeLimitEnabled: (enabled: boolean) => void;
+  setSoundEffectsEnabled: (enabled: boolean) => void;
   setInputMode: (mode: InputMode) => void;
   setSelectedDigit: (digit: number | null) => void;
   tapCell: (cell: CellPosition) => void;
@@ -61,6 +63,7 @@ interface GameStore {
   undo: () => void;
   smartHint: () => void;
   tick: () => void;
+  setTheme: (theme: ThemeId) => void;
   cycleTheme: () => void;
 }
 
@@ -107,6 +110,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   pencilEnabled: false,
   mistakeLimitEnabled: true,
   mistakeLimit: DEFAULT_MISTAKE_LIMIT,
+  soundEffectsEnabled: true,
   hintInventory: initialHintInventory,
   availableHints: initialHintInventory.balance,
   theme: 'default',
@@ -165,6 +169,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         activeSession: state.activeSession ? applyMistakeLimit(state.activeSession, limit) : null,
       };
     }),
+  setSoundEffectsEnabled: (soundEffectsEnabled) => set({ soundEffectsEnabled }),
   setInputMode: (inputMode) => set({ inputMode, selectedDigit: null }),
   setSelectedDigit: (selectedDigit) => set({ selectedDigit }),
 
@@ -255,6 +260,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       activeSession: { ...session, state: { ...session.state, elapsedSeconds: session.state.elapsedSeconds + 1 } },
     });
   },
+  setTheme: (theme) => set({ theme }),
   cycleTheme: () => {
     const index = themeIds.indexOf(get().theme);
     set({ theme: themeIds[(index + 1) % themeIds.length] ?? 'default' });

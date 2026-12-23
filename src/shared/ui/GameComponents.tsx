@@ -1,16 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  ArrowLeft,
-  Eraser,
-  Lightbulb,
-  Pause,
-  Pencil,
-  PencilSparkles,
-  Play,
-  RotateCcw,
-  Settings,
-} from 'lucide-react-native';
+import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw } from 'lucide-react-native';
+import { SettingsIconButton } from './SettingsComponents';
 import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
@@ -53,16 +44,7 @@ export function GameHeader({
           {difficultyLabels[difficulty]} · Lv {level}
         </Text>
       </View>
-      <Pressable
-        onPress={onSettings}
-        accessibilityRole="button"
-        accessibilityLabel="Settings"
-        style={({ pressed }) => [styles.headerIconAction, pressed && { opacity: 0.65 }]}
-      >
-        <View style={[styles.settingsCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Settings size={20} color={colors.textPrimary} strokeWidth={1.9} />
-        </View>
-      </Pressable>
+      <SettingsIconButton colors={colors} onPress={onSettings} />
     </View>
   );
 }
@@ -629,14 +611,6 @@ const styles = StyleSheet.create({
   headerIconAction: {
     width: sizes.touchTarget,
     height: sizes.touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingsCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.pill,
-    borderWidth: borderWidths.thin,
     alignItems: 'center',
     justifyContent: 'center',
   },

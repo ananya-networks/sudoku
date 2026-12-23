@@ -206,20 +206,20 @@
 
 ## Workstream 7 — Settings
 
-**Status:** TODO (design and implement later)
+**Status:** Complete  
 **Depends on:** Workstreams 5 and 6
 
 ### Tasks
 
-- [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
-- [ ] Add the sound-effects on/off setting, enabled by default.
-- [ ] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, and Sage *(connected to `gameStore` theme state)*.
-- [ ] Provide Settings entry points on Gameplay and Profile.
+- [x] Add the mistake-limit on/off setting, enabled by default at five mistakes.
+- [x] Add the sound-effects on/off setting, enabled by default.
+- [x] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, and Sage *(connected to `gameStore` theme state)*.
+- [x] Provide Settings entry points on Home, Gameplay, and Profile.
 
 ### Exit criteria
 
-- [ ] Settings are reachable from both required pages and affect gameplay.
-- [ ] Settings affect the active app session; relaunch persistence is verified in Workstream 9.
+- [x] Settings are reachable from Home, Gameplay, and Profile and affect gameplay.
+- [x] Settings affect the active app session; relaunch persistence is verified in Workstream 9.
 
 ---
 
@@ -296,8 +296,8 @@
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Warm Cream, and Sage.
 - [ ] **Win achievements integration:** Display newly earned achievements and applicable rewards on the Win congrats screen once Workstream 8 defines and unlocks achievements.
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme-selector UI) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8).
-- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and loss/achievement states after those layouts are designed *(tracked in Workstreams 7 and 8)*.
+- [ ] **Profile:** Design Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstream 8).
+- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Profile and achievement states after that layout is designed *(tracked in Workstream 8)*.
 
 ---
 

@@ -4,6 +4,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { AppScreen } from '../shared/ui/AppScreen';
 import { BottomNavigation } from '../shared/ui/BottomNavigation';
 import { BrandLogoMark, ContinuePuzzleCard, DifficultyModeCard } from '../shared/ui/HomeComponents';
+import { SettingsIconButton } from '../shared/ui/SettingsComponents';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { useGameStore } from '../shared/state/gameStore';
 import { themes, spacing, typography } from '../shared/theme/tokens';
@@ -67,8 +68,11 @@ export default function HomeRoute() {
     <AppScreen footer={<BottomNavigation colors={theme} />} colors={theme} contentGap={spacing.lg}>
       <View style={styles.greetingBlock}>
         <View style={styles.brandGreetingRow}>
-          <BrandLogoMark colors={theme} />
-          <Text style={[styles.heading, { color: theme.textPrimary }]}>{getGreeting()}</Text>
+          <View style={styles.brandGreetingLeft}>
+            <BrandLogoMark colors={theme} />
+            <Text style={[styles.heading, { color: theme.textPrimary }]}>{getGreeting()}</Text>
+          </View>
+          <SettingsIconButton colors={theme} onPress={() => router.push('/settings')} />
         </View>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>A little focus goes a long way.</Text>
       </View>
@@ -107,7 +111,8 @@ export default function HomeRoute() {
 
 const styles = StyleSheet.create({
   greetingBlock: { gap: spacing.xs },
-  brandGreetingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandGreetingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  brandGreetingLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   heading: { flexShrink: 1, ...typography.display },
   subtitle: { ...typography.body },
   bottomSection: { marginTop: 'auto', gap: spacing.lg },

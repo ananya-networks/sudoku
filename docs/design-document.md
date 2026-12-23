@@ -52,7 +52,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - If a puzzle is in progress, require confirmation before replacing it with a new game.
 - Before gameplay, allow the player to choose one of the six difficulty modes.
 - When a mode is selected, pick the next unused puzzle from that mode's shuffled pool. Do not gate puzzle selection on level or require a set number of wins before offering another puzzle.
-- Show a greeting message with an inspirational quote directly below it.
+- Show a greeting message with an inspirational quote directly below it, and provide a Settings icon entry point at the top right.
 
 ### 3.2 Gameplay Page Requirements
 
@@ -92,7 +92,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Provide a control to enable or disable the mistake limit, as specified in Section 4.7.
 - Provide a sound-effects on/off control; sound effects are on by default.
 - Allow theme selection.
-- Make Settings reachable from both the Gameplay page and Profile.
+- Make Settings reachable from Home, Gameplay, and Profile.
 
 ### 3.5 Sudoku Engine and Puzzle Generator Requirements
 
