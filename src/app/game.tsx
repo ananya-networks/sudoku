@@ -89,7 +89,7 @@ export default function GameRoute() {
 
   if (!session) {
     return (
-      <AppScreen backgroundColor={theme.background}>
+      <AppScreen colors={theme}>
         <Text style={{ color: theme.textSecondary }}>Preparing a puzzle…</Text>
       </AppScreen>
     );
@@ -159,7 +159,7 @@ export default function GameRoute() {
     }
   }
 
-  if (completion === 'won' || __DEV__) {
+  if (completion === 'won') {
     const completedLevel = Math.max(1, levelsByMode[session.state.puzzle.difficulty] - 1);
     return (
       <WinOutcomeView
@@ -186,7 +186,7 @@ export default function GameRoute() {
   );
 
   return (
-    <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient} contentGap={spacing.xs}>
+    <AppScreen colors={theme} contentGap={spacing.xs}>
       <GameHeader
         difficulty={session.state.puzzle.difficulty}
         level={levelsByMode[session.state.puzzle.difficulty]}

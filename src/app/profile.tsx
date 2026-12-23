@@ -11,11 +11,7 @@ export default function ProfileRoute() {
   const theme = themes[themeId];
 
   return (
-    <AppScreen
-      footer={<BottomNavigation colors={theme} />}
-      backgroundColor={theme.background}
-      backgroundGradient={theme.pageGradient}
-    >
+    <AppScreen footer={<BottomNavigation colors={theme} />} colors={theme}>
       <Text style={[styles.title, { color: theme.textPrimary }]}>Personal</Text>
       <SurfaceCard title="Your progress" colors={theme}>
         <Text style={[styles.body, { color: theme.textSecondary }]}>

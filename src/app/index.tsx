@@ -68,7 +68,7 @@ export default function HomeRoute() {
   }
 
   return (
-    <AppScreen footer={<BottomNavigation colors={theme} />} backgroundColor={theme.background} backgroundGradient={theme.pageGradient} contentGap={spacing.lg}>
+    <AppScreen footer={<BottomNavigation colors={theme} />} colors={theme} contentGap={spacing.lg}>
       <View style={styles.greetingBlock}>
         <View style={styles.brandGreetingRow}>
           <BrandLogoMark colors={theme} />

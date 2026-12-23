@@ -68,9 +68,7 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
 
   return (
     <AppScreen
-      backgroundColor={winColors.heroGradient[3]}
-      backgroundGradient={winColors.heroGradient}
-      backgroundGradientLocations={[0, 0.25, 0.55, 1]}
+      colors={colors}
       contentGap={spacing.md}
       footer={
         <BottomNavigation

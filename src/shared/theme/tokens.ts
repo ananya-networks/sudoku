@@ -17,7 +17,7 @@ export const themes = {
     success: '#2F7A55',
     gridLine: '#CCD3E0',
     boxLine: '#34435C',
-    pageGradient: ['#EFF4F7', '#F4F5F9'] as const,
+    pageGradient: ['#B9D8F8', '#DAEAFD', '#F2F7FD', '#FFFFFF'] as const,
     resumeGradient: ['#3D8BFF', '#1B6CFB'] as const,
     difficultyCardGradients: {
       beginner: ['#EAFBF0', '#F0FCF4'],
@@ -44,7 +44,6 @@ export const themes = {
       extreme: '#FADDF2',
     },
     win: {
-      heroGradient: ['#B9D8F8', '#DAEAFD', '#F2F7FD', '#FFFFFF'] as const,
       headline: '#1A56DB',
       subtitle: '#4A5568',
       pillBg: '#DCE8FD',
@@ -80,7 +79,7 @@ export const themes = {
     success: '#55C792',
     gridLine: '#2F3E56',
     boxLine: '#8AA1C1',
-    pageGradient: ['#0F1626', '#0B1220'] as const,
+    pageGradient: ['#1B2A4A', '#142038', '#0F172A', '#0B1120'] as const,
     resumeGradient: ['#3FC4FA', '#26A9E8'] as const,
     difficultyCardGradients: {
       beginner: ['#143338', '#112A2F'],
@@ -107,7 +106,6 @@ export const themes = {
       extreme: '#472B54',
     },
     win: {
-      heroGradient: ['#1B2A4A', '#142038', '#0F172A', '#0B1120'] as const,
       headline: '#FFFFFF',
       subtitle: '#B4BCC8',
       pillBg: '#1E2E46',
@@ -143,7 +141,7 @@ export const themes = {
     success: '#2F7A55',
     gridLine: '#E9D6C5',
     boxLine: '#634A3C',
-    pageGradient: ['#FFF8ED', '#FEF2E4'] as const,
+    pageGradient: ['#F2C2CE', '#F8DCE3', '#FCF1F4', '#FFF9FA'] as const,
     resumeGradient: ['#D85E0A', '#B84700'] as const,
     difficultyCardGradients: {
       beginner: ['#E6EECF', '#DCE5BC'],
@@ -170,7 +168,6 @@ export const themes = {
       extreme: '#F5CADA',
     },
     win: {
-      heroGradient: ['#F2C2CE', '#F8DCE3', '#FCF1F4', '#FFF9FA'] as const,
       headline: '#7A1832',
       subtitle: '#6D4F57',
       pillBg: '#F4DDE2',
@@ -206,7 +203,7 @@ export const themes = {
     success: '#21784D',
     gridLine: '#D5E1D5',
     boxLine: '#2B6247',
-    pageGradient: ['#EEF5ED', '#F3F4EE'] as const,
+    pageGradient: ['#A3C9B5', '#CDE2D7', '#EEF5F1', '#F9FCFA'] as const,
     resumeGradient: ['#338B60', '#1C6A44'] as const,
     difficultyCardGradients: {
       beginner: ['#E0EEDF', '#E8F3E7'],
@@ -233,7 +230,6 @@ export const themes = {
       extreme: '#E4CFD4',
     },
     win: {
-      heroGradient: ['#A3C9B5', '#CDE2D7', '#EEF5F1', '#F9FCFA'] as const,
       headline: '#184E33',
       subtitle: '#4B6356',
       pillBg: '#D6E6DA',

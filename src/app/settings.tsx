@@ -11,7 +11,7 @@ export default function SettingsRoute() {
   const theme = themes[themeId];
 
   return (
-    <AppScreen backgroundColor={theme.background} backgroundGradient={theme.pageGradient}>
+    <AppScreen colors={theme}>
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))}
         accessibilityRole="button"
