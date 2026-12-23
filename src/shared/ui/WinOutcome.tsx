@@ -61,8 +61,8 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
   const difficultyLabel = difficultyLabels[state.puzzle.difficulty];
 
   const cardSurfaceStyle = {
-    backgroundColor: winColors.cardBg,
-    borderColor: winColors.cardBorder,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     shadowColor: colors.shadow,
   };
 
@@ -70,19 +70,7 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
     <AppScreen
       colors={colors}
       contentGap={spacing.md}
-      footer={
-        <BottomNavigation
-          activeHref="/"
-          onTabPress={onNavigateTab}
-          colors={{
-            surface: winColors.navBg,
-            border: winColors.navBorder,
-            accent: winColors.navActive,
-            textSecondary: winColors.navInactive,
-            disabled: winColors.navDisabled,
-          }}
-        />
-      }
+      footer={<BottomNavigation colors={colors} activeHref="/" onTabPress={onNavigateTab} />}
     >
       <View style={styles.heroSection}>
         <View style={styles.trophyWrap}>
@@ -95,9 +83,9 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
         </View>
 
         <Text style={[styles.headline, { color: winColors.headline }]}>{title}</Text>
-        <Text style={[styles.subtitle, { color: winColors.subtitle }]}>{subtitle}</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
         <View style={[styles.modePill, { backgroundColor: winColors.pillBg }]}>
-          <Text style={[styles.modePillText, { color: winColors.pillText }]}>
+          <Text style={[styles.modePillText, { color: colors.textPrimary }]}>
             {difficultyLabel} • Lv {level}
           </Text>
         </View>
@@ -106,8 +94,8 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
       <View style={styles.cardsStack}>
         <View style={[styles.primaryStatCard, cardSurfaceStyle]}>
           <View style={styles.statTextColumn}>
-            <Text style={[styles.cardEyebrow, { color: winColors.textSecondary }]}>TIME</Text>
-            <Text style={[styles.primaryStatValue, styles.tabularText, { color: winColors.textPrimary }]}>
+            <Text style={[styles.cardEyebrow, { color: colors.textSecondary }]}>TIME</Text>
+            <Text style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}>
               {formatTime(state.elapsedSeconds)}
             </Text>
           </View>
@@ -118,8 +106,8 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
 
         <View style={[styles.primaryStatCard, cardSurfaceStyle]}>
           <View style={styles.statTextColumn}>
-            <Text style={[styles.cardEyebrow, { color: winColors.textSecondary }]}>SCORE</Text>
-            <Text style={[styles.primaryStatValue, styles.tabularText, { color: winColors.textPrimary }]}>
+            <Text style={[styles.cardEyebrow, { color: colors.textSecondary }]}>SCORE</Text>
+            <Text style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}>
               {state.score.toLocaleString()}
             </Text>
           </View>
@@ -134,42 +122,40 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
               <Target size={16} color={winColors.headline} strokeWidth={2.2} />
             </View>
             <View style={styles.metricTextGroup}>
-              <Text style={[styles.metricValue, styles.tabularText, { color: winColors.textPrimary }]}>
-                {accuracy}%
-              </Text>
-              <Text style={[styles.metricLabel, { color: winColors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>{accuracy}%</Text>
+              <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
                 Accuracy
               </Text>
             </View>
           </View>
 
-          <View style={[styles.metricDivider, { backgroundColor: winColors.cardBorder }]} />
+          <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
 
           <View style={styles.metricColumn}>
             <View style={[styles.metricIconCircle, { backgroundColor: `${colors.error}1A` }]}>
               <X size={16} color={colors.error} strokeWidth={2.5} />
             </View>
             <View style={styles.metricTextGroup}>
-              <Text style={[styles.metricValue, styles.tabularText, { color: winColors.textPrimary }]}>
+              <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>
                 {state.mistakes}
               </Text>
-              <Text style={[styles.metricLabel, { color: winColors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
                 Mistakes
               </Text>
             </View>
           </View>
 
-          <View style={[styles.metricDivider, { backgroundColor: winColors.cardBorder }]} />
+          <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
 
           <View style={styles.metricColumn}>
             <View style={[styles.metricIconCircle, { backgroundColor: `${colors.difficultyAccents.medium}22` }]}>
               <Lightbulb size={16} color={colors.difficultyAccents.medium} strokeWidth={2.2} />
             </View>
             <View style={styles.metricTextGroup}>
-              <Text style={[styles.metricValue, styles.tabularText, { color: winColors.textPrimary }]}>
+              <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>
                 {state.hintsUsed}
               </Text>
-              <Text style={[styles.metricLabel, { color: winColors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
                 Hints Used
               </Text>
             </View>
@@ -185,13 +171,13 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
           style={({ pressed }) => [styles.ctaPress, pressed && { opacity: 0.85 }]}
         >
           <LinearGradient
-            colors={winColors.ctaGradient}
+            colors={colors.primaryGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.ctaGradient}
           >
-            <Text style={[styles.ctaLabel, { color: winColors.ctaText }]}>NEXT PUZZLE</Text>
-            <ArrowRight size={18} color={winColors.ctaText} strokeWidth={2.5} />
+            <Text style={[styles.ctaLabel, { color: colors.onAccent }]}>NEXT PUZZLE</Text>
+            <ArrowRight size={18} color={colors.onAccent} strokeWidth={2.5} />
           </LinearGradient>
         </Pressable>
       </View>

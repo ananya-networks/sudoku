@@ -1,14 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  Brain,
-  CircleDot,
-  Flame,
-  PlayIcon,
-  Smile,
-  Sprout,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Brain, CircleDot, Flame, PlayIcon, Smile, Sprout, Zap, type LucideIcon } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
@@ -44,9 +35,7 @@ export function BrandLogoMark({ colors }: { colors: ThemeColors }) {
             key={index}
             style={[
               styles.logoCell,
-              isDiagonal
-                ? { backgroundColor: colors.accent }
-                : { borderWidth: 1.5, borderColor: colors.boxLine },
+              isDiagonal ? { backgroundColor: colors.accent } : { borderWidth: 1.5, borderColor: colors.boxLine },
             ]}
           />
         );
@@ -73,7 +62,9 @@ export function ContinuePuzzleCard({
   onResume,
 }: ContinuePuzzleCardProps) {
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow }]}>
+    <View
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadow }]}
+    >
       <View style={styles.continueDetails}>
         <Text style={[styles.cardTitle, { color: colors.textSecondary }]}>CONTINUE PUZZLE</Text>
         <Text style={[styles.puzzleMode, { color: colors.textPrimary }]}>
@@ -91,7 +82,7 @@ export function ContinuePuzzleCard({
         style={({ pressed }) => [styles.actionPress, pressed && { opacity: 0.78 }]}
       >
         <LinearGradient
-          colors={colors.resumeGradient}
+          colors={colors.primaryGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.action}
@@ -147,10 +138,7 @@ export function DifficultyModeCard({ colors, mode, level, selected, onPress }: D
         <View style={styles.modeTextColumn}>
           <Text style={[styles.modeLabel, { color: colors.textPrimary }]}>{label}</Text>
           <Text
-            style={[
-              styles.levelLabel,
-              { color: modeAccent, backgroundColor: colors.difficultyBadgeBackgrounds[mode] },
-            ]}
+            style={[styles.levelLabel, { color: modeAccent, backgroundColor: colors.difficultyBadgeBackgrounds[mode] }]}
           >
             Lv {level}
           </Text>

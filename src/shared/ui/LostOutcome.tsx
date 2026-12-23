@@ -25,23 +25,23 @@ export function LostOutcomeModal({ session, colors, onRestart, onNewGame, onBack
         style={[
           styles.card,
           {
-            backgroundColor: lostColors.cardBg,
-            borderColor: lostColors.cardBorder,
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
             shadowColor: colors.shadow,
           },
         ]}
       >
         <View style={styles.headerBlock}>
-          <Text style={[styles.eyebrow, { color: lostColors.eyebrow }]}>MISTAKE LIMIT REACHED</Text>
-          <Text style={[styles.title, { color: lostColors.title }]}>Game Over</Text>
+          <Text style={[styles.eyebrow, { color: colors.highlightText }]}>MISTAKE LIMIT REACHED</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Game Over</Text>
         </View>
 
-        <View style={[styles.progressBox, { backgroundColor: lostColors.progressBg }]}>
-          <Text style={[styles.progressTitle, { color: lostColors.progressLabel }]}>Current Progress</Text>
+        <View style={[styles.progressBox, { backgroundColor: colors.background }]}>
+          <Text style={[styles.progressTitle, { color: colors.textSecondary }]}>Current Progress</Text>
           <View style={styles.progressRow}>
             <View
               accessible
-              style={[styles.progressTrack, { backgroundColor: lostColors.progressTrack }]}
+              style={[styles.progressTrack, { backgroundColor: colors.border }]}
               accessibilityRole="progressbar"
               accessibilityValue={{ min: 0, max: 100, now: progressPercent }}
             >
@@ -50,18 +50,18 @@ export function LostOutcomeModal({ session, colors, onRestart, onNewGame, onBack
                   styles.progressFill,
                   {
                     width: `${progressPercent}%`,
-                    backgroundColor: lostColors.progressFill,
+                    backgroundColor: colors.accent,
                   },
                 ]}
               />
             </View>
-            <Text style={[styles.progressValue, styles.tabularText, { color: lostColors.title }]}>
+            <Text style={[styles.progressValue, styles.tabularText, { color: colors.textPrimary }]}>
               {progressPercent}%
             </Text>
           </View>
         </View>
 
-        <Text style={[styles.message, { color: lostColors.body }]}>{lostColors.message}</Text>
+        <Text style={[styles.message, { color: colors.textSecondary }]}>{lostColors.message}</Text>
 
         <View style={styles.actions}>
           <Pressable
@@ -71,13 +71,13 @@ export function LostOutcomeModal({ session, colors, onRestart, onNewGame, onBack
             style={({ pressed }) => [styles.primaryPress, pressed && { opacity: 0.85 }]}
           >
             <LinearGradient
-              colors={lostColors.restartGradient}
+              colors={colors.primaryGradient}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.primaryButton}
             >
-              <Text style={[styles.primaryLabel, { color: lostColors.restartText }]}>RESTART</Text>
-              <ArrowRight size={16} color={lostColors.restartText} strokeWidth={2.5} />
+              <Text style={[styles.primaryLabel, { color: colors.onAccent }]}>RESTART</Text>
+              <ArrowRight size={16} color={colors.onAccent} strokeWidth={2.5} />
             </LinearGradient>
           </Pressable>
 
@@ -88,14 +88,14 @@ export function LostOutcomeModal({ session, colors, onRestart, onNewGame, onBack
             style={({ pressed }) => [
               styles.secondaryButton,
               {
-                backgroundColor: lostColors.secondaryBg,
-                borderColor: lostColors.secondaryBorder,
+                backgroundColor: colors.peerCell,
+                borderColor: colors.accent,
               },
               pressed && { opacity: 0.8 },
             ]}
           >
-            <Text style={[styles.secondaryLabel, { color: lostColors.secondaryText }]}>NEW GAME</Text>
-            <ArrowRight size={16} color={lostColors.secondaryText} strokeWidth={2.5} />
+            <Text style={[styles.secondaryLabel, { color: colors.highlightText }]}>NEW GAME</Text>
+            <ArrowRight size={16} color={colors.highlightText} strokeWidth={2.5} />
           </Pressable>
 
           <Pressable
@@ -104,8 +104,8 @@ export function LostOutcomeModal({ session, colors, onRestart, onNewGame, onBack
             accessibilityLabel="Back to Home"
             style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}
           >
-            <ArrowLeft size={15} color={lostColors.backText} strokeWidth={2.2} />
-            <Text style={[styles.backLabel, { color: lostColors.backText }]}>Back to Home</Text>
+            <ArrowLeft size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            <Text style={[styles.backLabel, { color: colors.textSecondary }]}>Back to Home</Text>
           </Pressable>
         </View>
       </View>
