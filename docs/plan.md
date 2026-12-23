@@ -214,14 +214,12 @@
 - [ ] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [ ] Add the sound-effects on/off setting, enabled by default.
 - [ ] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, and Sage *(connected to `gameStore` theme state)*.
-- [ ] Add Reset Progress with confirmation.
 - [ ] Provide Settings entry points on Gameplay and Profile.
-- [ ] Connect settings and Reset Progress to the local data boundary established in Workstream 0.
 
 ### Exit criteria
 
 - [ ] Settings are reachable from both required pages and affect gameplay.
-- [ ] Settings affect the active app session; relaunch persistence and reset behavior are verified in Workstream 9.
+- [ ] Settings affect the active app session; relaunch persistence is verified in Workstream 9.
 
 ---
 
@@ -280,7 +278,7 @@
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
 - [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
-- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, Reset Progress confirmation, stats reconciliation, achievements, and congrats/loss flows).
+- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, stats reconciliation, achievements, and congrats/loss flows).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, achievements, `v1_game_status`, and per-mode pool state).
 
 ### Exit criteria
@@ -298,7 +296,7 @@
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Warm Cream, and Sage.
 - [ ] **Win achievements integration:** Display newly earned achievements and applicable rewards on the Win congrats screen once Workstream 8 defines and unlocks achievements.
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme-selector UI, Reset Progress) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8).
+- [ ] **Settings & Profile:** Design Settings (mistake limit, sound effects, theme-selector UI) and Profile (Stats and achievements, replacing the placeholder) across all four themes (implemented in Workstreams 7 and 8).
 - [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Settings, Profile, and loss/achievement states after those layouts are designed *(tracked in Workstreams 7 and 8)*.
 
 ---

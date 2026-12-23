@@ -94,10 +94,6 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Allow theme selection.
 - Make Settings reachable from both the Gameplay page and Profile.
 
-#### 3.4.2 Progress reset
-
-- Provide Reset Progress and require confirmation before clearing progress-related local data, as specified in Section 6.
-
 ### 3.5 Sudoku Engine and Puzzle Generator Requirements
 
 #### 3.5.1 Sudoku engine
@@ -270,7 +266,6 @@ For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600`
 
 - The device is the source of truth. Save and restore the active puzzle, settings, hint balance, achievements, game status, and per-mode puzzle progress locally.
 - Do not retain records for lost, abandoned, or won games. The active game is saved only while it is in progress.
-- Reset Progress clears progress-related local data only after confirmation.
 - Persist the sound-effects setting locally and apply it to the congratulatory sound on wins.
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
 - Do not save lost or abandoned attempts or build a win-by-win results history.

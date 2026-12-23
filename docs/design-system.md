@@ -139,7 +139,7 @@ These areas remain in Version 1 scope in [`design-document.md`](./design-documen
 - **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the explanation banner placement/dismissal in the game board UI.
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
 - **Audio (`expo-audio`):** Short local congratulatory win sound asset, playback trigger when sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
-- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), theme selection, Reset Progress confirmation (including immediate preview and active selection indicators).
+- **Settings:** Layout and controls for mistake-limit enable/disable (default enabled at 5), sound-effects enable/disable (default enabled), and theme selection (including immediate preview and active selection indicators).
 - **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`), global and difficulty-specific achievements (including unbounded win-streak milestones), empty states, and Settings entry point (no win-by-win history), plus integrating newly earned achievements onto the Win congrats screen.
 - **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Settings, Profile, and loss/achievement states when those screens are designed.
 
