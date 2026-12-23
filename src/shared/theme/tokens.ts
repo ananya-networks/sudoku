@@ -107,7 +107,7 @@ export const themes = {
       extreme: '#472B54',
     },
     win: {
-      heroGradient: ['#2E2B5F', '#232852', '#131D36', '#0B1220'] as const,
+      heroGradient: ['#1B2A4A', '#142038', '#0F172A', '#0B1120'] as const,
       headline: '#FFFFFF',
       subtitle: '#B4BCC8',
       pillBg: '#1E2E46',
@@ -170,7 +170,7 @@ export const themes = {
       extreme: '#F5CADA',
     },
     win: {
-      heroGradient: ['#EAAEC0', '#F4CDD7', '#FBECF0', '#FDF6F6'] as const,
+      heroGradient: ['#F2C2CE', '#F8DCE3', '#FCF1F4', '#FFF9FA'] as const,
       headline: '#7A1832',
       subtitle: '#6D4F57',
       pillBg: '#F4DDE2',
@@ -233,7 +233,7 @@ export const themes = {
       extreme: '#E4CFD4',
     },
     win: {
-      heroGradient: ['#90B596', '#B3CCB4', '#E6EEE2', '#F3F4EE'] as const,
+      heroGradient: ['#A3C9B5', '#CDE2D7', '#EEF5F1', '#F9FCFA'] as const,
       headline: '#184E33',
       subtitle: '#4B6356',
       pillBg: '#D6E6DA',
