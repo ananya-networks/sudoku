@@ -138,3 +138,11 @@ export interface DifficultyProgress {
   /** Kept assigned through a loss so Restart can replay the same puzzle. */
   readonly assignedPuzzleId: string | null;
 }
+
+/** Per-difficulty summary stats matching the Version 1 v1_game_status table. */
+export interface ModeGameStatus {
+  readonly mode: DifficultyMode;
+  readonly gamesWon: number;
+  readonly perfectWins: number;
+  readonly bestTimeSeconds: number | null;
+}

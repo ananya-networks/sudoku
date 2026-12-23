@@ -225,20 +225,20 @@
 
 ## Workstream 8 — Profile / Personal Stats
 
-**Status:** TODO (design and implement later)
+**Status:** Complete
 **Depends on:** Workstreams 3, 5, 6, and 7
 
 ### Tasks
 
-- [ ] Add Profile access to Stats.
-- [ ] Store Games Won, Perfect Wins, and Best Time per mode in `v1_game_status` as defined in Section 4.10.
+- [x] Add Profile access to Stats *(Classic Mode difficulty-pill stats layout from `docs/layout/*/stats.png` across Default, Midnight, Warm Cream, and Sage, excluding sign-in/sync, profile avatar, total time, `Daily Challenge`, and `Daily League`; `design-system.md` Section 2.1 extended with `ClassicModeStats`)*.
+- [x] Store Games Won, Perfect Wins, and Best Time per mode in `v1_game_status` as defined in Section 4.10 *(implemented via `src/domain/sudoku/status.ts` and `gameStore.gameStatusByMode`; SQLite persistence in Workstream 9)*.
 - [x] Add the Settings entry point to Profile *(completed in Workstream 7)*.
 
 ### Exit criteria
 
-- [ ] Profile metrics reconcile with game outcomes.
-- [ ] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
-- [ ] Profile exposes the required statistics; persistence is verified in Workstream 9.
+- [x] Profile metrics reconcile with game outcomes *(verified by `status.test.ts`, `gameStoreStats.test.ts`, and `ProfileComponents.test.tsx`; UI/SQLite integration tests in Workstreams 9–10)*.
+- [x] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
+- [x] Profile exposes the required statistics; persistence is verified in Workstream 9.
 
 ---
 
@@ -295,8 +295,6 @@
 - [ ] **Global milestones:** Implement global milestones for the first cell/value entered, first row completed, first box completed, and first puzzle won.
 - [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Profile:** Design Profile (Stats, replacing the placeholder) across all four themes (implemented in Workstream 8).
-- [ ] **Extend contracts & tokens:** Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens to Profile after that layout is designed *(tracked in Workstream 8)*.
 
 ---
 

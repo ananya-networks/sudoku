@@ -15,12 +15,14 @@ import {
   type GameSession,
 } from '../../domain/sudoku/session';
 import { assignNextPuzzle, createDifficultyProgress, recordPuzzleOutcome } from '../../domain/sudoku/progression';
+import { createInitialGameStatusByMode, recordGameOutcomeStatus } from '../../domain/sudoku/status';
 import { createHintInventory, recordWinForHints, spendHint, type HintInventory } from '../../domain/sudoku/hints';
 import {
   DIFFICULTY_MODES,
   type CellPosition,
   type DifficultyMode,
   type DifficultyProgress,
+  type ModeGameStatus,
   type SudokuPuzzle,
 } from '../../domain/sudoku/types';
 import type { ThemeId } from '../theme/tokens';
@@ -39,6 +41,7 @@ interface GameStore {
   activeSession: GameSession | null;
   levelsByMode: Record<DifficultyMode, number>;
   progressByMode: Record<DifficultyMode, DifficultyProgress>;
+  gameStatusByMode: Record<DifficultyMode, ModeGameStatus>;
   inputMode: InputMode;
   selectedDigit: number | null;
   pencilEnabled: boolean;
@@ -72,6 +75,7 @@ function updateWinOutcome(
   progress: Record<DifficultyMode, DifficultyProgress>,
   levelsByMode: Record<DifficultyMode, number>,
   hintInventory: HintInventory,
+  gameStatusByMode: Record<DifficultyMode, ModeGameStatus>,
 ) {
   if (session.state.completion.status !== 'won') {
     return {
@@ -79,16 +83,21 @@ function updateWinOutcome(
       levelsByMode,
       hintInventory,
       availableHints: hintInventory.balance,
+      gameStatusByMode,
     };
   }
   const mode = session.state.puzzle.difficulty;
   const outcome = recordPuzzleOutcome(progress[mode], session.state.puzzle.id, 'won');
   const nextHintInventory = outcome.winRecorded ? recordWinForHints(hintInventory) : hintInventory;
+  const nextGameStatusByMode = outcome.winRecorded
+    ? { ...gameStatusByMode, [mode]: recordGameOutcomeStatus(gameStatusByMode[mode], session.state) }
+    : gameStatusByMode;
   return {
     progressByMode: { ...progress, [mode]: outcome.progress },
     levelsByMode: outcome.winRecorded ? { ...levelsByMode, [mode]: levelsByMode[mode] + 1 } : levelsByMode,
     hintInventory: nextHintInventory,
     availableHints: nextHintInventory.balance,
+    gameStatusByMode: nextGameStatusByMode,
   };
 }
 
@@ -105,6 +114,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   activeSession: null,
   levelsByMode: initialLevels,
   progressByMode: initialProgress,
+  gameStatusByMode: createInitialGameStatusByMode(),
   inputMode: 'cell-first',
   selectedDigit: null,
   pencilEnabled: false,
@@ -190,7 +200,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set((state) => ({
           activeSession: nextSession,
           selectedDigit: nextSelectedDigit,
-          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode, state.hintInventory),
+          ...updateWinOutcome(
+            nextSession,
+            state.progressByMode,
+            state.levelsByMode,
+            state.hintInventory,
+            state.gameStatusByMode,
+          ),
         }));
       }
       return;
@@ -213,7 +229,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set((state) => ({
           activeSession: nextSession,
           selectedDigit: nextSelectedDigit,
-          ...updateWinOutcome(nextSession, state.progressByMode, state.levelsByMode, state.hintInventory),
+          ...updateWinOutcome(
+            nextSession,
+            state.progressByMode,
+            state.levelsByMode,
+            state.hintInventory,
+            state.gameStatusByMode,
+          ),
         }));
       }
       return;
@@ -250,7 +272,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set((current) => ({
       activeSession: result.session,
       selectedDigit: nextSelectedDigit,
-      ...updateWinOutcome(result.session, current.progressByMode, current.levelsByMode, spentInventory),
+      ...updateWinOutcome(
+        result.session,
+        current.progressByMode,
+        current.levelsByMode,
+        spentInventory,
+        current.gameStatusByMode,
+      ),
     }));
   },
   tick: () => {

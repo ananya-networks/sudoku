@@ -102,9 +102,9 @@ Build shared components from semantic theme tokens so they work across all suppo
 | Game status | Timer, score, mistake count, filled-cell progress | Current value and progress updates |
 | Results | Congrats summary | Completed puzzle stats |
 
-### 2.1 Home, Game Board, Outcome, and Settings Component Contracts
+### 2.1 Home, Game Board, Outcome, Settings, and Profile Component Contracts
 
-This pass defines component contracts for phone-portrait Home, Game Board, Win/Loss outcomes, and Settings. Tablet and Profile contracts are tracked in Section 4 TODOs.
+This pass defines component contracts for phone-portrait Home, Game Board, Win/Loss outcomes, Settings, and Profile. Tablet contracts are tracked in Section 4 TODOs.
 
 | Component | Inputs and actions | States and behavior | Theme, sizing, and motion |
 | --- | --- | --- | --- |
@@ -123,6 +123,7 @@ This pass defines component contracts for phone-portrait Home, Game Board, Win/L
 | Settings icon button (`SettingsIconButton`) | `onPress` navigation action to `/settings`, `colors` | Shared circular Settings entry point used on Home, `GameHeader`, and `ProfileRoute` top-right header | `48×48` touch target wrapping a `38×38` circular `surface`/`border` badge with `20pt` Lucide `Settings` icon |
 | Settings toggle row (`SettingToggleRow`) | `title`, `description`, `value`, `onValueChange`, `showDivider` | Used in Settings `Gameplay & Audio` card for Mistake Limit (default on at 5; prompts confirmation if re-enabling mid-game when `mistakes >= mistakeLimit`) and Sound Effects (default on) | `minHeight: 48` row with `bodyStrong`/`caption` labels and themed `Switch` (`accent` active track, `border` inactive track, `surface` thumb) |
 | Theme selector (`ThemeSelector`) | `selectedTheme`, `colors`, `onSelectTheme` | 2-column grid of `Default`, `Midnight`, `Warm Cream`, and `Sage` preview cards inside Settings `Theme` card; updates active `gameStore` theme immediately | Each card previews its theme's `surface`, `textPrimary`, `textSecondary`, and 3-dot swatch (`pageGradient[0]`, `background`, `accent`), with `1.5pt` `accent` border and checkmark badge when selected; `≥48pt` target |
+| Classic mode stats (`ClassicModeStats`) | `selectedMode`, `onSelectMode`, `statusByMode`, `colors` | `Classic Mode` underlined header, horizontal row of six Version 1 difficulty pills (`Beginner`–`Extreme`), and three stacked cards (`Games Won`, `Perfect Wins`, `Best Time`) with `--:--` and empty-state copy when `gamesWon === 0`. Excludes sign-in/sync, profile avatar, total time, `Daily Challenge`, and `Daily League` from `docs/layout/*/stats.png`. | Uses `surface`, `border`, `shadow`, `textPrimary`, `textSecondary`, `accent`, `onAccent`, `highlightText`, `selectedCell`, `win.pillBg`, and `difficultyAccents.medium` across Default, Midnight, Warm Cream, and Sage; `36pt` visual pills with `hitSlop` for `48pt` targets; `tabular-nums` stat values |
 
 ---
 
@@ -142,8 +143,6 @@ These areas remain in Version 1 scope in [`design-document.md`](./design-documen
 - **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the explanation banner placement/dismissal in the game board UI.
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
 - **Audio (`expo-audio`):** Short local congratulatory win sound asset, playback trigger when sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
-- **Personal / Profile:** Replace the placeholder with Stats (`Games Won`, `Perfect Wins`, `Best Time` per mode in `v1_game_status`) and empty states (no win-by-win history).
-- **Contract & token extensions:** Extend Section 2.1 component contracts and theme tokens to cover Profile when Profile is designed.
 
 ---
 
