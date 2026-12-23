@@ -26,8 +26,10 @@
 | 6   | Win/loss outcomes and themes               | 5          |
 | 7   | Settings                                   | 5, 6       |
 | 8   | Profile / Personal Stats                   | 3, 5, 6, 7 |
-| 9   | Local persistence and release verification | 3–8        |
-| 10  | UI and integration tests                   | 3–9        |
+| 9   | Local persistence                          | 3–8        |
+| 10  | Integration                                | 3–9        |
+| 11  | Release checks                             | 9, 10      |
+| 12  | UI and integration tests                   | 3–11       |
 
 ---
 
@@ -165,22 +167,22 @@
 
 ### Tasks
 
-- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears/advances `selectedDigit` to the next digit with `remaining > 0` or `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 10)*.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears/advances `selectedDigit` to the next digit with `remaining > 0` or `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 12)*.
 - [x] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, Auto Notes candidates, and Erase.
-- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 10)*.
+- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 12)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
-- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 10)*.
+- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 12)*.
 - [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
-- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 10)*.
+- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 12)*.
 - [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI; full win/loss outcome screens moved to Workstream 6)*.
 
 ### Exit criteria
 
 - [x] Gameplay controls and basic outcomes match Sections 4–5 of the design document *(full win/loss outcome screens moved to Workstream 6)*.
-- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 10; relaunch persistence in Workstream 9)*.
+- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 12; relaunch persistence in Workstream 9)*.
 - [x] Valid alternate solutions still win; domain Auto Complete uses a compatible completion.
 
 ---
@@ -236,40 +238,71 @@
 
 ### Exit criteria
 
-- [x] Profile metrics reconcile with game outcomes *(verified by `status.test.ts`, `gameStoreStats.test.ts`, and `ProfileComponents.test.tsx`; UI/SQLite integration tests in Workstreams 9–10)*.
+- [x] Profile metrics reconcile with game outcomes *(verified by `status.test.ts`, `gameStoreStats.test.ts`, and `ProfileComponents.test.tsx`; UI/SQLite integration tests in Workstreams 9 and 12)*.
 - [x] Games Won, Perfect Wins, and Best Time match game outcomes; lost and abandoned attempts are not stored.
 - [x] Profile exposes the required statistics; persistence is verified in Workstream 9.
 
 ---
 
-## Workstream 9 — Local persistence, integration, and release checks
+## Workstream 9 — Local persistence
 
 **Status:** Not started  
 **Depends on:** Workstreams 3–8
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, game status, and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source; do not add level gates or level-based pool rotation. Remove obsolete level-batch progress fields.
-- [ ] Pause elapsed time when the app is backgrounded and restore it correctly on return.
-- [ ] Verify offline gameplay and local catalog loading with network access unavailable.
-- [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle/player values.
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, game status (`v1_game_status`), and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source; do not add level gates or level-based pool rotation. Remove obsolete level-batch progress fields.
+- [ ] Hydrate persisted local state into `gameStore` on app launch and clear the active game cleanly when a puzzle is won or abandoned.
+- [ ] Pause elapsed time when the app is backgrounded and persist/restore it correctly on return and relaunch.
+
+### Exit criteria
+
+- [ ] Active session, settings, hint balance, `v1_game_status` stats, and per-mode pool state persist and restore cleanly across relaunches.
+- [ ] Persistence and privacy rules meet Section 6 of the design document (lost and abandoned attempts are not stored).
+
+---
+
+## Workstream 10 — Integration
+
+**Status:** Not started  
+**Depends on:** Workstreams 3–9
+
+### Tasks
+
+- [ ] Verify offline gameplay and local catalog loading with network access unavailable across Home, Gameplay, Win/Loss outcomes, Settings, and Profile.
+- [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle contents and player-entered values.
+- [ ] Verify end-to-end app integration across navigation, hydrated store/SQLite lifecycle, and phone portrait layout *(TODO later: tablet portrait/landscape)*.
+
+### Exit criteria
+
+- [ ] Offline gameplay, bundled catalog loading, and hydrated end-to-end navigation flows work without network access.
+- [ ] Sentry failure cannot block gameplay and telemetry excludes puzzle contents and player values.
+- [ ] Phone portrait layout is verified across all integrated screens and outcome states.
+
+---
+
+## Workstream 11 — Release checks
+
+**Status:** Not started  
+**Depends on:** Workstreams 9 and 10
+
+### Tasks
+
 - [ ] Use CodeRabbit to review implementation changes and resolve or document actionable findings.
-- [ ] Run the repository's lint and typecheck commands; record their actual results.
-- [ ] Verify phone portrait layout *(TODO later: tablet portrait/landscape)*.
+- [ ] Run the repository's lint (`npx expo lint`), typecheck (`npx tsc --noEmit`), formatting (`npm run format:check`), and `npx expo-doctor` checks; record their actual results.
 - [ ] Prepare and verify the EAS build configuration used for Version 1 distribution.
 
 ### Exit criteria
 
-- [ ] Persistence, privacy, offline behavior, and supported layouts meet the design document.
-- [ ] Sentry failure cannot block gameplay.
-- [ ] Code review, lint, and typecheck outcomes are recorded truthfully.
+- [ ] Code review, lint, typecheck, formatting, and Expo config check outcomes are recorded truthfully.
+- [ ] EAS build configuration is verified for Version 1 distribution.
 
 ---
 
-## Workstream 10 — UI and integration tests
+## Workstream 12 — UI and integration tests
 
 **Status:** Not started  
-**Depends on:** Workstreams 3–9
+**Depends on:** Workstreams 3–11
 
 ### Tasks
 
