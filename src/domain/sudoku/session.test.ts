@@ -7,6 +7,7 @@ import {
   finishAutoComplete,
   getRemainingDigitCounts,
   getSessionAccuracy,
+  getSessionProgressPercent,
   resolveNextSelectedDigit,
   setMistakeLimit,
   startAutoComplete,
@@ -342,5 +343,30 @@ describe('game session transitions', () => {
     expect(solved.state.completion.status).toBe('won');
     expect(solved.state.mistakes).toBe(1);
     expect(getSessionAccuracy(solved.state)).toBe(80);
+  });
+
+  it('computes whole-percentage completion progress from valid entries only', () => {
+    const progressPuzzle: SudokuPuzzle = {
+      id: 'progress-4x4',
+      geometry: geometry4,
+      givens: [
+        [1, null, 3, null],
+        [3, 4, 1, 2],
+        [2, 1, 4, null],
+        [4, null, 2, 1],
+      ],
+      difficulty: 'beginner',
+    };
+
+    const initial = createGameSession(progressPuzzle);
+    expect(getSessionProgressPercent(initial.state)).toBe(0);
+
+    // Invalid entry does not increase completion progress.
+    const withMistake = enterValue(initial, { row: 0, column: 1 }, 1, 100);
+    expect(getSessionProgressPercent(withMistake.state)).toBe(0);
+
+    // 1 of 4 editable cells validly filled = 25%.
+    const withValid = enterValue(withMistake, { row: 0, column: 1 }, 2, 101);
+    expect(getSessionProgressPercent(withValid.state)).toBe(25);
   });
 });

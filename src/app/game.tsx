@@ -9,10 +9,10 @@ import {
   GameHeader,
   GameStatus,
   InputModeGroup,
-  OutcomeNotice,
   SudokuBoard9x9,
   type GameControlAction,
 } from '../shared/ui/GameComponents';
+import { LostOutcomeModal } from '../shared/ui/LostOutcome';
 import { WinOutcomeView } from '../shared/ui/WinOutcome';
 import { themes, spacing } from '../shared/theme/tokens';
 import { useGameStore } from '../shared/state/gameStore';
@@ -116,18 +116,9 @@ export default function GameRoute() {
     }
   };
 
-  function confirmRestart() {
-    Alert.alert('Restart this puzzle?', 'Your current entries and notes will be cleared.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Restart',
-        style: 'destructive',
-        onPress: () => {
-          setPausedPuzzleId(null);
-          restartActiveGame();
-        },
-      },
-    ]);
+  function restartAfterLoss() {
+    setPausedPuzzleId(null);
+    restartActiveGame();
   }
 
   function homeFromOutcome() {
@@ -173,7 +164,6 @@ export default function GameRoute() {
   }
 
   const boardWidth = Math.max(280, Math.min(width - spacing.md * 2, 620));
-  const isOutcome = completion === 'lost';
   const boardElement = (
     <SudokuBoard9x9
       session={session}
@@ -186,59 +176,65 @@ export default function GameRoute() {
   );
 
   return (
-    <AppScreen colors={theme} contentGap={spacing.xs}>
-      <GameHeader
-        difficulty={session.state.puzzle.difficulty}
-        level={levelsByMode[session.state.puzzle.difficulty]}
-        colors={theme}
-        onHome={() => router.dismissTo('/')}
-        onSettings={() => router.push('/settings')}
-      />
-      <View style={styles.boardArea}>
-        <GameStatus
+    <View style={styles.screenRoot}>
+      <AppScreen colors={theme} contentGap={spacing.xs}>
+        <GameHeader
+          difficulty={session.state.puzzle.difficulty}
+          level={levelsByMode[session.state.puzzle.difficulty]}
+          colors={theme}
+          onHome={() => router.dismissTo('/')}
+          onSettings={() => router.push('/settings')}
+        />
+        <View style={styles.boardArea}>
+          <GameStatus
+            session={session}
+            colors={theme}
+            paused={paused}
+            onTogglePause={() =>
+              setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)))
+            }
+          />
+          {width < 344 ? (
+            <ScrollView
+              horizontal
+              style={styles.horizontalBoardScroll}
+              contentContainerStyle={styles.horizontalBoardContent}
+              showsHorizontalScrollIndicator={false}
+            >
+              {boardElement}
+            </ScrollView>
+          ) : (
+            boardElement
+          )}
+        </View>
+        <View style={styles.bottomControls}>
+          <GameControls
+            colors={theme}
+            pencilEnabled={pencilEnabled}
+            undoEnabled={hasUndo}
+            hintEnabled={availableHints > 0 && session.state.autoComplete !== 'running'}
+            hintCount={availableHints}
+            onAction={gameControl}
+          />
+          <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
+          <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
+        </View>
+      </AppScreen>
+      {completion === 'lost' && (
+        <LostOutcomeModal
           session={session}
           colors={theme}
-          paused={paused}
-          onTogglePause={() =>
-            setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)))
-          }
+          onRestart={restartAfterLoss}
+          onNewGame={startNextPuzzle}
+          onBackToHome={homeFromOutcome}
         />
-        {width < 344 ? (
-          <ScrollView
-            horizontal
-            style={styles.horizontalBoardScroll}
-            contentContainerStyle={styles.horizontalBoardContent}
-            showsHorizontalScrollIndicator={false}
-          >
-            {boardElement}
-          </ScrollView>
-        ) : (
-          boardElement
-        )}
-      </View>
-      <View style={styles.bottomControls}>
-        {isOutcome ? (
-          <OutcomeNotice status={completion} colors={theme} onRestart={confirmRestart} onHome={homeFromOutcome} />
-        ) : (
-          <>
-            <GameControls
-              colors={theme}
-              pencilEnabled={pencilEnabled}
-              undoEnabled={hasUndo}
-              hintEnabled={availableHints > 0 && session.state.autoComplete !== 'running'}
-              hintCount={availableHints}
-              onAction={gameControl}
-            />
-            <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
-            <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
-          </>
-        )}
-      </View>
-    </AppScreen>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screenRoot: { flex: 1 },
   boardArea: { flexGrow: 1, justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   horizontalBoardScroll: { flexGrow: 0, width: '100%' },
   horizontalBoardContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },

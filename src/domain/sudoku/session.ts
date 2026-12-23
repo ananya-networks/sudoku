@@ -490,6 +490,30 @@ export function getSessionAccuracy(state: SudokuSessionState): number {
   return Math.max(0, Math.min(100, Math.round((validEntries / totalAttempts) * 100)));
 }
 
+/** Calculate whole-percentage puzzle completion progress from valid filled cells. */
+export function getSessionProgressPercent(state: SudokuSessionState): number {
+  const size = state.puzzle.geometry.size;
+  let editableCells = 0;
+  let validEntries = 0;
+
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      if (state.puzzle.givens[row]?.[column] === null) {
+        editableCells += 1;
+        if (state.entries[row]?.[column]?.validity === 'valid') {
+          validEntries += 1;
+        }
+      }
+    }
+  }
+
+  if (editableCells <= 0) {
+    return 100;
+  }
+
+  return Math.max(0, Math.min(100, Math.round((validEntries / editableCells) * 100)));
+}
+
 /**
  * Keep the selected digit while it still has placements left; once all valid
  * occurrences are placed, advance to the next digit with remaining > 0 or null.

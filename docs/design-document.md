@@ -71,7 +71,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
 - Support multiple themes. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
 - A win opens the congrats page, displays the completed puzzle's difficulty/level badge, Time, Score, Accuracy, Mistakes, and Hints Used without page animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it *(congratulatory sound and `expo-audio` playback moved to TODO in [`plan.md`](./plan.md))*. Display any newly earned achievements and other in-scope rewards when applicable *(added in Workstream 8)*. Provide a **Next Puzzle** primary action to immediately start the next unused puzzle in the same difficulty mode alongside the primary bottom tab navigation (`Home`, disabled `Explore`, and `Personal`).
-- Reaching the enabled mistake limit ends the attempt and offers **Restart** or **Home** *(full mistake-limit loss outcome layout moved to TODO in [`plan.md`](./plan.md))*.
+- Reaching the enabled mistake limit ends the attempt and displays a Game Over popup over the game board showing Current Progress, an encouraging message, and **Restart**, **New Game**, and **Back to Home** actions.
 - Restart behavior follows Sections 4.2 and 4.7. Attempts that end in a loss or abandonment are not stored.
 
 ### 3.3 Profile Page Requirements
