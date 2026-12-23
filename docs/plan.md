@@ -251,7 +251,7 @@
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, game status (`v1_game_status`), and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source; do not add level gates or level-based pool rotation. Remove obsolete level-batch progress fields.
+- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, game status (`v1_game_status`), and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source.
 - [ ] Hydrate persisted local state into `gameStore` on app launch and clear the active game cleanly when a puzzle is won or abandoned.
 - [ ] Pause elapsed time when the app is backgrounded and persist/restore it correctly on return and relaunch.
 
