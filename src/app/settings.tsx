@@ -18,8 +18,8 @@ export default function SettingsRoute() {
         accessibilityLabel="Back"
         style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}
       >
-        <ArrowLeft size={20} color={theme.accent} strokeWidth={2} />
-        <Text style={[styles.backLink, { color: theme.accent }]}>Back</Text>
+        <ArrowLeft size={20} color={theme.textPrimary} strokeWidth={2} />
+        <Text style={[styles.backLink, { color: theme.textPrimary }]}>Back</Text>
       </Pressable>
       <Text style={[styles.title, { color: theme.textPrimary }]}>Settings</Text>
       <SurfaceCard title="Preferences" colors={theme}>
