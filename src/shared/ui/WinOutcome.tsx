@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowRight, Lightbulb, Target, Timer, Trophy, X } from 'lucide-react-native';
 import { getSessionAccuracy, type GameSession } from '../../domain/sudoku/session';
@@ -20,25 +19,6 @@ const difficultyLabels: Record<DifficultyMode, string> = {
   expert: 'Expert',
   extreme: 'Extreme',
 };
-
-interface ConfettiSpec {
-  readonly dx: number;
-  readonly dy: number;
-  readonly size: number;
-  readonly rotate: string;
-  readonly colorIndex: number;
-}
-
-const confettiSpecs: readonly ConfettiSpec[] = [
-  { dx: -82, dy: -46, size: 8, rotate: '-20deg', colorIndex: 0 },
-  { dx: -66, dy: 20, size: 7, rotate: '18deg', colorIndex: 1 },
-  { dx: -94, dy: -6, size: 6, rotate: '35deg', colorIndex: 2 },
-  { dx: 82, dy: -44, size: 8, rotate: '24deg', colorIndex: 1 },
-  { dx: 68, dy: 24, size: 7, rotate: '-18deg', colorIndex: 3 },
-  { dx: 96, dy: -4, size: 6, rotate: '-32deg', colorIndex: 0 },
-  { dx: -34, dy: -74, size: 6, rotate: '12deg', colorIndex: 3 },
-  { dx: 38, dy: -72, size: 6, rotate: '-14deg', colorIndex: 2 },
-];
 
 function getWinHeadline(elapsedSeconds: number, mistakes: number, hintsUsed: number) {
   if (mistakes === 0 && hintsUsed === 0 && elapsedSeconds <= 180) {
@@ -79,64 +59,6 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
   const accuracy = getSessionAccuracy(state);
   const { title, subtitle } = getWinHeadline(state.elapsedSeconds, state.mistakes, state.hintsUsed);
   const difficultyLabel = difficultyLabels[state.puzzle.difficulty];
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [heroScale] = useState(() => new Animated.Value(0.75));
-  const [heroOpacity] = useState(() => new Animated.Value(0));
-  const [confettiProgress] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((enabled) => {
-        if (mounted) setReduceMotion(Boolean(enabled));
-      })
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (enabled) => {
-      setReduceMotion(Boolean(enabled));
-    });
-    return () => {
-      mounted = false;
-      subscription?.remove?.();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      heroScale.setValue(1);
-      heroOpacity.setValue(1);
-      confettiProgress.setValue(1);
-      return;
-    }
-
-    const useNativeDriver = Platform.OS !== 'web';
-    heroScale.setValue(0.72);
-    heroOpacity.setValue(0);
-    confettiProgress.setValue(0);
-
-    const animation = Animated.parallel([
-      Animated.timing(heroOpacity, {
-        toValue: 1,
-        duration: 280,
-        useNativeDriver,
-      }),
-      Animated.spring(heroScale, {
-        toValue: 1,
-        friction: 6,
-        tension: 70,
-        useNativeDriver,
-      }),
-      Animated.timing(confettiProgress, {
-        toValue: 1,
-        duration: 550,
-        useNativeDriver,
-      }),
-    ]);
-    animation.start();
-
-    return () => {
-      animation.stop();
-    };
-  }, [confettiProgress, heroOpacity, heroScale, reduceMotion, state.puzzle.id]);
 
   const cardSurfaceStyle = {
     backgroundColor: winColors.cardBg,
@@ -146,8 +68,9 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
 
   return (
     <AppScreen
-      backgroundColor={winColors.heroGradient[2]}
+      backgroundColor={winColors.heroGradient[3]}
       backgroundGradient={winColors.heroGradient}
+      backgroundGradientLocations={[0, 0.25, 0.55, 1]}
       contentGap={spacing.md}
       footer={
         <BottomNavigation
@@ -164,55 +87,13 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
       }
     >
       <View style={styles.heroSection}>
-        <View style={styles.trophyStage}>
-          {confettiSpecs.map((piece, index) => {
-            const confettiColor = winColors.confettiColors[piece.colorIndex % winColors.confettiColors.length];
-            const translateX = confettiProgress.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0, piece.dx],
-            });
-            const translateY = confettiProgress.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0, piece.dy],
-            });
-            const opacity = confettiProgress.interpolate({
-              inputRange: [0, 0.25, 1],
-              outputRange: [0, 1, 0.85],
-            });
-            return (
-              <Animated.View
-                key={index}
-                pointerEvents="none"
-                style={[
-                  styles.confettiPiece,
-                  {
-                    width: piece.size,
-                    height: piece.size * 1.4,
-                    backgroundColor: confettiColor,
-                    opacity,
-                    transform: [{ translateX }, { translateY }, { rotate: piece.rotate }],
-                  },
-                ]}
-              />
-            );
-          })}
-
-          <Animated.View
-            style={[
-              styles.trophyWrap,
-              {
-                opacity: heroOpacity,
-                transform: [{ scale: heroScale }],
-              },
-            ]}
-          >
-            <Image
-              source={goldCupImage}
-              style={styles.trophyImage}
-              resizeMode="contain"
-              accessibilityLabel="Gold trophy cup"
-            />
-          </Animated.View>
+        <View style={styles.trophyWrap}>
+          <Image
+            source={goldCupImage}
+            style={styles.trophyImage}
+            resizeMode="contain"
+            accessibilityLabel="Gold trophy cup"
+          />
         </View>
 
         <Text style={[styles.headline, { color: winColors.headline }]}>{title}</Text>
@@ -326,12 +207,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     gap: spacing.xs,
   },
-  trophyStage: {
-    width: 210,
-    height: 156,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   trophyWrap: {
     width: 152,
     height: 152,
@@ -341,10 +216,6 @@ const styles = StyleSheet.create({
   trophyImage: {
     width: 152,
     height: 152,
-  },
-  confettiPiece: {
-    position: 'absolute',
-    borderRadius: 2,
   },
   headline: {
     fontSize: 28,

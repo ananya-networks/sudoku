@@ -192,14 +192,14 @@
 
 ### Tasks
 
-- [x] Design and implement the full win congratulatory outcome screen and celebration animation across Default, Midnight, Rose, and Sage using `assets/gold-cup.png` (without top corner laurel branches), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration deferred to Workstream 8; replaces `OutcomeNotice` win state)*.
+- [x] Design and implement the full win congratulatory outcome screen across Default, Midnight, Rose, and Sage using static `assets/gold-cup.png` (without top corner laurel branches or animations), Time card, full-width Score card (Weekly Best omitted as unsupported by engine/database), Accuracy / Mistakes / Hints Used row, `NEXT PUZZLE →` action, and `BottomNavigation` *(newly earned achievements/rewards integration deferred to Workstream 8; replaces `OutcomeNotice` win state)*.
 - *(Moved to TODO)* Design and implement the full mistake-limit loss outcome layout with Restart and Home across all four themes *(current release keeps inline `OutcomeNotice` for loss)*.
 - [x] Apply active theme tokens consistently across all routes and components (including Settings, Profile, `SurfaceCard`, Win outcome screen, and theme-switching flows), and audit contrast and non-color state distinction across Default, Midnight, Rose, and Sage.
 - [x] Extend [`design-system.md`](./design-system.md) component contracts and semantic tokens for the Win outcome screen and theme contrast audit.
 
 ### Exit criteria
 
-- [x] Every win displays the congrats outcome screen, celebration animation, Time/Score/Accuracy/Mistakes/Hints Used summary, `Next Puzzle` action, and `BottomNavigation`; mistake-limit loss continues to offer Restart and Home.
+- [x] Every win displays the congrats outcome screen with Time/Score/Accuracy/Mistakes/Hints Used summary, `Next Puzzle` action, and `BottomNavigation` (no animation); mistake-limit loss continues to offer Restart and Home.
 - [x] All four themes (Default, Midnight, Rose, and Sage) render consistently across every screen and the Win outcome state with verified contrast and non-color state distinction.
 
 ---

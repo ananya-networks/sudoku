@@ -159,7 +159,7 @@ export default function GameRoute() {
     }
   }
 
-  if (completion === 'won') {
+  if (completion === 'won' || __DEV__) {
     const completedLevel = Math.max(1, levelsByMode[session.state.puzzle.difficulty] - 1);
     return (
       <WinOutcomeView

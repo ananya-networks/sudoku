@@ -10,6 +10,7 @@ type AppScreenProps = PropsWithChildren<{
   scroll?: boolean;
   backgroundColor?: string;
   backgroundGradient?: LinearGradientProps['colors'];
+  backgroundGradientLocations?: LinearGradientProps['locations'];
   contentGap?: number;
 }>;
 
@@ -19,30 +20,34 @@ export function AppScreen({
   scroll = true,
   backgroundColor = colors.background,
   backgroundGradient,
+  backgroundGradientLocations,
   contentGap = spacing.md,
 }: AppScreenProps) {
   const contentStyle = [styles.content, { gap: contentGap }];
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor }]} edges={['top', 'bottom']}>
+    <View style={[styles.safeArea, { backgroundColor }]}>
       {backgroundGradient && (
         <LinearGradient
           colors={backgroundGradient}
+          locations={backgroundGradientLocations}
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />
       )}
-      {scroll ? (
-        <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={contentStyle}>{children}</View>
-      )}
-      {footer}
-    </SafeAreaView>
+      <SafeAreaView style={styles.safeAreaTransparent} edges={['top', 'bottom']}>
+        {scroll ? (
+          <ScrollView contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={contentStyle}>{children}</View>
+        )}
+        {footer}
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -50,6 +55,10 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  safeAreaTransparent: {
+    flex: 1,
+    backgroundColor: 'transparent',
   },
   content: {
     flexGrow: 1,

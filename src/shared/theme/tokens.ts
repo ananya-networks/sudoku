@@ -44,7 +44,7 @@ export const themes = {
       extreme: '#FADDF2',
     },
     win: {
-      heroGradient: ['#CCE1FF', '#E5F0FF', '#F4F5F9'] as const,
+      heroGradient: ['#B9D8F8', '#DAEAFD', '#F2F7FD', '#FFFFFF'] as const,
       headline: '#1A56DB',
       subtitle: '#4A5568',
       pillBg: '#DCE8FD',
@@ -60,7 +60,6 @@ export const themes = {
       navActive: '#1B6CFB',
       navInactive: '#5D677A',
       navDisabled: '#A8AFBC',
-      confettiColors: ['#1B6CFB', '#F5B041', '#339962', '#7C47CC'] as const,
     },
   },
   midnight: {
@@ -108,7 +107,7 @@ export const themes = {
       extreme: '#472B54',
     },
     win: {
-      heroGradient: ['#223561', '#14203B', '#0B1220'] as const,
+      heroGradient: ['#2E2B5F', '#232852', '#131D36', '#0B1220'] as const,
       headline: '#FFFFFF',
       subtitle: '#B4BCC8',
       pillBg: '#1E2E46',
@@ -124,7 +123,6 @@ export const themes = {
       navActive: '#2DB8F3',
       navInactive: '#9A9EA7',
       navDisabled: '#788598',
-      confettiColors: ['#2DB8F3', '#F5B041', '#38C784', '#A77BF0'] as const,
     },
   },
   rose: {
@@ -172,7 +170,7 @@ export const themes = {
       extreme: '#F5CADA',
     },
     win: {
-      heroGradient: ['#F0C6CE', '#F9E4E7', '#FDF6F6'] as const,
+      heroGradient: ['#EAAEC0', '#F4CDD7', '#FBECF0', '#FDF6F6'] as const,
       headline: '#7A1832',
       subtitle: '#6D4F57',
       pillBg: '#F4DDE2',
@@ -188,7 +186,6 @@ export const themes = {
       navActive: '#7A1832',
       navInactive: '#7B5C64',
       navDisabled: '#B8A5AA',
-      confettiColors: ['#8B1D3B', '#E8B84B', '#D46A84', '#B5633A'] as const,
     },
   },
   sage: {
@@ -236,7 +233,7 @@ export const themes = {
       extreme: '#E4CFD4',
     },
     win: {
-      heroGradient: ['#A3C7B4', '#D7E7DD', '#F3F4EE'] as const,
+      heroGradient: ['#90B596', '#B3CCB4', '#E6EEE2', '#F3F4EE'] as const,
       headline: '#184E33',
       subtitle: '#4B6356',
       pillBg: '#D6E6DA',
@@ -252,7 +249,6 @@ export const themes = {
       navActive: '#21784D',
       navInactive: '#566D61',
       navDisabled: '#95A69A',
-      confettiColors: ['#21784D', '#D9A441', '#51794B', '#2B7F71'] as const,
     },
   },
 } as const;
