@@ -1,0 +1,76 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
+import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
+import { themes } from '../theme/tokens';
+import { DigitKeypad, SudokuBoard9x9 } from './GameComponents';
+
+const geometry9: GridGeometry = { size: 9, box: { rows: 3, columns: 3 } };
+
+const puzzle9: SudokuPuzzle = {
+  id: 'board-a11y-9x9',
+  geometry: geometry9,
+  difficulty: 'beginner',
+  givens: [
+    [5, 3, null, null, 7, null, null, null, null],
+    [6, null, null, 1, 9, 5, null, null, null],
+    [null, 9, 8, null, null, null, null, 6, null],
+    [8, null, null, null, 6, null, null, null, 3],
+    [4, null, null, 8, null, 3, null, null, 1],
+    [7, null, null, null, 2, null, null, null, 6],
+    [null, 6, null, null, null, null, 2, 8, null],
+    [null, null, null, 4, 1, 9, null, null, 5],
+    [null, null, null, null, 8, null, null, 7, 9],
+  ],
+};
+
+describe('GameComponents accessibility and invalid non-color cues', () => {
+  it('exposes accessible cell labels/states and underlines invalid entries', async () => {
+    let session = createGameSession(puzzle9);
+    session = togglePencilNote(session, { row: 0, column: 3 }, 2);
+    session = togglePencilNote(session, { row: 0, column: 3 }, 6);
+    session = enterValue(session, { row: 0, column: 2 }, 5, 100); // duplicate 5 in row 1 -> invalid
+    session = selectCell(session, { row: 0, column: 2 });
+
+    const onCellPress = jest.fn();
+    await render(
+      <SudokuBoard9x9
+        session={session}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={onCellPress}
+      />,
+    );
+
+    expect(screen.getByLabelText('Row 1 Column 1, given 5')).toBeTruthy();
+    const invalidCell = screen.getByLabelText('Row 1 Column 3, invalid 5');
+    expect(invalidCell.props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByLabelText('Row 1 Column 4, notes 2 6')).toBeTruthy();
+    expect(screen.getByLabelText('Row 1 Column 6, empty')).toBeTruthy();
+
+    const invalidDigitText = screen.getAllByText('5').find((node) => {
+      const flatStyle = Array.isArray(node.props.style) ? Object.assign({}, ...node.props.style) : node.props.style;
+      return flatStyle?.textDecorationLine === 'underline';
+    });
+    expect(invalidDigitText).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Row 1 Column 6, empty'));
+    expect(onCellPress).toHaveBeenCalledWith({ row: 0, column: 5 });
+  });
+
+  it('exposes accessible labels and states on DigitKeypad keys', async () => {
+    const session = createGameSession(puzzle9);
+    const onDigitPress = jest.fn();
+
+    await render(
+      <DigitKeypad session={session} selectedDigit={4} colors={themes.default} onDigitPress={onDigitPress} />,
+    );
+
+    const key4 = screen.getByLabelText('Digit 4, 7 remaining');
+    expect(key4.props.accessibilityState).toEqual({ selected: true, disabled: false });
+
+    await fireEvent.press(screen.getByLabelText('Digit 8, 4 remaining'));
+    expect(onDigitPress).toHaveBeenCalledWith(8);
+  });
+});

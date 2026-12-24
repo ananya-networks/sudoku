@@ -35,7 +35,7 @@
 
 ## Workstream 0 — App foundation
 
-**Status:** In progress
+**Status:** Complete
 
 ### Tasks
 
@@ -61,7 +61,7 @@
 
 ## Workstream 1 — Sudoku engine and game-session domain
 
-**Status:** In progress
+**Status:** Complete
 
 **Boundary:** This workstream contains UI-independent Sudoku rules, game-session transitions, and progression logic. It does not contain React Native screens or components.
 
@@ -92,7 +92,7 @@
 
 ## Workstream 2 — Separate puzzle-generator app and catalog
 
-**Status:** In progress
+**Status:** Complete
 **Depends on:** Workstream 1
 
 ### Tasks

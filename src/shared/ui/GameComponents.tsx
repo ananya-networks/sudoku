@@ -314,6 +314,18 @@ function SudokuBoardCell({
 
   const isBoxRight = columnIndex % 3 === 2 && columnIndex < 8;
   const isBoxBottom = rowIndex % 3 === 2 && rowIndex < 8;
+  const cellCoords = `Row ${rowIndex + 1} Column ${columnIndex + 1}`;
+  let cellLabel = `${cellCoords}, empty`;
+  if (given !== null) {
+    cellLabel = `${cellCoords}, given ${given}`;
+  } else if (isInvalid && value !== null) {
+    cellLabel = `${cellCoords}, invalid ${value}`;
+  } else if (value !== null) {
+    cellLabel = `${cellCoords}, ${value}`;
+  } else if (notes.length > 0) {
+    cellLabel = `${cellCoords}, notes ${notes.join(' ')}`;
+  }
+
   const digitText =
     value !== null ? (
       <Text
@@ -322,6 +334,7 @@ function SudokuBoardCell({
           {
             fontSize: numberSize,
             color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.highlightText,
+            textDecorationLine: isInvalid ? 'underline' : 'none',
           },
         ]}
       >
@@ -332,6 +345,9 @@ function SudokuBoardCell({
   return (
     <Pressable
       onPress={() => onPress(position)}
+      accessibilityRole="button"
+      accessibilityLabel={cellLabel}
+      accessibilityState={{ selected: isSelected }}
       style={({ pressed }) => [
         styles.cell,
         {
@@ -413,6 +429,7 @@ export function InputModeGroup({
               onPress={() => onChange(choice)}
               hitSlop={{ top: 13, bottom: 13 }}
               accessibilityRole="button"
+              accessibilityLabel={label}
               accessibilityState={{ selected }}
               style={({ pressed }) => [
                 styles.modeButton,
@@ -460,6 +477,9 @@ export function DigitKeypad({
             key={digit}
             disabled={disabled}
             onPress={() => onDigitPress(digit)}
+            accessibilityRole="button"
+            accessibilityLabel={`Digit ${digit}, ${remaining} remaining`}
+            accessibilityState={{ selected, disabled }}
             style={({ pressed }) => [
               styles.digitKey,
               {

@@ -261,4 +261,4 @@ For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600`
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
 - Do not save lost or abandoned attempts or build a win-by-win results history.
 - Do not include puzzle contents or player-entered values in Sentry telemetry. Error reporting is optional and must not block play or require connectivity.
-- The source explicitly says not to add screen-reader support. This is retained as a product constraint here, but requires explicit review before release because it excludes a core mobile accessibility capability. Other accessibility behavior (for example, contrast, scalable text, and touch target sizing) is not specified in the source.
+- Interactive controls, navigation tabs, Sudoku cells, and keypad keys expose accessible roles, labels, and states (`accessibilityRole`, `accessibilityLabel`, `accessibilityState`, and `accessibilityValue` where applicable), alongside theme contrast, scalable text, ≥48pt touch targets, and reduced-motion support (`AccessibilityInfo.isReduceMotionEnabled`).
