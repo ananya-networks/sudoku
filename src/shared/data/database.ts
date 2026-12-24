@@ -45,12 +45,6 @@ const initialSchemaSql = `
   INSERT INTO v1_game_status (mode) VALUES
     ('beginner'), ('easy'), ('medium'), ('hard'), ('expert'), ('extreme');
 
-  CREATE TABLE v1_achievements (
-    achievement_id TEXT PRIMARY KEY NOT NULL,
-    unlocked_at TEXT,
-    progress INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0)
-  );
-
   CREATE TABLE v1_active_game (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     puzzle_id TEXT NOT NULL,
