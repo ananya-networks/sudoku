@@ -162,7 +162,8 @@ export function SudokuBoard9x9({
             const value = given ?? entry?.value ?? null;
             const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf9x9(position, selectedCell);
             const isInvalid = entry?.validity === 'invalid';
-            const isMatching = selectedValue !== null && value === selectedValue && !isSelected && !isInvalid;
+            const matchingDigit = selectedDigit ?? selectedValue;
+            const isMatching = matchingDigit !== null && value === matchingDigit && !isSelected && !isInvalid;
             const conflictId = conflictKeys.has(`${rowIndex}-${columnIndex}`) ? (activeConflict?.id ?? null) : null;
 
             return (

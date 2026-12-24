@@ -7,6 +7,7 @@ import {
   DEFAULT_MISTAKE_LIMIT,
   enterValue,
   eraseCell,
+  getRemainingDigitCounts,
   resolveNextSelectedDigit,
   selectCell,
   setMistakeLimit as applyMistakeLimit,
@@ -159,6 +160,31 @@ function releaseAssignedPuzzle(session: GameSession | null, progress: Record<Dif
   const mode = session.state.puzzle.difficulty;
   const outcome = recordPuzzleOutcome(progress[mode], session.state.puzzle.id, 'abandoned');
   return { ...progress, [mode]: outcome.progress };
+}
+
+function findMatchingValidCell(session: GameSession, digit: number | null): CellPosition | null {
+  if (digit === null) return null;
+  const { puzzle, entries, selectedCell } = session.state;
+  if (selectedCell) {
+    const selectedGiven = puzzle.givens[selectedCell.row]?.[selectedCell.column] ?? null;
+    const selectedEntry = entries[selectedCell.row]?.[selectedCell.column] ?? null;
+    const selectedValid = selectedGiven ?? (selectedEntry?.validity === 'valid' ? selectedEntry.value : null);
+    if (selectedValid === digit) {
+      return selectedCell;
+    }
+  }
+  const size = puzzle.geometry.size;
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const given = puzzle.givens[row]?.[column] ?? null;
+      const entry = entries[row]?.[column] ?? null;
+      const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
+      if (validDigit === digit) {
+        return { row, column };
+      }
+    }
+  }
+  return null;
 }
 
 function persistSettingsState(repo: SudokuPersistenceRepository, state: GameStore): Promise<void> {
@@ -395,8 +421,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set({ activeSession: nextSession, inputTooltip: null });
         persistSessionTransition(get());
       } else {
-        const nextSession = enterValue(session, cell, selectedDigit);
-        const nextSelectedDigit = resolveNextSelectedDigit(nextSession, selectedDigit);
+        const enteredSession = enterValue(session, cell, selectedDigit);
+        const nextSelectedDigit = resolveNextSelectedDigit(enteredSession, selectedDigit);
+        const nextSession =
+          nextSelectedDigit !== selectedDigit
+            ? selectCell(enteredSession, findMatchingValidCell(enteredSession, nextSelectedDigit))
+            : enteredSession;
         set((state) => ({
           activeSession: nextSession,
           selectedDigit: nextSelectedDigit,
@@ -415,6 +445,20 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     const nextSession = selectCell(session, cell);
+    if (inputMode === 'digit-first') {
+      const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
+      if (validDigit !== null) {
+        const remaining = getRemainingDigitCounts(nextSession.state)[validDigit - 1]?.remaining ?? 0;
+        set({
+          activeSession: nextSession,
+          selectedDigit: remaining > 0 ? validDigit : null,
+          inputTooltip: null,
+        });
+        persistSessionTransition(get());
+        return;
+      }
+    }
+
     set({ activeSession: nextSession, inputTooltip: null });
     persistSessionTransition(get());
   },
@@ -485,10 +529,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    const nextSelectedDigit = get().selectedDigit === digit ? null : digit;
+    const nextSession = selectCell(session, findMatchingValidCell(session, nextSelectedDigit));
     set({
-      selectedDigit: get().selectedDigit === digit ? null : digit,
+      activeSession: nextSession,
+      selectedDigit: nextSelectedDigit,
       inputTooltip: null,
     });
+    persistSessionTransition(get());
   },
 
   togglePencil: () => {

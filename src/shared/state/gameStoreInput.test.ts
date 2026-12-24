@@ -103,4 +103,60 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.value).toBe(2);
     expect(useGameStore.getState().selectedDigit).toBe(2);
   });
+
+  it('updates selectedDigit in digit-first mode when tapping a cell with a valid digit that still has remaining placements', () => {
+    useGameStore.getState().setInputMode('digit-first');
+
+    // Cell (0,0) is given=1, and digit 1 already has all 4 valid placements on puzzle4 (remaining = 0):
+    // selectedDigit stays/becomes null instead of selecting a disabled keypad digit.
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().selectedDigit).toBe(2);
+    // Tapping keypad digit 2 also sets selectedCell to the first matching valid 2 cell on the board (2,0).
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 2, column: 0 });
+
+    useGameStore.getState().tapCell({ row: 0, column: 0 });
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 0 });
+
+    // Place valid 2 at (0,1), then tap (0,1): digit 2 still has 1 placement left (1,3), so selectedDigit updates to 2.
+    useGameStore.getState().tapDigit(2);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(2); // deselect 2 and clears selectedCell
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toBeNull();
+
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().selectedDigit).toBe(2);
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
+  });
+
+  it('does not update selectedDigit when tapping an invalid cell in digit-first mode', () => {
+    useGameStore.getState().setInputMode('digit-first');
+    const partialPuzzle: SudokuPuzzle = {
+      id: 'partial-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, 4],
+        [3, 4, null, null],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+    useGameStore.setState({ activeSession: createGameSession(partialPuzzle), selectedDigit: null });
+
+    // Enter invalid 3 at (0,1)
+    useGameStore.getState().tapDigit(3);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
+
+    // Clear selectedDigit, then tap invalid cell (0,1) -> selectedDigit stays null
+    useGameStore.getState().setSelectedDigit(null);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+
+    // Tap valid given 1 at (0,0) which still has 1 remaining placement -> selects 1
+    useGameStore.getState().tapCell({ row: 0, column: 0 });
+    expect(useGameStore.getState().selectedDigit).toBe(1);
+  });
 });

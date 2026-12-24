@@ -81,4 +81,33 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(alert).toBeTruthy();
     expect(screen.getByText('Select an empty cell first')).toBeTruthy();
   });
+
+  it('highlights valid cells matching selectedDigit and keeps invalid cells in error style', async () => {
+    let session = createGameSession(puzzle9);
+    // Enter invalid 5 at (0,2)
+    session = enterValue(session, { row: 0, column: 2 }, 5, 100);
+
+    await render(
+      <SudokuBoard9x9
+        session={session}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={5}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    const validMatchCell = screen.getByLabelText('Row 1 Column 1, given 5');
+    const validMatchStyle = Array.isArray(validMatchCell.props.style)
+      ? Object.assign({}, ...validMatchCell.props.style)
+      : validMatchCell.props.style;
+    expect(validMatchStyle.backgroundColor).toBe(themes.default.matchingCell);
+
+    const invalidCell = screen.getByLabelText('Row 1 Column 3, invalid 5');
+    const invalidStyle = Array.isArray(invalidCell.props.style)
+      ? Object.assign({}, ...invalidCell.props.style)
+      : invalidCell.props.style;
+    expect(invalidStyle.backgroundColor).toBe(`${themes.default.error}18`);
+  });
 });
