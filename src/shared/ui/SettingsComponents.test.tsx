@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { themes, type ThemeId } from '../theme/tokens';
-import { SettingsIconButton, SettingToggleRow, ThemeSelector } from './SettingsComponents';
+import { SettingSegmentedRow, SettingsIconButton, SettingToggleRow, ThemeSelector } from './SettingsComponents';
 
 describe('SettingsComponents', () => {
   it('triggers onPress for SettingsIconButton', async () => {
@@ -28,6 +28,25 @@ describe('SettingsComponents', () => {
 
     await fireEvent(toggle, 'valueChange', false);
     expect(onValueChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders SettingSegmentedRow and emits input mode changes', async () => {
+    const onChange = jest.fn();
+    await render(
+      <SettingSegmentedRow
+        title="Input Mode"
+        description="Choose whether to select a cell or digit first"
+        mode="cell-first"
+        onChange={onChange}
+        colors={themes.default}
+      />,
+    );
+
+    expect(screen.getByLabelText('Cell First').props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByLabelText('Digit First').props.accessibilityState).toEqual({ selected: false });
+
+    await fireEvent.press(screen.getByLabelText('Digit First'));
+    expect(onChange).toHaveBeenCalledWith('digit-first');
   });
 
   it.each(['default', 'midnight', 'warm-cream', 'sage'] as ThemeId[])(

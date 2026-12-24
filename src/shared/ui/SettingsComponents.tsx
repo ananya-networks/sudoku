@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Check, Settings } from 'lucide-react-native';
+import type { InputMode } from '../data/persistence';
 import {
   borderWidths,
   colors as defaultColors,
@@ -80,6 +81,72 @@ export function SettingToggleRow({
         accessibilityLabel={title}
         accessibilityState={{ checked: value }}
       />
+    </View>
+  );
+}
+
+export function SettingSegmentedRow({
+  title,
+  description,
+  mode,
+  onChange,
+  colors = defaultColors,
+  showDivider = false,
+}: {
+  title: string;
+  description: string;
+  mode: InputMode;
+  onChange: (mode: InputMode) => void;
+  colors?: ThemeColors;
+  showDivider?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        styles.toggleRow,
+        styles.segmentedRow,
+        showDivider && { borderTopWidth: borderWidths.thin, borderTopColor: colors.border },
+      ]}
+    >
+      <View style={styles.toggleTextColumn}>
+        <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{title}</Text>
+        <Text style={[styles.toggleDescription, { color: colors.textSecondary }]}>{description}</Text>
+      </View>
+      <View
+        style={[styles.modeGroup, { backgroundColor: colors.background, borderColor: colors.border }]}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={title}
+      >
+        {(['cell-first', 'digit-first'] as const).map((choice) => {
+          const selected = mode === choice;
+          const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
+          return (
+            <Pressable
+              key={choice}
+              onPress={() => onChange(choice)}
+              hitSlop={{ top: 10, bottom: 10 }}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [
+                styles.modeButton,
+                selected && { backgroundColor: colors.accent },
+                pressed && !selected && { backgroundColor: colors.selectedCell },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.modeButtonText,
+                  selected && styles.modeButtonTextSelected,
+                  { color: selected ? colors.onAccent : colors.textSecondary },
+                ]}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -191,6 +258,28 @@ const styles = StyleSheet.create({
   toggleDescription: {
     ...typography.caption,
     fontWeight: '400',
+  },
+  segmentedRow: {
+    flexWrap: 'wrap',
+  },
+  modeGroup: {
+    flexDirection: 'row',
+    borderRadius: radii.pill,
+    borderWidth: borderWidths.thin,
+    padding: spacing.xxs,
+  },
+  modeButton: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+  },
+  modeButtonText: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '600',
+  },
+  modeButtonTextSelected: {
+    fontWeight: '700',
   },
   themeGrid: {
     flexDirection: 'row',

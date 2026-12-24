@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import catalogData from '../data/puzzle-catalog.json';
+import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
 import {
   applyFastPencil,
   createGameSession,
@@ -27,7 +28,6 @@ import {
 } from '../../domain/sudoku/types';
 import type { ThemeId } from '../theme/tokens';
 
-type InputMode = 'cell-first' | 'digit-first';
 type Catalog = { readonly pools: Record<DifficultyMode, readonly SudokuPuzzle[]> };
 
 const catalog = catalogData as Catalog;
@@ -37,7 +37,49 @@ const initialProgress = Object.fromEntries(
 const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
 const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
 
+let persistenceRepository: SudokuPersistenceRepository | null = null;
+
+export function setPersistenceRepository(repository: SudokuPersistenceRepository | null): void {
+  persistenceRepository = repository;
+}
+
+export async function hydrateFromPersistence(repository: SudokuPersistenceRepository): Promise<void> {
+  persistenceRepository = repository;
+  const snapshot = await repository.loadSnapshot(catalog.pools);
+  useGameStore.setState({
+    activeSession: snapshot.activeSession,
+    levelsByMode: snapshot.levelsByMode,
+    progressByMode: snapshot.progressByMode,
+    gameStatusByMode: snapshot.gameStatusByMode,
+    inputMode: snapshot.settings.inputMode,
+    selectedDigit: null,
+    pencilEnabled: snapshot.pencilEnabled,
+    mistakeLimitEnabled: snapshot.settings.mistakeLimitEnabled,
+    mistakeLimit: snapshot.settings.mistakeLimit,
+    soundEffectsEnabled: snapshot.settings.soundEffectsEnabled,
+    hintInventory: snapshot.hintInventory,
+    availableHints: snapshot.hintInventory.balance,
+    theme: snapshot.settings.theme,
+    hydrated: true,
+  });
+}
+
+export function flushPersistence(): Promise<void> {
+  return persistenceRepository ? persistenceRepository.flush() : Promise.resolve();
+}
+
+function enqueuePersist(task: (repo: SudokuPersistenceRepository) => Promise<void>): void {
+  const repo = persistenceRepository;
+  if (!repo) return;
+  void repo
+    .enqueue(() => task(repo))
+    .catch((error) => {
+      console.warn('Local persistence write failed:', error);
+    });
+}
+
 interface GameStore {
+  hydrated: boolean;
   activeSession: GameSession | null;
   levelsByMode: Record<DifficultyMode, number>;
   progressByMode: Record<DifficultyMode, DifficultyProgress>;
@@ -51,6 +93,7 @@ interface GameStore {
   hintInventory: HintInventory;
   availableHints: number;
   theme: ThemeId;
+  markHydrated: () => void;
   startNewGame: (difficulty: DifficultyMode) => boolean;
   restartActiveGame: () => void;
   abandonActiveGame: () => void;
@@ -66,6 +109,7 @@ interface GameStore {
   undo: () => void;
   smartHint: () => void;
   tick: () => void;
+  persistElapsedTime: () => void;
   setTheme: (theme: ThemeId) => void;
   cycleTheme: () => void;
 }
@@ -108,9 +152,73 @@ function releaseAssignedPuzzle(session: GameSession | null, progress: Record<Dif
   return { ...progress, [mode]: outcome.progress };
 }
 
+function persistSettingsState(repo: SudokuPersistenceRepository, state: GameStore): Promise<void> {
+  return repo.saveSettings({
+    mistakeLimitEnabled: state.mistakeLimitEnabled,
+    mistakeLimit: state.mistakeLimit,
+    soundEffectsEnabled: state.soundEffectsEnabled,
+    inputMode: state.inputMode,
+    theme: state.theme,
+  });
+}
+
+function persistSessionTransition(nextState: GameStore, options?: { readonly hintInventoryChanged?: boolean }): void {
+  const session = nextState.activeSession;
+  if (!session) return;
+
+  const status = session.state.completion.status;
+  const mode = session.state.puzzle.difficulty;
+
+  if (status === 'won') {
+    const modeProgress = nextState.progressByMode[mode];
+    const gameStatus = nextState.gameStatusByMode[mode];
+    const hintInventory = nextState.hintInventory;
+    enqueuePersist((repo) =>
+      repo.runInTransaction(async () => {
+        await repo.clearActiveGame();
+        await repo.saveModeProgress(modeProgress);
+        await repo.saveGameStatus(gameStatus);
+        await repo.saveHintInventory(hintInventory);
+      }),
+    );
+    return;
+  }
+
+  if (status === 'lost') {
+    if (options?.hintInventoryChanged) {
+      const hintInventory = nextState.hintInventory;
+      enqueuePersist((repo) =>
+        repo.runInTransaction(async () => {
+          await repo.clearActiveGame();
+          await repo.saveHintInventory(hintInventory);
+        }),
+      );
+    } else {
+      enqueuePersist((repo) => repo.clearActiveGame());
+    }
+    return;
+  }
+
+  const inputMode = nextState.inputMode;
+  const pencilEnabled = nextState.pencilEnabled;
+  if (options?.hintInventoryChanged) {
+    const hintInventory = nextState.hintInventory;
+    enqueuePersist((repo) =>
+      repo.runInTransaction(async () => {
+        await repo.saveHintInventory(hintInventory);
+        await repo.saveActiveGame(session, inputMode, pencilEnabled);
+      }),
+    );
+    return;
+  }
+
+  enqueuePersist((repo) => repo.saveActiveGame(session, inputMode, pencilEnabled));
+}
+
 const initialHintInventory = createHintInventory();
 
 export const useGameStore = create<GameStore>()((set, get) => ({
+  hydrated: false,
   activeSession: null,
   levelsByMode: initialLevels,
   progressByMode: initialProgress,
@@ -125,10 +233,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   availableHints: initialHintInventory.balance,
   theme: 'default',
 
+  markHydrated: () => set({ hydrated: true }),
+
   startNewGame: (difficulty) => {
     const pool = catalog.pools[difficulty] ?? [];
     const state = get();
-    const releasedProgress = releaseAssignedPuzzle(state.activeSession, state.progressByMode);
+    const previousSession = state.activeSession;
+    const releasedProgress = releaseAssignedPuzzle(previousSession, state.progressByMode);
     const currentProgress = releasedProgress[difficulty];
     const assignment = assignNextPuzzle(currentProgress, pool);
     if (!assignment) return false;
@@ -136,16 +247,37 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const puzzle = pool.find((item) => item.id === assignment.puzzleId);
     if (!puzzle) return false;
 
+    const nextSession = createGameSession(puzzle, {
+      mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
+      availableHints: state.availableHints,
+    });
+    const nextProgressByMode = { ...releasedProgress, [difficulty]: assignment.progress };
+
     set({
-      activeSession: createGameSession(puzzle, {
-        mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
-        availableHints: state.availableHints,
-      }),
-      progressByMode: { ...releasedProgress, [difficulty]: assignment.progress },
-      inputMode: 'cell-first',
+      activeSession: nextSession,
+      progressByMode: nextProgressByMode,
       selectedDigit: null,
       pencilEnabled: false,
     });
+
+    const previousMode =
+      previousSession && previousSession.state.completion.status !== 'won'
+        ? previousSession.state.puzzle.difficulty
+        : null;
+    const releasedModeProgress = previousMode && previousMode !== difficulty ? nextProgressByMode[previousMode] : null;
+    const assignedModeProgress = nextProgressByMode[difficulty];
+    const inputMode = state.inputMode;
+
+    enqueuePersist((repo) =>
+      repo.runInTransaction(async () => {
+        if (releasedModeProgress) {
+          await repo.saveModeProgress(releasedModeProgress);
+        }
+        await repo.saveModeProgress(assignedModeProgress);
+        await repo.saveActiveGame(nextSession, inputMode, false);
+      }),
+    );
+
     return true;
   },
 
@@ -153,34 +285,86 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const state = get();
     const session = state.activeSession;
     if (!session) return;
+    const nextSession = createGameSession(session.state.puzzle, {
+      mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
+      availableHints: state.availableHints,
+    });
     set({
-      activeSession: createGameSession(session.state.puzzle, {
-        mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
-        availableHints: state.availableHints,
-      }),
-      inputMode: 'cell-first',
+      activeSession: nextSession,
       selectedDigit: null,
       pencilEnabled: false,
     });
+    enqueuePersist((repo) => repo.saveActiveGame(nextSession, state.inputMode, false));
   },
 
-  abandonActiveGame: () =>
-    set((state) => ({
+  abandonActiveGame: () => {
+    const previousSession = get().activeSession;
+    const nextProgress = releaseAssignedPuzzle(previousSession, get().progressByMode);
+    set({
       activeSession: null,
       selectedDigit: null,
       pencilEnabled: false,
-      progressByMode: releaseAssignedPuzzle(state.activeSession, state.progressByMode),
-    })),
-  setMistakeLimitEnabled: (mistakeLimitEnabled) =>
+      progressByMode: nextProgress,
+    });
+
+    const releasedMode =
+      previousSession && previousSession.state.completion.status !== 'won'
+        ? previousSession.state.puzzle.difficulty
+        : null;
+
+    if (releasedMode) {
+      const releasedProgress = nextProgress[releasedMode];
+      enqueuePersist((repo) =>
+        repo.runInTransaction(async () => {
+          await repo.clearActiveGame();
+          await repo.saveModeProgress(releasedProgress);
+        }),
+      );
+    } else {
+      enqueuePersist((repo) => repo.clearActiveGame());
+    }
+  },
+
+  setMistakeLimitEnabled: (mistakeLimitEnabled) => {
     set((state) => {
       const limit = mistakeLimitEnabled ? state.mistakeLimit : null;
       return {
         mistakeLimitEnabled,
         activeSession: state.activeSession ? applyMistakeLimit(state.activeSession, limit) : null,
       };
-    }),
-  setSoundEffectsEnabled: (soundEffectsEnabled) => set({ soundEffectsEnabled }),
-  setInputMode: (inputMode) => set({ inputMode, selectedDigit: null }),
+    });
+    const nextState = get();
+    const lostByToggle = nextState.activeSession?.state.completion.status === 'lost';
+    enqueuePersist((repo) =>
+      repo.runInTransaction(async () => {
+        await persistSettingsState(repo, nextState);
+        if (lostByToggle) {
+          await repo.clearActiveGame();
+        }
+      }),
+    );
+  },
+
+  setSoundEffectsEnabled: (soundEffectsEnabled) => {
+    set({ soundEffectsEnabled });
+    const nextState = get();
+    enqueuePersist((repo) => persistSettingsState(repo, nextState));
+  },
+
+  setInputMode: (inputMode) => {
+    set({ inputMode, selectedDigit: null });
+    const nextState = get();
+    const active = nextState.activeSession;
+    enqueuePersist((repo) =>
+      repo.runInTransaction(async () => {
+        await persistSettingsState(repo, nextState);
+        if (active && active.state.completion.status === 'in-progress') {
+          await repo.saveActiveGame(active, nextState.inputMode, nextState.pencilEnabled);
+        }
+      }),
+    );
+  },
+
   setSelectedDigit: (selectedDigit) => set({ selectedDigit }),
 
   tapCell: (cell) => {
@@ -193,7 +377,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
     if (inputMode === 'digit-first' && editable && entry === null && selectedDigit !== null) {
       if (pencilEnabled) {
-        set({ activeSession: togglePencilNote(session, cell, selectedDigit) });
+        const nextSession = togglePencilNote(session, cell, selectedDigit);
+        set({ activeSession: nextSession });
+        persistSessionTransition(get());
       } else {
         const nextSession = enterValue(session, cell, selectedDigit);
         const nextSelectedDigit = resolveNextSelectedDigit(nextSession, selectedDigit);
@@ -208,11 +394,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
             state.gameStatusByMode,
           ),
         }));
+        persistSessionTransition(get());
       }
       return;
     }
 
-    set({ activeSession: selectCell(session, cell) });
+    const nextSession = selectCell(session, cell);
+    set({ activeSession: nextSession });
+    persistSessionTransition(get());
   },
 
   tapDigit: (digit) => {
@@ -222,7 +411,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const selectedCell = session.state.selectedCell;
     if (inputMode === 'cell-first' && selectedCell) {
       if (pencilEnabled) {
-        set({ activeSession: togglePencilNote(session, selectedCell, digit), selectedDigit: digit });
+        const nextSession = togglePencilNote(session, selectedCell, digit);
+        set({ activeSession: nextSession, selectedDigit: digit });
+        persistSessionTransition(get());
       } else {
         const nextSession = enterValue(session, selectedCell, digit);
         const nextSelectedDigit = resolveNextSelectedDigit(nextSession, digit);
@@ -237,26 +428,43 @@ export const useGameStore = create<GameStore>()((set, get) => ({
             state.gameStatusByMode,
           ),
         }));
+        persistSessionTransition(get());
       }
       return;
     }
     set({ selectedDigit: get().selectedDigit === digit ? null : digit });
   },
 
-  togglePencil: () => set((state) => ({ pencilEnabled: !state.pencilEnabled })),
+  togglePencil: () => {
+    set((state) => ({ pencilEnabled: !state.pencilEnabled }));
+    persistSessionTransition(get());
+  },
+
   autoNotes: () => {
     const session = get().activeSession;
-    if (session) set({ activeSession: applyFastPencil(session) });
+    if (session) {
+      set({ activeSession: applyFastPencil(session) });
+      persistSessionTransition(get());
+    }
   },
+
   eraseSelected: () => {
     const session = get().activeSession;
     const cell = session?.state.selectedCell;
-    if (session && cell) set({ activeSession: eraseCell(session, cell) });
+    if (session && cell) {
+      set({ activeSession: eraseCell(session, cell) });
+      persistSessionTransition(get());
+    }
   },
+
   undo: () => {
     const session = get().activeSession;
-    if (session) set({ activeSession: undoLastAction(session) });
+    if (session) {
+      set({ activeSession: undoLastAction(session) });
+      persistSessionTransition(get());
+    }
   },
+
   smartHint: () => {
     const state = get();
     const session = state.activeSession;
@@ -280,17 +488,40 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         current.gameStatusByMode,
       ),
     }));
+    persistSessionTransition(get(), { hintInventoryChanged: true });
   },
+
   tick: () => {
     const session = get().activeSession;
     if (!session || session.state.completion.status !== 'in-progress') return;
+    const nextElapsedSeconds = session.state.elapsedSeconds + 1;
+    const puzzleId = session.state.puzzle.id;
     set({
-      activeSession: { ...session, state: { ...session.state, elapsedSeconds: session.state.elapsedSeconds + 1 } },
+      activeSession: { ...session, state: { ...session.state, elapsedSeconds: nextElapsedSeconds } },
     });
+    if (nextElapsedSeconds % 5 === 0) {
+      enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(puzzleId, nextElapsedSeconds));
+    }
   },
-  setTheme: (theme) => set({ theme }),
+
+  persistElapsedTime: () => {
+    const session = get().activeSession;
+    if (!session || session.state.completion.status !== 'in-progress') return;
+    const puzzleId = session.state.puzzle.id;
+    const elapsedSeconds = session.state.elapsedSeconds;
+    enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(puzzleId, elapsedSeconds));
+  },
+
+  setTheme: (theme) => {
+    set({ theme });
+    const nextState = get();
+    enqueuePersist((repo) => persistSettingsState(repo, nextState));
+  },
+
   cycleTheme: () => {
     const index = themeIds.indexOf(get().theme);
     set({ theme: themeIds[(index + 1) % themeIds.length] ?? 'default' });
+    const nextState = get();
+    enqueuePersist((repo) => persistSettingsState(repo, nextState));
   },
 }));

@@ -40,6 +40,7 @@ export default function GameRoute() {
   const undo = useGameStore((state) => state.undo);
   const smartHint = useGameStore((state) => state.smartHint);
   const tick = useGameStore((state) => state.tick);
+  const persistElapsedTime = useGameStore((state) => state.persistElapsedTime);
   const restartActiveGame = useGameStore((state) => state.restartActiveGame);
   const abandonActiveGame = useGameStore((state) => state.abandonActiveGame);
   const theme = themes[themeId];
@@ -78,14 +79,19 @@ export default function GameRoute() {
 
     if (AppState.currentState === 'active') startTimer();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') startTimer();
-      else stopTimer();
+      if (state === 'active') {
+        startTimer();
+      } else {
+        stopTimer();
+        persistElapsedTime();
+      }
     });
     return () => {
       stopTimer();
       subscription.remove();
+      persistElapsedTime();
     };
-  }, [activePuzzleId, completion, paused, tick]);
+  }, [activePuzzleId, completion, paused, tick, persistElapsedTime]);
 
   if (!session) {
     return (

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { AppScreen } from '../shared/ui/AppScreen';
-import { SettingToggleRow, ThemeSelector } from '../shared/ui/SettingsComponents';
+import { SettingSegmentedRow, SettingToggleRow, ThemeSelector } from '../shared/ui/SettingsComponents';
 import { SurfaceCard } from '../shared/ui/SurfaceCard';
 import { useGameStore } from '../shared/state/gameStore';
 import { spacing, sizes, themes, typography } from '../shared/theme/tokens';
@@ -12,9 +12,11 @@ export default function SettingsRoute() {
   const mistakeLimitEnabled = useGameStore((state) => state.mistakeLimitEnabled);
   const mistakeLimit = useGameStore((state) => state.mistakeLimit);
   const soundEffectsEnabled = useGameStore((state) => state.soundEffectsEnabled);
+  const inputMode = useGameStore((state) => state.inputMode);
   const activeSession = useGameStore((state) => state.activeSession);
   const setMistakeLimitEnabled = useGameStore((state) => state.setMistakeLimitEnabled);
   const setSoundEffectsEnabled = useGameStore((state) => state.setSoundEffectsEnabled);
+  const setInputMode = useGameStore((state) => state.setInputMode);
   const setTheme = useGameStore((state) => state.setTheme);
   const theme = themes[themeId];
 
@@ -65,6 +67,14 @@ export default function SettingsRoute() {
           description="Play a congratulatory sound on puzzle wins"
           value={soundEffectsEnabled}
           onValueChange={setSoundEffectsEnabled}
+          colors={theme}
+          showDivider
+        />
+        <SettingSegmentedRow
+          title="Input Mode"
+          description="Choose whether to select a cell or digit first"
+          mode={inputMode}
+          onChange={setInputMode}
           colors={theme}
           showDivider
         />

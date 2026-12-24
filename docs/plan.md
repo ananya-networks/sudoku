@@ -215,6 +215,7 @@
 
 - [x] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [x] Add the sound-effects on/off setting, enabled by default.
+- [x] Add the input-mode (`Cell First` / `Digit First`) setting in Settings, defaulting to `Cell First` and synchronized with Gameplay and `v1_settings`.
 - [x] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, and Sage *(connected to `gameStore` theme state)*.
 - [x] Provide Settings entry points on Home, Gameplay, and Profile.
 
@@ -246,19 +247,19 @@
 
 ## Workstream 9 — Local persistence
 
-**Status:** Not started  
+**Status:** Complete  
 **Depends on:** Workstreams 3–8
 
 ### Tasks
 
-- [ ] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects), hint balance, game status (`v1_game_status`), and per-mode used-pool state on-device. Preserve or derive the active puzzle's displayed current level from a defined source.
-- [ ] Hydrate persisted local state into `gameStore` on app launch and clear the active game cleanly when a puzzle is won or abandoned.
-- [ ] Pause elapsed time when the app is backgrounded and persist/restore it correctly on return and relaunch.
+- [x] Complete SQLite persistence for the active puzzle, entries, notes, game state, settings (including sound effects, mistake limit, input mode in `v1_settings`, and theme), hint balance, game status (`v1_game_status`), and per-mode used-pool state on-device, plus `expo-sqlite` support on web via `metro.config.js` (`.wasm` + COOP/COEP headers). Preserve or derive the active puzzle's displayed current level from `gameStore` / `v1_game_status` (`gamesWon + 1`).
+- [x] Hydrate persisted local state into `gameStore` on app launch (ignoring `selectedDigit`; undo stays in-memory only for Version 1) and clear `v1_active_game` cleanly when a puzzle is won, lost, or abandoned (keeping `assigned_puzzle_id` on loss for Restart and clearing it on New Game or Back to Home).
+- [x] Pause elapsed time when the app is backgrounded and persist/restore it correctly on return, Continue/Resume, and relaunch.
 
 ### Exit criteria
 
-- [ ] Active session, settings, hint balance, `v1_game_status` stats, and per-mode pool state persist and restore cleanly across relaunches.
-- [ ] Persistence and privacy rules meet Section 6 of the design document (lost and abandoned attempts are not stored).
+- [x] Active session, settings, hint balance, `v1_game_status` stats, and per-mode pool state persist and restore cleanly across relaunches.
+- [x] Persistence and privacy rules meet Section 6 of the design document (lost and abandoned attempts are not stored).
 
 ---
 
@@ -327,6 +328,7 @@
 - [ ] **Achievements:** Define and implement difficulty-specific achievements (wins/completions, best times, mistake-free solves, hint-free solves; Auto Complete wins count toward completion stats and achievements; using a Smart Hint disqualifies hint-free achievements; no currency or rank rewards), Profile achievement display, `v1_achievements` persistence, and newly earned achievements on the Win congrats screen.
 - [ ] **Global milestones:** Implement global milestones for the first cell/value entered, first row completed, first box completed, and first puzzle won.
 - [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
+- [ ] **Undo persistence:** Store the last 10 undo steps in the database (`v1_active_game`) so undo history survives app relaunch.
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
 
 ---

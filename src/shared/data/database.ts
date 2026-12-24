@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+export const DATABASE_NAME = 'classic-sudoku.db';
+
 const schemaVersion = 1;
 
 const initialSchemaSql = `
@@ -8,6 +10,7 @@ const initialSchemaSql = `
     mistake_limit_enabled INTEGER NOT NULL DEFAULT 1 CHECK (mistake_limit_enabled IN (0, 1)),
     mistake_limit INTEGER NOT NULL DEFAULT 5 CHECK (mistake_limit >= 1),
     sound_effects_enabled INTEGER NOT NULL DEFAULT 1 CHECK (sound_effects_enabled IN (0, 1)),
+    input_mode TEXT NOT NULL DEFAULT 'cell_first' CHECK (input_mode IN ('cell_first', 'number_first')),
     theme_id TEXT NOT NULL DEFAULT 'default'
   );
 

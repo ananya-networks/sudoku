@@ -1,0 +1,288 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { createHintInventory } from '../../domain/sudoku/hints';
+import { createDifficultyProgress } from '../../domain/sudoku/progression';
+import { createInitialGameStatusByMode } from '../../domain/sudoku/status';
+import { DIFFICULTY_MODES, type DifficultyMode } from '../../domain/sudoku/types';
+import { flushPersistence, hydrateFromPersistence, setPersistenceRepository, useGameStore } from '../state/gameStore';
+import { initializeDatabase } from './database';
+import { createSqlitePersistenceRepository, type PersistenceDatabase } from './persistence';
+
+interface NodeSqliteStatement {
+  run(...params: (string | number | null)[]): unknown;
+  get(...params: (string | number | null)[]): unknown;
+  all(...params: (string | number | null)[]): unknown[];
+}
+
+interface NodeSqliteDatabase {
+  exec(sql: string): void;
+  prepare(sql: string): NodeSqliteStatement;
+  close(): void;
+}
+
+const { DatabaseSync } = jest.requireActual<{
+  DatabaseSync: new (path: string) => NodeSqliteDatabase;
+}>('node:sqlite');
+
+function createNodeSqliteAdapter(sqlite: NodeSqliteDatabase): PersistenceDatabase {
+  return {
+    async execAsync(source: string) {
+      sqlite.exec(source);
+    },
+    async runAsync(source: string, ...params: (string | number | null)[]) {
+      return sqlite.prepare(source).run(...params);
+    },
+    async getFirstAsync<T>(source: string, ...params: (string | number | null)[]) {
+      const row = sqlite.prepare(source).get(...params) as T | undefined;
+      return row ?? null;
+    },
+    async getAllAsync<T>(source: string, ...params: (string | number | null)[]) {
+      return sqlite.prepare(source).all(...params) as T[];
+    },
+    async withTransactionAsync(task: () => Promise<void>) {
+      sqlite.exec('BEGIN');
+      try {
+        await task();
+        sqlite.exec('COMMIT');
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+}
+
+function resetInMemoryStore() {
+  setPersistenceRepository(null);
+  useGameStore.setState({
+    hydrated: false,
+    activeSession: null,
+    levelsByMode: Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>,
+    progressByMode: Object.fromEntries(
+      DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
+    ) as ReturnType<typeof useGameStore.getState>['progressByMode'],
+    gameStatusByMode: createInitialGameStatusByMode(),
+    inputMode: 'cell-first',
+    selectedDigit: null,
+    pencilEnabled: false,
+    mistakeLimitEnabled: true,
+    mistakeLimit: 5,
+    soundEffectsEnabled: true,
+    hintInventory: createHintInventory(),
+    availableHints: 5,
+    theme: 'default',
+  });
+}
+
+function findFirstEditableEmptyCell(givens: readonly (readonly (number | null)[])[]) {
+  for (let row = 0; row < givens.length; row += 1) {
+    for (let column = 0; column < (givens[row]?.length ?? 0); column += 1) {
+      if (givens[row]?.[column] === null) {
+        return { row, column };
+      }
+    }
+  }
+  throw new Error('Expected an editable empty cell');
+}
+
+function findAnyWrongDigit(givens: readonly (readonly (number | null)[])[], cell: { row: number; column: number }) {
+  for (let digit = 1; digit <= 9; digit += 1) {
+    if (givens[cell.row]?.includes(digit)) {
+      return digit;
+    }
+  }
+  return 1;
+}
+
+describe('SQLite local persistence and store hydration', () => {
+  let sqlite: NodeSqliteDatabase;
+  let dbAdapter: PersistenceDatabase;
+
+  beforeEach(async () => {
+    resetInMemoryStore();
+    sqlite = new DatabaseSync(':memory:');
+    dbAdapter = createNodeSqliteAdapter(sqlite);
+    await initializeDatabase(dbAdapter as unknown as SQLiteDatabase);
+  });
+
+  afterEach(() => {
+    setPersistenceRepository(null);
+    sqlite.close();
+  });
+
+  it('persists settings including input_mode and restores them on relaunch', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(repo);
+
+    useGameStore.getState().setTheme('midnight');
+    useGameStore.getState().setMistakeLimitEnabled(false);
+    useGameStore.getState().setSoundEffectsEnabled(false);
+    useGameStore.getState().setInputMode('digit-first');
+    await flushPersistence();
+
+    resetInMemoryStore();
+    const relaunchedRepo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(relaunchedRepo);
+
+    const restored = useGameStore.getState();
+    expect(restored.hydrated).toBe(true);
+    expect(restored.theme).toBe('midnight');
+    expect(restored.mistakeLimitEnabled).toBe(false);
+    expect(restored.soundEffectsEnabled).toBe(false);
+    expect(restored.inputMode).toBe('digit-first');
+
+    // Starting a new game preserves the user's configured inputMode setting.
+    expect(restored.startNewGame('beginner')).toBe(true);
+    expect(useGameStore.getState().inputMode).toBe('digit-first');
+    await flushPersistence();
+  });
+
+  it('persists an in-progress game, notes, smart hint, and elapsed time while ignoring selectedDigit and undo history', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(repo);
+
+    expect(useGameStore.getState().startNewGame('easy')).toBe(true);
+    const started = useGameStore.getState().activeSession!;
+    const puzzleId = started.state.puzzle.id;
+    const emptyCell = findFirstEditableEmptyCell(started.state.puzzle.givens);
+
+    useGameStore.getState().setSelectedDigit(7);
+    useGameStore.getState().tapCell(emptyCell);
+    useGameStore.getState().togglePencil();
+    useGameStore.getState().tapDigit(4);
+    useGameStore.getState().togglePencil();
+    useGameStore.getState().smartHint();
+    for (let i = 0; i < 6; i += 1) {
+      useGameStore.getState().tick();
+    }
+    useGameStore.getState().persistElapsedTime();
+    await flushPersistence();
+
+    const beforeRelaunch = useGameStore.getState().activeSession!;
+    expect(beforeRelaunch.undoStack.length).toBeGreaterThan(0);
+    expect(beforeRelaunch.state.elapsedSeconds).toBe(6);
+    expect(beforeRelaunch.state.hintsUsed).toBe(1);
+
+    resetInMemoryStore();
+    await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
+
+    const restored = useGameStore.getState();
+    expect(restored.activeSession).not.toBeNull();
+    expect(restored.activeSession?.state.puzzle.id).toBe(puzzleId);
+    expect(restored.activeSession?.state.completion.status).toBe('in-progress');
+    expect(restored.activeSession?.state.elapsedSeconds).toBe(6);
+    expect(restored.activeSession?.state.hintsUsed).toBe(1);
+    expect(restored.activeSession?.state.entries[emptyCell.row]?.[emptyCell.column]?.source).toBe('hint');
+    expect(restored.availableHints).toBe(4);
+    expect(restored.selectedDigit).toBeNull();
+    expect(restored.activeSession?.undoStack).toEqual([]);
+    expect(restored.activeSession?.state.undoDepth).toBe(0);
+    expect(restored.progressByMode.easy.assignedPuzzleId).toBe(puzzleId);
+    expect(restored.progressByMode.easy.usedPuzzleIds).toContain(puzzleId);
+  });
+
+  it('records wins to v1_game_status, increments level, clears active game, and restores stats on relaunch', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(repo);
+
+    expect(useGameStore.getState().startNewGame('beginner')).toBe(true);
+    const session = useGameStore.getState().activeSession!;
+    const puzzle = session.state.puzzle;
+    const solution = puzzle.referenceSolution!;
+
+    useGameStore.getState().tick();
+    useGameStore.getState().tick();
+    useGameStore.getState().tick();
+
+    for (let row = 0; row < 9; row += 1) {
+      for (let column = 0; column < 9; column += 1) {
+        if (puzzle.givens[row]?.[column] === null) {
+          useGameStore.getState().tapCell({ row, column });
+          useGameStore.getState().tapDigit(solution[row]![column]!);
+        }
+      }
+    }
+
+    expect(useGameStore.getState().activeSession?.state.completion.status).toBe('won');
+    expect(useGameStore.getState().levelsByMode.beginner).toBe(2);
+    await flushPersistence();
+
+    resetInMemoryStore();
+    await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
+
+    const restored = useGameStore.getState();
+    expect(restored.activeSession).toBeNull();
+    expect(restored.levelsByMode.beginner).toBe(2);
+    expect(restored.gameStatusByMode.beginner).toEqual({
+      mode: 'beginner',
+      gamesWon: 1,
+      perfectWins: 1,
+      bestTimeSeconds: 3,
+    });
+    expect(restored.progressByMode.beginner.assignedPuzzleId).toBeNull();
+    expect(restored.progressByMode.beginner.usedPuzzleIds).toEqual([puzzle.id]);
+  });
+
+  it('does not persist lost attempts, keeps puzzle for Restart, and clears assignedPuzzleId on New Game or Back to Home', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(repo);
+
+    expect(useGameStore.getState().startNewGame('medium')).toBe(true);
+    const firstPuzzleId = useGameStore.getState().activeSession!.state.puzzle.id;
+    const givens = useGameStore.getState().activeSession!.state.puzzle.givens;
+    const emptyCell = findFirstEditableEmptyCell(givens);
+    const wrongDigit = findAnyWrongDigit(givens, emptyCell);
+
+    for (let i = 0; i < 5; i += 1) {
+      useGameStore.getState().tapCell(emptyCell);
+      useGameStore.getState().tapDigit(wrongDigit);
+    }
+
+    expect(useGameStore.getState().activeSession?.state.completion.status).toBe('lost');
+    await flushPersistence();
+
+    const activeRow = sqlite.prepare('SELECT id FROM v1_active_game WHERE id = 1').get();
+    expect(activeRow).toBeUndefined();
+
+    // Restart keeps the same puzzle ID and creates a fresh in-progress save.
+    useGameStore.getState().restartActiveGame();
+    expect(useGameStore.getState().activeSession?.state.puzzle.id).toBe(firstPuzzleId);
+    expect(useGameStore.getState().activeSession?.state.completion.status).toBe('in-progress');
+    await flushPersistence();
+
+    // Back to Home (abandonActiveGame) clears both v1_active_game and assigned_puzzle_id.
+    useGameStore.getState().abandonActiveGame();
+    expect(useGameStore.getState().progressByMode.medium.assignedPuzzleId).toBeNull();
+    await flushPersistence();
+
+    resetInMemoryStore();
+    await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
+
+    expect(useGameStore.getState().activeSession).toBeNull();
+    expect(useGameStore.getState().gameStatusByMode.medium.gamesWon).toBe(0);
+    expect(useGameStore.getState().progressByMode.medium.assignedPuzzleId).toBeNull();
+    expect(useGameStore.getState().progressByMode.medium.usedPuzzleIds).toEqual([firstPuzzleId]);
+
+    // Starting a new game picks a different puzzle from the pool.
+    expect(useGameStore.getState().startNewGame('medium')).toBe(true);
+    expect(useGameStore.getState().activeSession?.state.puzzle.id).not.toBe(firstPuzzleId);
+    await flushPersistence();
+  });
+
+  it('ignores corrupted active_game rows and cleans up unknown puzzle IDs on hydration', async () => {
+    sqlite.exec(`
+      UPDATE v1_settings SET theme_id = 'sage' WHERE id = 1;
+      UPDATE v1_mode_progress SET used_puzzle_ids_json = '["nonexistent"]', assigned_puzzle_id = 'nonexistent' WHERE mode = 'hard';
+      INSERT INTO v1_active_game VALUES (1, 'missing-id', 'hard', 'bad-json', '[]', NULL, 'cell_first', 0, 12, 500, 0, 0, '2026-12-24T00:00:00.000Z');
+    `);
+
+    await initializeDatabase(dbAdapter as unknown as SQLiteDatabase);
+    await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
+
+    expect(useGameStore.getState().theme).toBe('sage');
+    expect(useGameStore.getState().inputMode).toBe('cell-first');
+    expect(useGameStore.getState().activeSession).toBeNull();
+    expect(useGameStore.getState().progressByMode.hard.assignedPuzzleId).toBeNull();
+    expect(useGameStore.getState().progressByMode.hard.usedPuzzleIds).toEqual([]);
+    expect(sqlite.prepare('SELECT id FROM v1_active_game WHERE id = 1').get()).toBeUndefined();
+  });
+});

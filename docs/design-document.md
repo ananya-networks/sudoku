@@ -91,6 +91,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 - Provide a control to enable or disable the mistake limit, as specified in Section 4.7.
 - Provide a sound-effects on/off control; sound effects are on by default.
+- Provide an input-mode control (`Cell First` or `Digit First`); `Cell First` is selected by default and stays synchronized with the gameplay toggle.
 - Allow theme selection.
 - Make Settings reachable from Home, Gameplay, and Profile.
 
@@ -157,7 +158,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.3 Board input and entry validation
 
-- **Cell First** is the default. Select an editable cell, empty or filled, then select a keypad digit to enter it.
+- **Cell First** is the default (configurable in Settings or via the gameplay toggle). Select an editable cell, empty or filled, then select a keypad digit to enter it.
 - **Digit First:** select a keypad digit, then tap an empty cell to enter it. With no keypad digit selected, tapping an empty cell selects it.
 - Selecting an empty cell highlights its row, column, and 3×3 box. Do not apply this peer highlight to a selected filled cell.
 - Selecting a filled cell containing a valid digit highlights every matching digit on the board, including matches outside the selected row and column.
@@ -254,8 +255,8 @@ For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600`
 
 ## 6. Local data and privacy requirements
 
-- The device is the source of truth. Save and restore the active puzzle, settings, hint balance, game status, and per-mode puzzle progress locally.
-- Do not retain records for lost, abandoned, or won games. The active game is saved only while it is in progress.
+- The device is the source of truth. Save and restore the active puzzle, settings (including mistake limit, sound effects, input mode, and theme), hint balance, game status, and per-mode puzzle progress locally.
+- Do not retain records for lost, abandoned, or won games. The active game is saved only while it is in progress. On relaunch, resuming an in-progress puzzle restores the board and resumes the timer without restoring a temporary Digit First keypad selection (`selectedDigit`) or in-memory undo history *(persisting the last 10 undo steps is tracked in TODO in [`plan.md`](./plan.md))*.
 - Persist the sound-effects setting locally and apply it to the congratulatory sound on wins.
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
 - Do not save lost or abandoned attempts or build a win-by-win results history.
