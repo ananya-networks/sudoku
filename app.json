@@ -36,7 +36,8 @@
           "enableBackgroundRecording": false
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-asset"
     ]
   }
 }
