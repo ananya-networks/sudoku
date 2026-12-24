@@ -411,7 +411,7 @@ export function InputModeGroup({
             <Pressable
               key={choice}
               onPress={() => onChange(choice)}
-              hitSlop={{ top: 10, bottom: 10 }}
+              hitSlop={{ top: 13, bottom: 13 }}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               style={({ pressed }) => [

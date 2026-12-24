@@ -124,7 +124,7 @@ export function SettingSegmentedRow({
             <Pressable
               key={choice}
               onPress={() => onChange(choice)}
-              hitSlop={{ top: 10, bottom: 10 }}
+              hitSlop={{ top: 13, bottom: 13 }}
               accessibilityRole="radio"
               accessibilityLabel={label}
               accessibilityState={{ selected }}

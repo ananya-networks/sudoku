@@ -91,8 +91,23 @@ export function BottomNavigation({
           );
         }
 
+        if (selected && !onTabPress) {
+          return (
+            <Pressable
+              key={tab.label}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+            >
+              <Icon size={20} color={color} strokeWidth={2} />
+              {label}
+            </Pressable>
+          );
+        }
+
         return (
-          <Link key={tab.label} href={tab.href} asChild>
+          <Link key={tab.label} href={tab.href} dismissTo asChild>
             <Pressable
               style={styles.tab}
               accessibilityRole="tab"
