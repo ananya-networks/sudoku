@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
@@ -19,6 +19,7 @@ import { useGameStore } from '../shared/state/gameStore';
 
 export default function GameRoute() {
   const { width } = useWindowDimensions();
+  const isFocused = useIsFocused();
   const { mode, start } = useLocalSearchParams<{ mode?: string; start?: string }>();
   const handledStartRef = useRef<string | null>(null);
   const exitingRef = useRef(false);
@@ -67,7 +68,7 @@ export default function GameRoute() {
   }, [mode, start, session, startNewGame]);
 
   useEffect(() => {
-    if (!activePuzzleId || completion !== 'in-progress' || paused) return;
+    if (!activePuzzleId || completion !== 'in-progress' || paused || !isFocused) return;
     let interval: ReturnType<typeof setInterval> | undefined;
     const startTimer = () => {
       if (!interval) interval = setInterval(tick, 1000);
@@ -91,7 +92,7 @@ export default function GameRoute() {
       subscription.remove();
       persistElapsedTime();
     };
-  }, [activePuzzleId, completion, paused, tick, persistElapsedTime]);
+  }, [activePuzzleId, completion, paused, isFocused, tick, persistElapsedTime]);
 
   if (!session) {
     return (
