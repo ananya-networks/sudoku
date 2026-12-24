@@ -5,7 +5,7 @@ import { SettingsIconButton } from './SettingsComponents';
 import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
 import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
-import { borderWidths, radii, sizes, spacing, typography } from '../theme/tokens';
+import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -514,6 +514,27 @@ export function DigitKeypad({
   );
 }
 
+export function InputTooltipBanner({ message, colors }: { message: string; colors: ThemeColors }) {
+  return (
+    <View
+      accessible
+      pointerEvents="none"
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.tooltipContainer,
+        {
+          backgroundColor: colors.textPrimary,
+          borderColor: colors.border,
+          shadowColor: colors.shadow,
+        },
+      ]}
+    >
+      <Text style={[styles.tooltipText, { color: colors.surface }]}>{message}</Text>
+    </View>
+  );
+}
+
 export type GameControlAction = 'pencil' | 'auto-notes' | 'erase' | 'undo' | 'smart-hint';
 
 export function GameControls({
@@ -763,4 +784,21 @@ const styles = StyleSheet.create({
   controlPressed: { opacity: 0.7 },
   controlText: { ...typography.meta, textAlign: 'center' },
   controlTextSelected: { fontWeight: '700' },
+  tooltipContainer: {
+    position: 'absolute',
+    bottom: '100%',
+    alignSelf: 'center',
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + spacing.xxs,
+    borderRadius: radii.pill,
+    borderWidth: borderWidths.thin,
+    zIndex: 10,
+    ...shadows.card,
+  },
+  tooltipText: {
+    ...typography.caption,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

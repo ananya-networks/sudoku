@@ -54,6 +54,7 @@ export async function hydrateFromPersistence(repository: SudokuPersistenceReposi
     gameStatusByMode: snapshot.gameStatusByMode,
     inputMode: snapshot.settings.inputMode,
     selectedDigit: null,
+    inputTooltip: null,
     pencilEnabled: snapshot.pencilEnabled,
     mistakeLimitEnabled: snapshot.settings.mistakeLimitEnabled,
     mistakeLimit: snapshot.settings.mistakeLimit,
@@ -79,6 +80,11 @@ function enqueuePersist(task: (repo: SudokuPersistenceRepository) => Promise<voi
     });
 }
 
+export type InputTooltip = {
+  readonly id: number;
+  readonly message: string;
+};
+
 interface GameStore {
   hydrated: boolean;
   activeSession: GameSession | null;
@@ -87,6 +93,7 @@ interface GameStore {
   gameStatusByMode: Record<DifficultyMode, ModeGameStatus>;
   inputMode: InputMode;
   selectedDigit: number | null;
+  inputTooltip: InputTooltip | null;
   pencilEnabled: boolean;
   mistakeLimitEnabled: boolean;
   mistakeLimit: number;
@@ -95,6 +102,7 @@ interface GameStore {
   availableHints: number;
   theme: ThemeId;
   markHydrated: () => void;
+  clearInputTooltip: () => void;
   startNewGame: (difficulty: DifficultyMode) => boolean;
   restartActiveGame: () => void;
   abandonActiveGame: () => void;
@@ -226,6 +234,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   gameStatusByMode: createInitialGameStatusByMode(),
   inputMode: 'cell-first',
   selectedDigit: null,
+  inputTooltip: null,
   pencilEnabled: false,
   mistakeLimitEnabled: true,
   mistakeLimit: DEFAULT_MISTAKE_LIMIT,
@@ -235,6 +244,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   theme: 'default',
 
   markHydrated: () => set({ hydrated: true }),
+  clearInputTooltip: () => set({ inputTooltip: null }),
 
   startNewGame: (difficulty) => {
     const pool = catalog.pools[difficulty] ?? [];
@@ -258,6 +268,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       activeSession: nextSession,
       progressByMode: nextProgressByMode,
       selectedDigit: null,
+      inputTooltip: null,
       pencilEnabled: false,
     });
 
@@ -293,6 +304,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({
       activeSession: nextSession,
       selectedDigit: null,
+      inputTooltip: null,
       pencilEnabled: false,
     });
     enqueuePersist((repo) => repo.saveActiveGame(nextSession, state.inputMode, false));
@@ -304,6 +316,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({
       activeSession: null,
       selectedDigit: null,
+      inputTooltip: null,
       pencilEnabled: false,
       progressByMode: nextProgress,
     });
@@ -353,7 +366,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setInputMode: (inputMode) => {
-    set({ inputMode, selectedDigit: null });
+    set({ inputMode, selectedDigit: null, inputTooltip: null });
     const nextState = get();
     const active = nextState.activeSession;
     enqueuePersist((repo) =>
@@ -379,7 +392,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (inputMode === 'digit-first' && editable && entry === null && selectedDigit !== null) {
       if (pencilEnabled) {
         const nextSession = togglePencilNote(session, cell, selectedDigit);
-        set({ activeSession: nextSession });
+        set({ activeSession: nextSession, inputTooltip: null });
         persistSessionTransition(get());
       } else {
         const nextSession = enterValue(session, cell, selectedDigit);
@@ -387,6 +400,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         set((state) => ({
           activeSession: nextSession,
           selectedDigit: nextSelectedDigit,
+          inputTooltip: null,
           ...updateWinOutcome(
             nextSession,
             state.progressByMode,
@@ -401,7 +415,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     const nextSession = selectCell(session, cell);
-    set({ activeSession: nextSession });
+    set({ activeSession: nextSession, inputTooltip: null });
     persistSessionTransition(get());
   },
 
@@ -410,34 +424,79 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (!session) return;
     const { inputMode, pencilEnabled } = get();
     const selectedCell = session.state.selectedCell;
-    if (inputMode === 'cell-first' && selectedCell) {
-      if (pencilEnabled) {
-        const nextSession = togglePencilNote(session, selectedCell, digit);
-        set({ activeSession: nextSession, selectedDigit: digit });
-        persistSessionTransition(get());
-      } else {
-        const nextSession = enterValue(session, selectedCell, digit);
-        const nextSelectedDigit = resolveNextSelectedDigit(nextSession, digit);
+
+    if (inputMode === 'cell-first') {
+      if (!selectedCell) {
         set((state) => ({
-          activeSession: nextSession,
-          selectedDigit: nextSelectedDigit,
-          ...updateWinOutcome(
-            nextSession,
-            state.progressByMode,
-            state.levelsByMode,
-            state.hintInventory,
-            state.gameStatusByMode,
-          ),
+          selectedDigit: null,
+          inputTooltip: {
+            id: (state.inputTooltip?.id ?? 0) + 1,
+            message: 'Select an empty cell first',
+          },
         }));
-        persistSessionTransition(get());
+        return;
       }
+
+      const isGiven = session.state.puzzle.givens[selectedCell.row]?.[selectedCell.column] !== null;
+      const existingEntry = session.state.entries[selectedCell.row]?.[selectedCell.column] ?? null;
+
+      if (pencilEnabled) {
+        if (isGiven || existingEntry !== null) {
+          set((state) => ({
+            selectedDigit: null,
+            inputTooltip: {
+              id: (state.inputTooltip?.id ?? 0) + 1,
+              message: 'Select an empty cell first',
+            },
+          }));
+          return;
+        }
+        const nextSession = togglePencilNote(session, selectedCell, digit);
+        set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
+        persistSessionTransition(get());
+        return;
+      }
+
+      if (isGiven) {
+        set((state) => ({
+          selectedDigit: null,
+          inputTooltip: {
+            id: (state.inputTooltip?.id ?? 0) + 1,
+            message: 'Select an empty cell first',
+          },
+        }));
+        return;
+      }
+
+      const nextSession = enterValue(session, selectedCell, digit);
+      set((state) => ({
+        activeSession: nextSession,
+        selectedDigit: null,
+        inputTooltip: null,
+        ...updateWinOutcome(
+          nextSession,
+          state.progressByMode,
+          state.levelsByMode,
+          state.hintInventory,
+          state.gameStatusByMode,
+        ),
+      }));
+      persistSessionTransition(get());
       return;
     }
-    set({ selectedDigit: get().selectedDigit === digit ? null : digit });
+
+    set({
+      selectedDigit: get().selectedDigit === digit ? null : digit,
+      inputTooltip: null,
+    });
   },
 
   togglePencil: () => {
-    set((state) => ({ pencilEnabled: !state.pencilEnabled }));
+    set((state) => ({
+      pencilEnabled: !state.pencilEnabled,
+      selectedDigit: state.inputMode === 'cell-first' ? null : state.selectedDigit,
+      inputTooltip: null,
+    }));
     persistSessionTransition(get());
   },
 

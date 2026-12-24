@@ -158,7 +158,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.3 Board input and entry validation
 
-- **Cell First** is the default (configurable in Settings or via the gameplay toggle). Select an editable cell, empty or filled, then select a keypad digit to enter it.
+- **Cell First** is the default (configurable in Settings or via the gameplay toggle). Select an editable cell, empty or filled, then select a keypad digit to enter it; after entering a digit or toggling a pencil note in Cell First, no keypad digit remains highlighted/selected. Tapping a keypad digit with no eligible empty/editable cell selected shows a `"Select an empty cell first"` tooltip without selecting a keypad digit.
 - **Digit First:** select a keypad digit, then tap an empty cell to enter it. With no keypad digit selected, tapping an empty cell selects it.
 - Selecting an empty cell highlights its row, column, and 3×3 box. Do not apply this peer highlight to a selected filled cell.
 - Selecting a filled cell containing a valid digit highlights every matching digit on the board, including matches outside the selected row and column.

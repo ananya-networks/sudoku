@@ -9,6 +9,7 @@ import {
   GameHeader,
   GameStatus,
   InputModeGroup,
+  InputTooltipBanner,
   SudokuBoard9x9,
   type GameControlAction,
 } from '../shared/ui/GameComponents';
@@ -29,11 +30,13 @@ export default function GameRoute() {
   const levelsByMode = useGameStore((state) => state.levelsByMode);
   const inputMode = useGameStore((state) => state.inputMode);
   const selectedDigit = useGameStore((state) => state.selectedDigit);
+  const inputTooltip = useGameStore((state) => state.inputTooltip);
   const pencilEnabled = useGameStore((state) => state.pencilEnabled);
   const availableHints = useGameStore((state) => state.availableHints);
   const startNewGame = useGameStore((state) => state.startNewGame);
   const tapCell = useGameStore((state) => state.tapCell);
   const tapDigit = useGameStore((state) => state.tapDigit);
+  const clearInputTooltip = useGameStore((state) => state.clearInputTooltip);
   const setInputMode = useGameStore((state) => state.setInputMode);
   const togglePencil = useGameStore((state) => state.togglePencil);
   const autoNotes = useGameStore((state) => state.autoNotes);
@@ -93,6 +96,14 @@ export default function GameRoute() {
       persistElapsedTime();
     };
   }, [activePuzzleId, completion, paused, isFocused, tick, persistElapsedTime]);
+
+  useEffect(() => {
+    if (!inputTooltip) return;
+    const timer = setTimeout(() => {
+      clearInputTooltip();
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [inputTooltip, clearInputTooltip]);
 
   if (!session) {
     return (
@@ -224,7 +235,10 @@ export default function GameRoute() {
             onAction={gameControl}
           />
           <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
-          <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
+          <View style={styles.keypadWrap}>
+            {inputTooltip && <InputTooltipBanner message={inputTooltip.message} colors={theme} />}
+            <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
+          </View>
         </View>
       </AppScreen>
       {completion === 'lost' && (
@@ -246,4 +260,5 @@ const styles = StyleSheet.create({
   horizontalBoardScroll: { flexGrow: 0, width: '100%' },
   horizontalBoardContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   bottomControls: { marginTop: 'auto', paddingTop: spacing.xs, gap: spacing.xs },
+  keypadWrap: { position: 'relative' },
 });

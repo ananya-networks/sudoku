@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
 import { themes } from '../theme/tokens';
-import { DigitKeypad, SudokuBoard9x9 } from './GameComponents';
+import { DigitKeypad, InputTooltipBanner, SudokuBoard9x9 } from './GameComponents';
 
 const geometry9: GridGeometry = { size: 9, box: { rows: 3, columns: 3 } };
 
@@ -72,5 +72,13 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
 
     await fireEvent.press(screen.getByLabelText('Digit 8, 4 remaining'));
     expect(onDigitPress).toHaveBeenCalledWith(8);
+  });
+
+  it('renders InputTooltipBanner with alert role and message', async () => {
+    await render(<InputTooltipBanner message="Select an empty cell first" colors={themes.midnight} />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toBeTruthy();
+    expect(screen.getByText('Select an empty cell first')).toBeTruthy();
   });
 });
