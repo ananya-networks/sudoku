@@ -36,6 +36,7 @@ const initialProgress = Object.fromEntries(
 ) as Record<DifficultyMode, DifficultyProgress>;
 const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
 const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
+const ELAPSED_PERSIST_INTERVAL_SECONDS = 15;
 
 let persistenceRepository: SudokuPersistenceRepository | null = null;
 
@@ -499,7 +500,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({
       activeSession: { ...session, state: { ...session.state, elapsedSeconds: nextElapsedSeconds } },
     });
-    if (nextElapsedSeconds % 5 === 0) {
+    if (nextElapsedSeconds % ELAPSED_PERSIST_INTERVAL_SECONDS === 0) {
       enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(puzzleId, nextElapsedSeconds));
     }
   },

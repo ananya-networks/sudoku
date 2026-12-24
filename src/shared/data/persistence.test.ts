@@ -154,12 +154,28 @@ describe('SQLite local persistence and store hydration', () => {
     for (let i = 0; i < 6; i += 1) {
       useGameStore.getState().tick();
     }
+    await flushPersistence();
+    const rowBeforeFlush = sqlite.prepare('SELECT elapsed_seconds FROM v1_active_game WHERE id = 1').get() as {
+      elapsed_seconds: number;
+    };
+    expect(rowBeforeFlush.elapsed_seconds).toBe(0);
+
+    for (let i = 6; i < 15; i += 1) {
+      useGameStore.getState().tick();
+    }
+    await flushPersistence();
+    const rowAtInterval = sqlite.prepare('SELECT elapsed_seconds FROM v1_active_game WHERE id = 1').get() as {
+      elapsed_seconds: number;
+    };
+    expect(rowAtInterval.elapsed_seconds).toBe(15);
+
+    useGameStore.getState().tick();
     useGameStore.getState().persistElapsedTime();
     await flushPersistence();
 
     const beforeRelaunch = useGameStore.getState().activeSession!;
     expect(beforeRelaunch.undoStack.length).toBeGreaterThan(0);
-    expect(beforeRelaunch.state.elapsedSeconds).toBe(6);
+    expect(beforeRelaunch.state.elapsedSeconds).toBe(16);
     expect(beforeRelaunch.state.hintsUsed).toBe(1);
 
     resetInMemoryStore();
@@ -169,7 +185,7 @@ describe('SQLite local persistence and store hydration', () => {
     expect(restored.activeSession).not.toBeNull();
     expect(restored.activeSession?.state.puzzle.id).toBe(puzzleId);
     expect(restored.activeSession?.state.completion.status).toBe('in-progress');
-    expect(restored.activeSession?.state.elapsedSeconds).toBe(6);
+    expect(restored.activeSession?.state.elapsedSeconds).toBe(16);
     expect(restored.activeSession?.state.hintsUsed).toBe(1);
     expect(restored.activeSession?.state.entries[emptyCell.row]?.[emptyCell.column]?.source).toBe('hint');
     expect(restored.availableHints).toBe(4);
