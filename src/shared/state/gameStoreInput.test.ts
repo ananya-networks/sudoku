@@ -109,10 +109,10 @@ describe('gameStore cell-first and digit-first input behavior', () => {
 
     // Cell (0,0) is given=1, and digit 1 already has all 4 valid placements on puzzle4 (remaining = 0):
     // selectedDigit stays/becomes null instead of selecting a disabled keypad digit.
+    // Tapping keypad digit 2 selects digit 2 without setting selectedCell (leaving Erase harmless).
     useGameStore.getState().tapDigit(2);
     expect(useGameStore.getState().selectedDigit).toBe(2);
-    // Tapping keypad digit 2 also sets selectedCell to the first matching valid 2 cell on the board (2,0).
-    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 2, column: 0 });
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toBeNull();
 
     useGameStore.getState().tapCell({ row: 0, column: 0 });
     expect(useGameStore.getState().selectedDigit).toBeNull();
@@ -158,5 +158,14 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     // Tap valid given 1 at (0,0) which still has 1 remaining placement -> selects 1
     useGameStore.getState().tapCell({ row: 0, column: 0 });
     expect(useGameStore.getState().selectedDigit).toBe(1);
+
+    // Select valid digit 2 and tap the invalid cell (0,1) directly without erasing first -> replaces invalid 3 with valid 2
+    useGameStore.getState().tapDigit(2);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toEqual({
+      value: 2,
+      validity: 'valid',
+      source: 'player',
+    });
   });
 });
