@@ -130,8 +130,7 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
   });
 
-  it('does not update selectedDigit when tapping an invalid cell in digit-first mode', () => {
-    useGameStore.getState().setInputMode('digit-first');
+  it('removes an invalid cell value on tap in both cell-first and digit-first modes', () => {
     const partialPuzzle: SudokuPuzzle = {
       id: 'partial-4x4',
       geometry: geometry4,
@@ -145,22 +144,27 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     };
     useGameStore.setState({ activeSession: createGameSession(partialPuzzle), selectedDigit: null });
 
-    // Enter invalid 3 at (0,1)
+    // Cell First: enter invalid 3 at (0,1), then tap (0,1) -> invalid value is removed and cell stays selected.
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(3);
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
+
+    // Digit First: enter invalid 3 at (0,1), move away, then tap (0,1) -> removes invalid value even with selectedDigit set.
+    useGameStore.getState().setInputMode('digit-first');
     useGameStore.getState().tapDigit(3);
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
 
-    // Clear selectedDigit, then tap invalid cell (0,1) -> selectedDigit stays null
-    useGameStore.getState().setSelectedDigit(null);
-    useGameStore.getState().tapCell({ row: 0, column: 1 });
-    expect(useGameStore.getState().selectedDigit).toBeNull();
-
-    // Tap valid given 1 at (0,0) which still has 1 remaining placement -> selects 1
-    useGameStore.getState().tapCell({ row: 0, column: 0 });
-    expect(useGameStore.getState().selectedDigit).toBe(1);
-
-    // Select valid digit 2 and tap the invalid cell (0,1) directly without erasing first -> replaces invalid 3 with valid 2
+    // Select valid digit 2, tap invalid cell (0,1) -> removes invalid 3 and keeps selectedDigit=2; tapping again enters 2.
     useGameStore.getState().tapDigit(2);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
+    expect(useGameStore.getState().selectedDigit).toBe(2);
+
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toEqual({
       value: 2,
