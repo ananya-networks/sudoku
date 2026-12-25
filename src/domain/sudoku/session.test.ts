@@ -1,5 +1,6 @@
 import {
   applyFastPencil,
+  canEraseSelectedCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
   eraseCell,
@@ -187,10 +188,22 @@ describe('game session transitions', () => {
 
   it('erases an editable cell and its notes, with undo restoring the notes', () => {
     const withNote = togglePencilNote(createGameSession(twoBlankPuzzle), { row: 0, column: 1 }, 3);
+    expect(canEraseSelectedCell(withNote.state)).toBe(false); // no selectedCell yet
+
+    const selectedGiven = { ...withNote.state, selectedCell: { row: 0, column: 0 } };
+    expect(canEraseSelectedCell(selectedGiven)).toBe(false);
+
+    const selectedEmptyWithoutNotes = { ...withNote.state, selectedCell: { row: 1, column: 3 } };
+    expect(canEraseSelectedCell(selectedEmptyWithoutNotes)).toBe(false);
+
+    const selectedWithNote = { ...withNote.state, selectedCell: { row: 0, column: 1 } };
+    expect(canEraseSelectedCell(selectedWithNote)).toBe(true);
+
     const erased = eraseCell(withNote, { row: 0, column: 1 });
 
     expect(erased.state.entries[0]?.[1]).toBeNull();
     expect(erased.state.notes[0]?.[1]).toEqual([]);
+    expect(canEraseSelectedCell(erased.state)).toBe(false);
     expect(undoLastAction(erased).state.notes[0]?.[1]).toEqual([3]);
   });
 

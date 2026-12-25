@@ -535,6 +535,7 @@ export type GameControlAction = 'pencil' | 'auto-notes' | 'erase' | 'undo' | 'sm
 export function GameControls({
   colors,
   pencilEnabled,
+  eraseEnabled = false,
   undoEnabled,
   hintEnabled,
   hintCount,
@@ -542,6 +543,7 @@ export function GameControls({
 }: {
   colors: ThemeColors;
   pencilEnabled: boolean;
+  eraseEnabled?: boolean;
   undoEnabled: boolean;
   hintEnabled: boolean;
   hintCount: number;
@@ -549,7 +551,7 @@ export function GameControls({
 }) {
   const controls: { action: GameControlAction; label: string; selected?: boolean; disabled?: boolean }[] = [
     { action: 'undo', label: 'Undo', disabled: !undoEnabled },
-    { action: 'erase', label: 'Erase' },
+    { action: 'erase', label: 'Erase', disabled: !eraseEnabled },
     { action: 'pencil', label: 'Pencil', selected: pencilEnabled },
     { action: 'auto-notes', label: 'Auto Notes' },
     { action: 'smart-hint', label: 'Smart Hint', disabled: !hintEnabled },

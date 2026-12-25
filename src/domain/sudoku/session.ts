@@ -254,6 +254,20 @@ function areNotesEqual(left: NotesGrid, right: NotesGrid): boolean {
   });
 }
 
+/** Return true when the currently selected cell can be erased. */
+export function canEraseSelectedCell(state: SudokuSessionState): boolean {
+  const cell = state.selectedCell;
+  if (
+    state.completion.status !== 'in-progress' ||
+    state.autoComplete === 'running' ||
+    !cell ||
+    !isEditable(state, cell)
+  ) {
+    return false;
+  }
+  return state.entries[cell.row]?.[cell.column] !== null || (state.notes[cell.row]?.[cell.column]?.length ?? 0) > 0;
+}
+
 /** Clear an editable value and its notes. */
 export function eraseCell(session: GameSession, cell: CellPosition): GameSession {
   if (!isInProgress(session) || !isEditable(session.state, cell)) {

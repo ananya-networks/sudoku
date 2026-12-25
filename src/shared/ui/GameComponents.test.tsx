@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
 import { themes } from '../theme/tokens';
-import { DigitKeypad, InputTooltipBanner, SudokuBoard9x9 } from './GameComponents';
+import { DigitKeypad, GameControls, InputTooltipBanner, SudokuBoard9x9 } from './GameComponents';
 
 const geometry9: GridGeometry = { size: 9, box: { rows: 3, columns: 3 } };
 
@@ -109,5 +109,42 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
       ? Object.assign({}, ...invalidCell.props.style)
       : invalidCell.props.style;
     expect(invalidStyle.backgroundColor).toBe(`${themes.default.error}18`);
+  });
+
+  it('disables Erase in GameControls when eraseEnabled is false and enables it when true', async () => {
+    const onAction = jest.fn();
+    const { rerender } = await render(
+      <GameControls
+        colors={themes.default}
+        pencilEnabled={false}
+        eraseEnabled={false}
+        undoEnabled={false}
+        hintEnabled={true}
+        hintCount={5}
+        onAction={onAction}
+      />,
+    );
+
+    const eraseDisabled = screen.getByRole('button', { name: 'Erase' });
+    expect(eraseDisabled.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    await fireEvent.press(eraseDisabled);
+    expect(onAction).not.toHaveBeenCalled();
+
+    await rerender(
+      <GameControls
+        colors={themes.default}
+        pencilEnabled={false}
+        eraseEnabled={true}
+        undoEnabled={false}
+        hintEnabled={true}
+        hintCount={5}
+        onAction={onAction}
+      />,
+    );
+
+    const eraseEnabled = screen.getByRole('button', { name: 'Erase' });
+    expect(eraseEnabled.props.accessibilityState).toEqual({ selected: false, disabled: false });
+    await fireEvent.press(eraseEnabled);
+    expect(onAction).toHaveBeenCalledWith('erase');
   });
 });

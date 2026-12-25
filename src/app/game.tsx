@@ -1,6 +1,7 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { canEraseSelectedCell } from '../domain/sudoku/session';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
@@ -114,6 +115,7 @@ export default function GameRoute() {
   }
 
   const hasUndo = session.undoStack.length > 0 && session.state.autoComplete !== 'running';
+  const hasErase = canEraseSelectedCell(session.state);
   const gameControl = (action: GameControlAction) => {
     switch (action) {
       case 'pencil':
@@ -229,6 +231,7 @@ export default function GameRoute() {
           <GameControls
             colors={theme}
             pencilEnabled={pencilEnabled}
+            eraseEnabled={hasErase}
             undoEnabled={hasUndo}
             hintEnabled={availableHints > 0 && session.state.autoComplete !== 'running'}
             hintCount={availableHints}
