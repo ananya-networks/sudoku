@@ -12,6 +12,7 @@ import {
   getRemainingDigitCounts,
   getSessionAccuracy,
   getSessionProgressPercent,
+  MAX_UNDO_STEPS,
   resolveNextSelectedDigit,
   selectCell,
   setMistakeLimit,
@@ -432,5 +433,30 @@ describe('game session transitions', () => {
     expect(attemptedOverwrite).toBe(validSession);
     expect(attemptedOverwrite.state.entries[0]?.[1]).toEqual({ value: 2, validity: 'valid', source: 'player' });
     expect(attemptedOverwrite.state.mistakes).toBe(0);
+  });
+
+  it('retains only the last 10 actions in undoStack', () => {
+    let session = createGameSession(twoBlankPuzzle);
+
+    // Move 1: enter an invalid digit (which increases mistakes to 1).
+    session = enterValue(session, { row: 0, column: 1 }, 4, 100);
+    // Moves 2..11: erase and toggle notes repeatedly (10 additional undo frames -> 11 total actions).
+    session = eraseCell(session, { row: 0, column: 1 });
+    for (let step = 0; step < MAX_UNDO_STEPS - 1; step += 1) {
+      session = togglePencilNote(session, { row: 0, column: 1 }, (step % 4) + 1);
+    }
+
+    expect(session.undoStack).toHaveLength(MAX_UNDO_STEPS);
+    expect(session.state.undoDepth).toBe(MAX_UNDO_STEPS);
+
+    // Undoing 10 times stops at the state right before Move 2 (keeps Move 1's mistake), and an 11th undo is a no-op.
+    for (let step = 0; step < MAX_UNDO_STEPS; step += 1) {
+      session = undoLastAction(session);
+    }
+    expect(session.undoStack).toHaveLength(0);
+    expect(session.state.undoDepth).toBe(0);
+    expect(session.state.mistakes).toBe(1);
+    expect(session.state.entries[0]?.[1]?.value).toBe(4);
+    expect(undoLastAction(session)).toBe(session);
   });
 });

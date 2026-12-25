@@ -182,7 +182,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.6 Undo
 
-- Undo is unlimited and reverses one action at a time, including mistakes and Smart Hints.
+- Undo keeps up to the last 10 actions and reverses one action at a time, including mistakes and Smart Hints.
 - Undoing a Smart Hint does not refund the spent hint.
 - Disable Undo while Auto Complete is running.
 

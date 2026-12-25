@@ -49,6 +49,7 @@ export interface SmartHintResult {
 }
 
 export const DEFAULT_MISTAKE_LIMIT = 5;
+export const MAX_UNDO_STEPS = 10;
 
 const BASE_SCORE: Record<DifficultyMode, number> = {
   beginner: 100,
@@ -629,7 +630,8 @@ function pushUndoFrame(
     score: session.state.score,
     selectedCell: session.state.selectedCell,
   };
-  const undoStack = [...session.undoStack, frame];
+  const nextUndoStack = [...session.undoStack, frame];
+  const undoStack = nextUndoStack.length > MAX_UNDO_STEPS ? nextUndoStack.slice(-MAX_UNDO_STEPS) : nextUndoStack;
   return {
     ...session,
     undoStack,

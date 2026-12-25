@@ -172,7 +172,7 @@
 - [x] Add Pencil notes, Auto Notes candidates, and Erase.
 - [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 12)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
-- [x] Add unlimited Undo, including mistakes and hints, without refunding hints; disable it during Auto Complete.
+- [x] Add bounded Undo (last 10 actions), including mistakes and hints, without refunding hints; disable it during Auto Complete.
 - [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 12)*.
 - [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
@@ -308,7 +308,7 @@
 ### Tasks
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
-- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, unlimited Undo, five-mistake limit and Settings override, and `AppState` background timer pause).
+- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
 - [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, stats reconciliation, and congrats/loss flows).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
 
@@ -330,6 +330,9 @@
 - [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
 - [ ] **Undo persistence:** Store the last 10 undo steps in the database (`v1_active_game`) so undo history survives app relaunch.
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
+- [ ] **Outcome system Back/swipe-back cleanup:** When exiting Win or Game Over via system Back or edge-swipe navigation in `GameRoute`, clear `activeSession` and release any lost puzzle's `assignedPuzzleId` consistently with the on-screen **Back to Home** action.
+- [ ] **Auto Complete board tap guard:** Update `SudokuBoard9x9` `onCellPress` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused` so cell taps do not trigger store side effects while Auto Complete is running.
+- [ ] **Win screen bottom navigation active state:** Review whether `WinOutcomeView` should omit `activeHref="/"` on `BottomNavigation` so the `Home` tab does not display a selected indicator while viewing `/game` win results.
 
 ---
 
