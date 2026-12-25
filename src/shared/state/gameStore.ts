@@ -537,8 +537,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   autoNotes: () => {
     const session = get().activeSession;
     if (session) {
-      set({ activeSession: applyFastPencil(session) });
+      set({ activeSession: applyFastPencil(session), inputTooltip: null });
       persistSessionTransition(get());
+    } else if (get().inputTooltip) {
+      set({ inputTooltip: null });
     }
   },
 
@@ -554,14 +556,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (targetCell) {
       set({ activeSession: eraseCell(session, targetCell), inputTooltip: null });
       persistSessionTransition(get());
+    } else if (get().inputTooltip) {
+      set({ inputTooltip: null });
     }
   },
 
   undo: () => {
     const session = get().activeSession;
     if (session) {
-      set({ activeSession: undoLastAction(session) });
+      set({ activeSession: undoLastAction(session), inputTooltip: null });
       persistSessionTransition(get());
+    } else if (get().inputTooltip) {
+      set({ inputTooltip: null });
     }
   },
 
@@ -573,13 +579,17 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       { ...session, availableHints: state.hintInventory.balance },
       session.state.selectedCell,
     );
-    if (!result.hint) return;
+    if (!result.hint) {
+      if (state.inputTooltip) set({ inputTooltip: null });
+      return;
+    }
 
     const spentInventory = spendHint(state.hintInventory);
     const nextSelectedDigit = resolveNextSelectedDigit(result.session, state.selectedDigit);
     set((current) => ({
       activeSession: result.session,
       selectedDigit: nextSelectedDigit,
+      inputTooltip: null,
       ...updateWinOutcome(
         result.session,
         current.progressByMode,

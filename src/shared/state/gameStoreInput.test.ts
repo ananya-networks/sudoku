@@ -212,12 +212,26 @@ describe('gameStore cell-first and digit-first input behavior', () => {
   });
 
   it('erases an invalid cell when Erase is pressed in digit-first mode even if no cell is selected', () => {
+    const partialPuzzle: SudokuPuzzle = {
+      id: 'erase-invalid-digit-first-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, 4],
+        [3, 4, null, null],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+    useGameStore.setState({ activeSession: createGameSession(partialPuzzle), selectedDigit: null });
     useGameStore.getState().setInputMode('digit-first');
-    useGameStore.getState().tapDigit(3);
+
+    useGameStore.getState().tapDigit(1);
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
+    expect(useGameStore.getState().selectedDigit).toBe(1);
 
-    // Selecting a keypad digit clears selectedCell to null while the invalid entry remains on the board.
+    // Selecting another keypad digit clears selectedCell to null while the invalid entry remains on the board.
     useGameStore.getState().tapDigit(2);
     expect(useGameStore.getState().selectedDigit).toBe(2);
     expect(useGameStore.getState().activeSession?.state.selectedCell).toBeNull();
@@ -228,5 +242,32 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(state.activeSession?.state.entries[0]?.[1]).toBeNull();
     expect(state.activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
     expect(state.selectedDigit).toBe(2);
+  });
+
+  it('clears inputTooltip when autoNotes, eraseSelected, undo, or smartHint is invoked', () => {
+    const triggerTooltip = () => {
+      useGameStore.getState().tapDigit(2);
+      expect(useGameStore.getState().inputTooltip?.message).toBe('Select an empty cell first');
+    };
+
+    // autoNotes clears tooltip
+    triggerTooltip();
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().inputTooltip).toBeNull();
+
+    // undo clears tooltip
+    triggerTooltip();
+    useGameStore.getState().undo();
+    expect(useGameStore.getState().inputTooltip).toBeNull();
+
+    // eraseSelected clears tooltip (both when no cell is erasable and when erasing)
+    triggerTooltip();
+    useGameStore.getState().eraseSelected();
+    expect(useGameStore.getState().inputTooltip).toBeNull();
+
+    // smartHint clears tooltip
+    triggerTooltip();
+    useGameStore.getState().smartHint();
+    expect(useGameStore.getState().inputTooltip).toBeNull();
   });
 });
