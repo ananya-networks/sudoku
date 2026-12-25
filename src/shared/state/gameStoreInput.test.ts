@@ -244,6 +244,34 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(state.selectedDigit).toBe(2);
   });
 
+  it('clears selectedCell when smartHint advances selectedDigit in digit-first mode', () => {
+    const partialPuzzle: SudokuPuzzle = {
+      id: 'smart-hint-sync-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, 4],
+        [3, 4, null, null],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+    useGameStore.setState({ activeSession: createGameSession(partialPuzzle), selectedDigit: null });
+    useGameStore.getState().setInputMode('digit-first');
+
+    // Fill (0, 1) with valid 2 so (1, 2) (needing the last 1) is the first empty cell for Smart Hint.
+    useGameStore.getState().tapDigit(2);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(1);
+    expect(useGameStore.getState().selectedDigit).toBe(1);
+
+    useGameStore.getState().smartHint();
+    const state = useGameStore.getState();
+    // Digit 1 reached 0 remaining and advanced to 2, so selectedCell is cleared to null just like tapCell.
+    expect(state.selectedDigit).toBe(2);
+    expect(state.activeSession?.state.selectedCell).toBeNull();
+  });
+
   it('clears inputTooltip when autoNotes, eraseSelected, undo, or smartHint is invoked', () => {
     const triggerTooltip = () => {
       useGameStore.getState().tapDigit(2);

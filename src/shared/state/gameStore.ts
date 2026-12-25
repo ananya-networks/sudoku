@@ -591,12 +591,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
     const spentInventory = spendHint(state.hintInventory);
     const nextSelectedDigit = resolveNextSelectedDigit(result.session, state.selectedDigit);
+    const nextSession = nextSelectedDigit !== state.selectedDigit ? selectCell(result.session, null) : result.session;
     set((current) => ({
-      activeSession: result.session,
+      activeSession: nextSession,
       selectedDigit: nextSelectedDigit,
       inputTooltip: null,
       ...updateWinOutcome(
-        result.session,
+        nextSession,
         current.progressByMode,
         current.levelsByMode,
         spentInventory,
