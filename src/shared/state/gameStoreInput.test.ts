@@ -168,4 +168,42 @@ describe('gameStore cell-first and digit-first input behavior', () => {
       source: 'player',
     });
   });
+
+  it('uses Cell First selection and tooltip for Pencil mode even when Digit First is selected', () => {
+    useGameStore.getState().setInputMode('digit-first');
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().selectedDigit).toBe(2);
+
+    // Turning Pencil ON clears selectedDigit to null.
+    useGameStore.getState().togglePencil();
+    expect(useGameStore.getState().pencilEnabled).toBe(true);
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+
+    // Tapping keypad digit without an empty selected cell shows tooltip and keeps selectedDigit null.
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+    expect(useGameStore.getState().inputTooltip?.message).toBe('Select an empty cell first');
+
+    // Tapping a given cell selects it without setting selectedDigit, and keypad still prompts for an empty cell.
+    useGameStore.getState().tapCell({ row: 0, column: 0 });
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 0 });
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().inputTooltip?.message).toBe('Select an empty cell first');
+
+    // Tapping an empty cell selects it, then tapping digits toggles notes without highlighting selectedDigit.
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().inputTooltip).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
+
+    useGameStore.getState().tapDigit(2);
+    useGameStore.getState().tapDigit(3);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2, 3]);
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+
+    // Turning Pencil OFF keeps selectedDigit null and resumes Digit First entry.
+    useGameStore.getState().togglePencil();
+    expect(useGameStore.getState().pencilEnabled).toBe(false);
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+  });
 });

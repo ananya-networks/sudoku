@@ -392,38 +392,33 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
     const canEnterDigitFirst =
       inputMode === 'digit-first' &&
+      !pencilEnabled &&
       editable &&
       selectedDigit !== null &&
-      (pencilEnabled ? entry === null : entry === null || entry.validity === 'invalid');
+      (entry === null || entry.validity === 'invalid');
 
     if (canEnterDigitFirst) {
-      if (pencilEnabled) {
-        const nextSession = togglePencilNote(session, cell, selectedDigit);
-        set({ activeSession: nextSession, inputTooltip: null });
-        persistSessionTransition(get());
-      } else {
-        const enteredSession = enterValue(session, cell, selectedDigit);
-        const nextSelectedDigit = resolveNextSelectedDigit(enteredSession, selectedDigit);
-        const nextSession = nextSelectedDigit !== selectedDigit ? selectCell(enteredSession, null) : enteredSession;
-        set((state) => ({
-          activeSession: nextSession,
-          selectedDigit: nextSelectedDigit,
-          inputTooltip: null,
-          ...updateWinOutcome(
-            nextSession,
-            state.progressByMode,
-            state.levelsByMode,
-            state.hintInventory,
-            state.gameStatusByMode,
-          ),
-        }));
-        persistSessionTransition(get());
-      }
+      const enteredSession = enterValue(session, cell, selectedDigit);
+      const nextSelectedDigit = resolveNextSelectedDigit(enteredSession, selectedDigit);
+      const nextSession = nextSelectedDigit !== selectedDigit ? selectCell(enteredSession, null) : enteredSession;
+      set((state) => ({
+        activeSession: nextSession,
+        selectedDigit: nextSelectedDigit,
+        inputTooltip: null,
+        ...updateWinOutcome(
+          nextSession,
+          state.progressByMode,
+          state.levelsByMode,
+          state.hintInventory,
+          state.gameStatusByMode,
+        ),
+      }));
+      persistSessionTransition(get());
       return;
     }
 
     const nextSession = selectCell(session, cell);
-    if (inputMode === 'digit-first') {
+    if (inputMode === 'digit-first' && !pencilEnabled) {
       const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
       if (validDigit !== null) {
         const remaining = getRemainingDigitCounts(nextSession.state)[validDigit - 1]?.remaining ?? 0;
@@ -437,7 +432,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       }
     }
 
-    set({ activeSession: nextSession, inputTooltip: null });
+    set({
+      activeSession: nextSession,
+      selectedDigit: pencilEnabled ? null : get().selectedDigit,
+      inputTooltip: null,
+    });
     persistSessionTransition(get());
   },
 
@@ -447,7 +446,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const { inputMode, pencilEnabled } = get();
     const selectedCell = session.state.selectedCell;
 
-    if (inputMode === 'cell-first') {
+    if (inputMode === 'cell-first' || pencilEnabled) {
       if (!selectedCell) {
         set((state) => ({
           selectedDigit: null,
@@ -520,7 +519,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   togglePencil: () => {
     set((state) => ({
       pencilEnabled: !state.pencilEnabled,
-      selectedDigit: state.inputMode === 'cell-first' ? null : state.selectedDigit,
+      selectedDigit: null,
       inputTooltip: null,
     }));
     persistSessionTransition(get());
