@@ -210,15 +210,9 @@ export function togglePencilNote(session: GameSession, cell: CellPosition, digit
   return pushUndoFrame(session, { ...session.state, notes });
 }
 
-/** Fill possible candidate notes in every empty editable cell. */
-export function applyFastPencil(session: GameSession): GameSession {
-  if (!isInProgress(session)) {
-    return session;
-  }
-
-  const state = session.state;
+function buildAutoNotesGrid(state: SudokuSessionState): NotesGrid {
   const candidates = calculateCandidates(getBoardWithValidEntries(state), state.puzzle.geometry);
-  const notes = state.notes.map((row, rowIndex) =>
+  return state.notes.map((row, rowIndex) =>
     row.map((_, columnIndex) => {
       if (state.puzzle.givens[rowIndex]?.[columnIndex] !== null || state.entries[rowIndex]?.[columnIndex] !== null) {
         return [];
@@ -226,12 +220,28 @@ export function applyFastPencil(session: GameSession): GameSession {
       return [...(candidates[rowIndex]?.[columnIndex] ?? [])];
     }),
   );
+}
 
-  if (areNotesEqual(state.notes, notes)) {
+/** Return true when Auto Notes can update at least one cell note. */
+export function canApplyAutoNotes(session: GameSession): boolean {
+  if (!isInProgress(session)) {
+    return false;
+  }
+  return !areNotesEqual(session.state.notes, buildAutoNotesGrid(session.state));
+}
+
+/** Fill possible candidate notes in every empty editable cell. */
+export function applyFastPencil(session: GameSession): GameSession {
+  if (!isInProgress(session)) {
     return session;
   }
 
-  return pushUndoFrame(session, { ...state, notes });
+  const notes = buildAutoNotesGrid(session.state);
+  if (areNotesEqual(session.state.notes, notes)) {
+    return session;
+  }
+
+  return pushUndoFrame(session, { ...session.state, notes });
 }
 
 function areNotesEqual(left: NotesGrid, right: NotesGrid): boolean {

@@ -59,7 +59,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 #### 3.2.1 Page header and status
 
 - Show the selected difficulty and current level in the header, with a left-arrow back action to Home and a Settings icon entry point.
-- Directly above the Sudoku board, show mistakes on the left, score in the middle, and the timer paired with a pause/resume toggle at the end *(remaining/total editable-cell count display is deferred to TODO in [`plan.md`](./plan.md))*.
+- Directly above the Sudoku board, show mistakes on the left, score in the middle, and the timer paired with a pause/resume toggle at the end *(remaining/total editable-cell count display is deferred to TODO in [`plan.md`](./plan.md))*. When paused, hide the Sudoku board behind a `Game Paused` overlay with a `Resume` action and disable board, control, and keypad actions until resumed.
 
 #### 3.2.2 Gameplay, controls, and outcomes
 
@@ -170,8 +170,8 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.4 Pencil notes and candidate behavior
 
-- Pencil notes are not validated. With Pencil active, choose a keypad digit and tap cells to add or remove that digit as a note.
-- Auto Notes fills possible candidate notes in every empty cell using smaller text. It skips cells that already contain a value.
+- Pencil notes are not validated. When Pencil is active (in either Cell First or Digit First), input uses Cell First selection: select an editable empty cell, then tap a keypad digit to add or remove that digit as a note without keeping the keypad digit selected. Tapping a keypad digit with no eligible empty/editable cell selected shows a `"Select an empty cell first"` tooltip without selecting a keypad digit.
+- Auto Notes fills possible candidate notes in every empty cell using smaller text. It skips cells that already contain a value. Auto Notes is disabled when no candidate notes would change (or no empty cells remain) or while Auto Complete is running; Pencil is also disabled while Auto Complete is running.
 - When Pencil is turned off and a value is committed, clear notes from the selected cell.
 - After a valid entry, remove that digit from notes in peer cells in the same row, column, or box. After an invalid entry, retain the digit in peer notes.
 

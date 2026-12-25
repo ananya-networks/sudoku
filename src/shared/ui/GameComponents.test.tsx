@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
 import { themes } from '../theme/tokens';
-import { DigitKeypad, GameControls, InputTooltipBanner, SudokuBoard9x9 } from './GameComponents';
+import { DigitKeypad, GameControls, GamePausedOverlay, InputTooltipBanner, SudokuBoard9x9 } from './GameComponents';
 
 const geometry9: GridGeometry = { size: 9, box: { rows: 3, columns: 3 } };
 
@@ -146,5 +146,60 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(eraseEnabled.props.accessibilityState).toEqual({ selected: false, disabled: false });
     await fireEvent.press(eraseEnabled);
     expect(onAction).toHaveBeenCalledWith('erase');
+  });
+
+  it('disables Pencil and Auto Notes in GameControls when marked unavailable', async () => {
+    const onAction = jest.fn();
+    await render(
+      <GameControls
+        colors={themes.default}
+        pencilEnabled={true}
+        pencilDisabled={true}
+        eraseEnabled={false}
+        undoEnabled={false}
+        autoNotesEnabled={false}
+        hintEnabled={true}
+        hintCount={5}
+        onAction={onAction}
+      />,
+    );
+
+    const pencilButton = screen.getByRole('button', { name: 'Pencil' });
+    expect(pencilButton.props.accessibilityState).toEqual({ selected: true, disabled: true });
+    const autoNotesButton = screen.getByRole('button', { name: 'Auto Notes' });
+    expect(autoNotesButton.props.accessibilityState).toEqual({ selected: false, disabled: true });
+
+    await fireEvent.press(pencilButton);
+    await fireEvent.press(autoNotesButton);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('renders GamePausedOverlay and triggers onResume when Resume is pressed', async () => {
+    const onResume = jest.fn();
+    await render(<GamePausedOverlay boardWidth={320} colors={themes['warm-cream']} onResume={onResume} />);
+
+    expect(screen.getByText('Game Paused')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Resume game' }));
+    expect(onResume).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables DigitKeypad buttons when keypad disabled prop is true', async () => {
+    const session = createGameSession(puzzle9);
+    const onDigitPress = jest.fn();
+
+    await render(
+      <DigitKeypad
+        session={session}
+        selectedDigit={null}
+        colors={themes.sage}
+        disabled={true}
+        onDigitPress={onDigitPress}
+      />,
+    );
+
+    const digit4 = screen.getByLabelText('Digit 4, 7 remaining');
+    expect(digit4.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    await fireEvent.press(digit4);
+    expect(onDigitPress).not.toHaveBeenCalled();
   });
 });

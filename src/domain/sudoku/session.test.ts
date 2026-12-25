@@ -1,5 +1,6 @@
 import {
   applyFastPencil,
+  canApplyAutoNotes,
   canEraseSelectedCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
@@ -381,5 +382,28 @@ describe('game session transitions', () => {
     // 1 of 4 editable cells validly filled = 25%.
     const withValid = enterValue(withMistake, { row: 0, column: 1 }, 2, 101);
     expect(getSessionProgressPercent(withValid.state)).toBe(25);
+  });
+
+  it('reports canApplyAutoNotes before/after applying notes and during auto-complete', () => {
+    const initial = createGameSession(twoBlankPuzzle);
+    expect(canApplyAutoNotes(initial)).toBe(true);
+
+    const applied = applyFastPencil(initial);
+    expect(canApplyAutoNotes(applied)).toBe(false);
+
+    // Entering a valid digit on one blank still leaves the other blank matching its candidate note.
+    const oneFilled = enterValue(applied, { row: 0, column: 1 }, 2, 100);
+    expect(canApplyAutoNotes(oneFilled)).toBe(false);
+
+    // Clearing the remaining blank's note re-enables Auto Notes.
+    const clearedNote = togglePencilNote(oneFilled, { row: 1, column: 3 }, 2);
+    expect(canApplyAutoNotes(clearedNote)).toBe(true);
+
+    // Auto Complete running disables Auto Notes.
+    const autoCompleting = {
+      ...clearedNote,
+      state: { ...clearedNote.state, autoComplete: 'running' as const },
+    };
+    expect(canApplyAutoNotes(autoCompleting)).toBe(false);
   });
 });

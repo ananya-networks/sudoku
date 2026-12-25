@@ -1,13 +1,14 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { canEraseSelectedCell } from '../domain/sudoku/session';
+import { canApplyAutoNotes, canEraseSelectedCell } from '../domain/sudoku/session';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
   DigitKeypad,
   GameControls,
   GameHeader,
+  GamePausedOverlay,
   GameStatus,
   InputModeGroup,
   InputTooltipBanner,
@@ -114,9 +115,13 @@ export default function GameRoute() {
     );
   }
 
-  const hasUndo = session.undoStack.length > 0 && session.state.autoComplete !== 'running';
+  const isAutoCompleteRunning = session.state.autoComplete === 'running';
+  const controlsLocked = paused || isAutoCompleteRunning;
+  const hasUndo = session.undoStack.length > 0 && !controlsLocked;
   const hasErase = canEraseSelectedCell(session.state);
+  const hasAutoNotes = canApplyAutoNotes(session);
   const gameControl = (action: GameControlAction) => {
+    if (paused) return;
     switch (action) {
       case 'pencil':
         togglePencil();
@@ -191,7 +196,9 @@ export default function GameRoute() {
       numberScale={1}
       selectedDigit={selectedDigit}
       colors={theme}
-      onCellPress={tapCell}
+      onCellPress={(cell) => {
+        if (!paused) tapCell(cell);
+      }}
     />
   );
 
@@ -214,7 +221,9 @@ export default function GameRoute() {
               setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)))
             }
           />
-          {width < 344 ? (
+          {paused ? (
+            <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
+          ) : width < 344 ? (
             <ScrollView
               horizontal
               style={styles.horizontalBoardScroll}
@@ -231,16 +240,33 @@ export default function GameRoute() {
           <GameControls
             colors={theme}
             pencilEnabled={pencilEnabled}
-            eraseEnabled={hasErase}
+            pencilDisabled={controlsLocked}
+            eraseEnabled={hasErase && !paused}
             undoEnabled={hasUndo}
-            hintEnabled={availableHints > 0 && session.state.autoComplete !== 'running'}
+            autoNotesEnabled={hasAutoNotes && !controlsLocked}
+            hintEnabled={availableHints > 0 && !controlsLocked}
             hintCount={availableHints}
             onAction={gameControl}
           />
-          <InputModeGroup mode={inputMode} colors={theme} onChange={setInputMode} />
+          <InputModeGroup
+            mode={inputMode}
+            colors={theme}
+            disabled={controlsLocked}
+            onChange={(nextMode) => {
+              if (!paused) setInputMode(nextMode);
+            }}
+          />
           <View style={styles.keypadWrap}>
             {inputTooltip && <InputTooltipBanner message={inputTooltip.message} colors={theme} />}
-            <DigitKeypad session={session} selectedDigit={selectedDigit} colors={theme} onDigitPress={tapDigit} />
+            <DigitKeypad
+              session={session}
+              selectedDigit={selectedDigit}
+              colors={theme}
+              disabled={controlsLocked}
+              onDigitPress={(digit) => {
+                if (!paused) tapDigit(digit);
+              }}
+            />
           </View>
         </View>
       </AppScreen>

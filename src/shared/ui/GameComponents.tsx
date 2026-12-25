@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw } from 'lucide-react-native';
 import { SettingsIconButton } from './SettingsComponents';
 import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
@@ -405,31 +406,40 @@ function isPeerOf9x9(cell: CellPosition, selected: CellPosition | null): boolean
 export function InputModeGroup({
   mode,
   colors,
+  disabled = false,
   onChange,
 }: {
   mode: 'cell-first' | 'digit-first';
   colors: ThemeColors;
+  disabled?: boolean;
   onChange: (mode: 'cell-first' | 'digit-first') => void;
 }) {
   return (
     <View style={styles.modeRow}>
       <Text style={[styles.remainingLabel, { color: colors.textSecondary }]}>Remaining</Text>
-      <View style={[styles.modeGroup, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View
+        style={[
+          styles.modeGroup,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          disabled && styles.controlDisabled,
+        ]}
+      >
         {(['cell-first', 'digit-first'] as const).map((choice) => {
           const selected = mode === choice;
           const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
           return (
             <Pressable
               key={choice}
+              disabled={disabled}
               onPress={() => onChange(choice)}
               hitSlop={{ top: 13, bottom: 13 }}
               accessibilityRole="button"
               accessibilityLabel={label}
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled }}
               style={({ pressed }) => [
                 styles.modeButton,
                 selected && { backgroundColor: colors.accent },
-                pressed && !selected && { backgroundColor: colors.selectedCell },
+                pressed && !selected && !disabled && { backgroundColor: colors.selectedCell },
               ]}
             >
               <Text
@@ -453,11 +463,13 @@ export function DigitKeypad({
   session,
   selectedDigit,
   colors,
+  disabled: keypadDisabled = false,
   onDigitPress,
 }: {
   session: GameSession;
   selectedDigit: number | null;
   colors: ThemeColors;
+  disabled?: boolean;
   onDigitPress: (digit: number) => void;
 }) {
   const placed = getRemainingDigitCounts(session.state);
@@ -465,7 +477,7 @@ export function DigitKeypad({
   return (
     <View style={styles.keypad}>
       {placed.map(({ digit, remaining }) => {
-        const disabled = remaining === 0;
+        const disabled = keypadDisabled || remaining === 0;
         const selected = selectedDigit === digit;
         return (
           <Pressable
@@ -535,16 +547,20 @@ export type GameControlAction = 'pencil' | 'auto-notes' | 'erase' | 'undo' | 'sm
 export function GameControls({
   colors,
   pencilEnabled,
+  pencilDisabled = false,
   eraseEnabled = false,
   undoEnabled,
+  autoNotesEnabled = true,
   hintEnabled,
   hintCount,
   onAction,
 }: {
   colors: ThemeColors;
   pencilEnabled: boolean;
+  pencilDisabled?: boolean;
   eraseEnabled?: boolean;
   undoEnabled: boolean;
+  autoNotesEnabled?: boolean;
   hintEnabled: boolean;
   hintCount: number;
   onAction: (action: GameControlAction) => void;
@@ -552,8 +568,8 @@ export function GameControls({
   const controls: { action: GameControlAction; label: string; selected?: boolean; disabled?: boolean }[] = [
     { action: 'undo', label: 'Undo', disabled: !undoEnabled },
     { action: 'erase', label: 'Erase', disabled: !eraseEnabled },
-    { action: 'pencil', label: 'Pencil', selected: pencilEnabled },
-    { action: 'auto-notes', label: 'Auto Notes' },
+    { action: 'pencil', label: 'Pencil', selected: pencilEnabled, disabled: pencilDisabled },
+    { action: 'auto-notes', label: 'Auto Notes', disabled: !autoNotesEnabled },
     { action: 'smart-hint', label: 'Smart Hint', disabled: !hintEnabled },
   ];
 
@@ -632,6 +648,63 @@ function ControlIcon({ action, color }: { action: GameControlAction; color: stri
     case 'smart-hint':
       return <Lightbulb size={21} color={color} strokeWidth={1.9} />;
   }
+}
+
+export function GamePausedOverlay({
+  boardWidth,
+  colors,
+  onResume,
+}: {
+  boardWidth: number;
+  colors: ThemeColors;
+  onResume: () => void;
+}) {
+  return (
+    <View
+      style={[
+        styles.pausedBoard,
+        {
+          width: boardWidth,
+          height: boardWidth,
+          backgroundColor: colors.surface,
+          borderColor: colors.boxLine,
+          shadowColor: colors.shadow,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.pausedBadge,
+          {
+            backgroundColor: colors.selectedCell,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <Pause size={24} color={colors.highlightText} strokeWidth={2} />
+      </View>
+      <Text style={[styles.pausedTitle, { color: colors.textPrimary }]}>Game Paused</Text>
+      <Text style={[styles.pausedSubtitle, { color: colors.textSecondary }]}>
+        The board is hidden while the timer is stopped.
+      </Text>
+      <Pressable
+        onPress={onResume}
+        accessibilityRole="button"
+        accessibilityLabel="Resume game"
+        style={({ pressed }) => [styles.pausedButtonWrap, pressed && { opacity: 0.85 }]}
+      >
+        <LinearGradient
+          colors={colors.primaryGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.pausedButton}
+        >
+          <Play size={16} color={colors.onAccent} strokeWidth={2.3} />
+          <Text style={[styles.pausedButtonText, { color: colors.onAccent }]}>Resume</Text>
+        </LinearGradient>
+      </Pressable>
+    </View>
+  );
 }
 
 export function formatTime(seconds: number): string {
@@ -796,5 +869,49 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  pausedBoard: {
+    alignSelf: 'center',
+    borderRadius: radii.board,
+    borderWidth: borderWidths.thick,
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    ...shadows.card,
+  },
+  pausedBadge: {
+    width: sizes.button,
+    height: sizes.button,
+    borderRadius: radii.pill,
+    borderWidth: borderWidths.thin,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pausedTitle: {
+    ...typography.sectionTitle,
+    textAlign: 'center',
+  },
+  pausedSubtitle: {
+    ...typography.caption,
+    textAlign: 'center',
+    maxWidth: 240,
+  },
+  pausedButtonWrap: {
+    borderRadius: radii.button,
+    overflow: 'hidden',
+    marginTop: spacing.xs,
+  },
+  pausedButton: {
+    minHeight: sizes.touchTarget,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radii.button,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  pausedButtonText: {
+    ...typography.button,
   },
 });
