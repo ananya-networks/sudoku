@@ -1,7 +1,7 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { canApplyAutoNotes, canEraseSelectedCell } from '../domain/sudoku/session';
+import { canApplyAutoNotes, canEraseAction } from '../domain/sudoku/session';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
@@ -118,7 +118,7 @@ export default function GameRoute() {
   const isAutoCompleteRunning = session.state.autoComplete === 'running';
   const controlsLocked = paused || isAutoCompleteRunning;
   const hasUndo = session.undoStack.length > 0 && !controlsLocked;
-  const hasErase = canEraseSelectedCell(session.state);
+  const hasErase = canEraseAction(session.state, inputMode === 'digit-first' && !pencilEnabled);
   const hasAutoNotes = canApplyAutoNotes(session);
   const gameControl = (action: GameControlAction) => {
     if (paused) return;

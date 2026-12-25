@@ -278,6 +278,30 @@ export function canEraseSelectedCell(state: SudokuSessionState): boolean {
   return state.entries[cell.row]?.[cell.column] !== null || (state.notes[cell.row]?.[cell.column]?.length ?? 0) > 0;
 }
 
+/** Return the first editable cell containing an invalid entry, if any. */
+export function findInvalidEntryCell(state: SudokuSessionState): CellPosition | null {
+  const size = state.puzzle.geometry.size;
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      if (state.puzzle.givens[row]?.[column] === null && state.entries[row]?.[column]?.validity === 'invalid') {
+        return { row, column };
+      }
+    }
+  }
+  return null;
+}
+
+/** Return true when Erase can clear the selected cell or (when enabled) an invalid board cell. */
+export function canEraseAction(state: SudokuSessionState, allowInvalidFallback = false): boolean {
+  if (state.completion.status !== 'in-progress' || state.autoComplete === 'running') {
+    return false;
+  }
+  if (canEraseSelectedCell(state)) {
+    return true;
+  }
+  return allowInvalidFallback && findInvalidEntryCell(state) !== null;
+}
+
 /** Clear an editable value and its notes. */
 export function eraseCell(session: GameSession, cell: CellPosition): GameSession {
   if (!isInProgress(session) || !isEditable(session.state, cell)) {

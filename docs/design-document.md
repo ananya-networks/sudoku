@@ -178,6 +178,7 @@ This section defines gameplay behavior independently from the presentation of th
 ### 4.5 Erase
 
 - Erase clears the selected editable cell and its notes.
+- In Digit First (when Pencil is off), if no erasable cell is selected and at least one editable cell has an invalid entry, Erase stays enabled and removes the value from an invalid cell.
 
 ### 4.6 Undo
 

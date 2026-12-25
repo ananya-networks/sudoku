@@ -3,10 +3,12 @@ import catalogData from '../data/puzzle-catalog.json';
 import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
 import {
   applyFastPencil,
+  canEraseSelectedCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
   enterValue,
   eraseCell,
+  findInvalidEntryCell,
   getRemainingDigitCounts,
   resolveNextSelectedDigit,
   selectCell,
@@ -542,9 +544,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   eraseSelected: () => {
     const session = get().activeSession;
-    const cell = session?.state.selectedCell;
-    if (session && cell) {
-      set({ activeSession: eraseCell(session, cell) });
+    if (!session) return;
+    const { inputMode, pencilEnabled } = get();
+    const targetCell = canEraseSelectedCell(session.state)
+      ? session.state.selectedCell
+      : inputMode === 'digit-first' && !pencilEnabled
+        ? findInvalidEntryCell(session.state)
+        : null;
+    if (targetCell) {
+      set({ activeSession: eraseCell(session, targetCell), inputTooltip: null });
       persistSessionTransition(get());
     }
   },

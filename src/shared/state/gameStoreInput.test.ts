@@ -210,4 +210,23 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().pencilEnabled).toBe(false);
     expect(useGameStore.getState().selectedDigit).toBeNull();
   });
+
+  it('erases an invalid cell when Erase is pressed in digit-first mode even if no cell is selected', () => {
+    useGameStore.getState().setInputMode('digit-first');
+    useGameStore.getState().tapDigit(3);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
+
+    // Selecting a keypad digit clears selectedCell to null while the invalid entry remains on the board.
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().selectedDigit).toBe(2);
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toBeNull();
+
+    // Pressing Erase removes the invalid entry, selects that cell, and preserves selectedDigit.
+    useGameStore.getState().eraseSelected();
+    const state = useGameStore.getState();
+    expect(state.activeSession?.state.entries[0]?.[1]).toBeNull();
+    expect(state.activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
+    expect(state.selectedDigit).toBe(2);
+  });
 });

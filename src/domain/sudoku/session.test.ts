@@ -1,16 +1,19 @@
 import {
   applyFastPencil,
   canApplyAutoNotes,
+  canEraseAction,
   canEraseSelectedCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
   eraseCell,
+  findInvalidEntryCell,
   enterValue,
   finishAutoComplete,
   getRemainingDigitCounts,
   getSessionAccuracy,
   getSessionProgressPercent,
   resolveNextSelectedDigit,
+  selectCell,
   setMistakeLimit,
   startAutoComplete,
   togglePencilNote,
@@ -405,5 +408,18 @@ describe('game session transitions', () => {
       state: { ...clearedNote.state, autoComplete: 'running' as const },
     };
     expect(canApplyAutoNotes(autoCompleting)).toBe(false);
+  });
+
+  it('finds an invalid cell and allows erase fallback when enabled', () => {
+    const initial = createGameSession(twoBlankPuzzle);
+    expect(findInvalidEntryCell(initial.state)).toBeNull();
+    expect(canEraseAction(initial.state, true)).toBe(false);
+
+    const mistaken = enterValue(initial, { row: 0, column: 1 }, 4, 100);
+    const deselected = selectCell(mistaken, null);
+    expect(canEraseSelectedCell(deselected.state)).toBe(false);
+    expect(findInvalidEntryCell(deselected.state)).toEqual({ row: 0, column: 1 });
+    expect(canEraseAction(deselected.state, false)).toBe(false);
+    expect(canEraseAction(deselected.state, true)).toBe(true);
   });
 });
