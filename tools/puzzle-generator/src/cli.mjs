@@ -55,15 +55,27 @@ for (const summary of summaries) {
   );
 }
 
-const defaultOutput = resolve(dirname(fileURLToPath(import.meta.url)), '../../../src/shared/data/puzzle-catalog.json');
-const outputPath = options.output ? resolve(process.cwd(), options.output) : defaultOutput;
+const defaultOutputDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../src/shared/data/catalog');
+const outputPath = options.output ? resolve(process.cwd(), options.output) : defaultOutputDir;
 const catalog = exportPuzzleCatalog(options.seed, pools);
-await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(
-  outputPath,
-  `${formatJson(catalog)}\n`,
-  'utf8',
-);
+
+if (outputPath.endsWith('.json')) {
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, `${formatJson(catalog)}\n`, 'utf8');
+} else {
+  await mkdir(outputPath, { recursive: true });
+  const manifest = {
+    format: catalog.format,
+    schemaVersion: catalog.schemaVersion,
+    seed: catalog.seed,
+    ratingMethod: catalog.ratingMethod,
+    modes: DIFFICULTY_MODES,
+  };
+  await writeFile(resolve(outputPath, 'manifest.json'), `${JSON.stringify(manifest)}\n`, 'utf8');
+  for (const mode of DIFFICULTY_MODES) {
+    await writeFile(resolve(outputPath, `${mode}.json`), JSON.stringify(catalog.pools[mode]), 'utf8');
+  }
+}
 console.log(`Exported ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath}`);
 
 function formatJson(value, depth = 0) {

@@ -4,7 +4,7 @@ This is a standalone TypeScript command-line app for authoring the mobile game's
 
 ## Run
 
-From this directory, use `npm start`. By default, this generates 1,500 puzzles in each of the six difficulty pools, validates the givens and reference solutions, checks each puzzle has one solution, applies the canonical technique solver, calculates a deterministic rating, and exports the compact catalog to `src/shared/data/puzzle-catalog.json` for bundling with the mobile app. TypeScript is provided by the repository's development dependencies.
+From this directory, use `npm start`. By default, this generates 1,500 puzzles in each of the six difficulty pools, validates the givens and reference solutions, checks each puzzle has one solution, applies the canonical technique solver, calculates a deterministic rating, and exports the compact per-mode catalog to `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`) for lazy bundling with the mobile app. TypeScript is provided by the repository's development dependencies.
 
 The exported catalog has stable content-derived puzzle IDs and contains only the fields needed by the mobile game: geometry, mode, givens, reference solution, rating score, technique tags, and hardest technique. Full generation diagnostics such as search-node counts remain in the generator and are not bundled with the app.
 

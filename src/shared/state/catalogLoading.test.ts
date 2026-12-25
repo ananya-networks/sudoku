@@ -2,17 +2,9 @@ import { isWinningBoard, validateBoard } from '../../domain/sudoku/engine';
 import { createHintInventory } from '../../domain/sudoku/hints';
 import { createDifficultyProgress } from '../../domain/sudoku/progression';
 import { DEFAULT_MISTAKE_LIMIT } from '../../domain/sudoku/session';
-import { DIFFICULTY_MODES, type DifficultyMode, type SudokuPuzzle } from '../../domain/sudoku/types';
-import catalogData from '../data/puzzle-catalog.json';
+import { DIFFICULTY_MODES, type DifficultyMode } from '../../domain/sudoku/types';
+import { catalogManifest, getModePool } from '../data/catalog';
 import { useGameStore } from './gameStore';
-
-type BundledCatalog = {
-  readonly format: string;
-  readonly schemaVersion: number;
-  readonly pools: Record<DifficultyMode, readonly SudokuPuzzle[]>;
-};
-
-const catalog = catalogData as BundledCatalog;
 
 function resetStore() {
   useGameStore.setState({
@@ -47,12 +39,12 @@ describe('offline puzzle catalog and pool rotation', () => {
   });
 
   it('bundles 1,500 valid puzzles for each of the six difficulty modes without network access', () => {
-    expect(catalog.format).toBe('classic-sudoku-catalog');
-    expect(catalog.schemaVersion).toBe(1);
+    expect(catalogManifest.format).toBe('classic-sudoku-catalog');
+    expect(catalogManifest.schemaVersion).toBe(1);
 
     const seenIds = new Set<string>();
     for (const mode of DIFFICULTY_MODES) {
-      const pool = catalog.pools[mode];
+      const pool = getModePool(mode);
       expect(pool).toHaveLength(1_500);
 
       for (const puzzle of pool) {
@@ -75,7 +67,7 @@ describe('offline puzzle catalog and pool rotation', () => {
 
   it('loads puzzles from all six pools offline and avoids repeats until a pool is exhausted', () => {
     for (const mode of DIFFICULTY_MODES) {
-      const pool = catalog.pools[mode];
+      const pool = getModePool(mode);
       const drawnIds: string[] = [];
 
       for (let count = 0; count < pool.length; count += 1) {
@@ -103,5 +95,24 @@ describe('offline puzzle catalog and pool rotation', () => {
     }
 
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('defers loading per-mode puzzle JSON files until the requested mode is accessed', () => {
+    jest.isolateModules(() => {
+      /* eslint-disable @typescript-eslint/no-require-imports */
+      const { getLoadedCatalogModes, getModePool: loadIsolatedPool } =
+        require('../data/catalog') as typeof import('../data/catalog');
+      const { useGameStore: isolatedStore } = require('./gameStore') as typeof import('./gameStore');
+      /* eslint-enable @typescript-eslint/no-require-imports */
+
+      // Importing gameStore at startup does not load any difficulty pool.
+      expect(getLoadedCatalogModes()).toEqual([]);
+
+      expect(isolatedStore.getState().startNewGame('hard')).toBe(true);
+      expect(getLoadedCatalogModes()).toEqual(['hard']);
+
+      loadIsolatedPool('easy');
+      expect(getLoadedCatalogModes()).toEqual(['hard', 'easy']);
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import catalogData from '../data/puzzle-catalog.json';
+import { getModePool } from '../data/catalog';
 import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
 import {
   applyFastPencil,
@@ -27,13 +27,9 @@ import {
   type DifficultyMode,
   type DifficultyProgress,
   type ModeGameStatus,
-  type SudokuPuzzle,
 } from '../../domain/sudoku/types';
 import type { ThemeId } from '../theme/tokens';
 
-type Catalog = { readonly pools: Record<DifficultyMode, readonly SudokuPuzzle[]> };
-
-const catalog = catalogData as Catalog;
 const initialProgress = Object.fromEntries(
   DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
 ) as Record<DifficultyMode, DifficultyProgress>;
@@ -49,7 +45,7 @@ export function setPersistenceRepository(repository: SudokuPersistenceRepository
 
 export async function hydrateFromPersistence(repository: SudokuPersistenceRepository): Promise<void> {
   persistenceRepository = repository;
-  const snapshot = await repository.loadSnapshot(catalog.pools);
+  const snapshot = await repository.loadSnapshot(getModePool);
   useGameStore.setState({
     activeSession: snapshot.activeSession,
     levelsByMode: snapshot.levelsByMode,
@@ -250,7 +246,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   clearInputTooltip: () => set({ inputTooltip: null }),
 
   startNewGame: (difficulty) => {
-    const pool = catalog.pools[difficulty] ?? [];
+    const pool = getModePool(difficulty);
     const state = get();
     const previousSession = state.activeSession;
     const releasedProgress = releaseAssignedPuzzle(previousSession, state.progressByMode);

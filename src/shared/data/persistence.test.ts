@@ -301,4 +301,28 @@ describe('SQLite local persistence and store hydration', () => {
     expect(useGameStore.getState().progressByMode.hard.usedPuzzleIds).toEqual([]);
     expect(sqlite.prepare('SELECT id FROM v1_active_game WHERE id = 1').get()).toBeUndefined();
   });
+
+  it('does not load any puzzle pool during hydration when no active or used mode progress exists', async () => {
+    const isolatedDb = new DatabaseSync(':memory:');
+    const isolatedAdapter = createNodeSqliteAdapter(isolatedDb);
+    await initializeDatabase(isolatedAdapter as unknown as SQLiteDatabase);
+
+    try {
+      await jest.isolateModulesAsync(async () => {
+        /* eslint-disable @typescript-eslint/no-require-imports */
+        const { getLoadedCatalogModes } = require('./catalog') as typeof import('./catalog');
+        const { hydrateFromPersistence: hydrateIsolated, setPersistenceRepository: setIsolatedRepo } =
+          require('../state/gameStore') as typeof import('../state/gameStore');
+        const { createSqlitePersistenceRepository: createIsolatedRepo } =
+          require('./persistence') as typeof import('./persistence');
+        /* eslint-enable @typescript-eslint/no-require-imports */
+
+        await hydrateIsolated(createIsolatedRepo(isolatedAdapter));
+        expect(getLoadedCatalogModes()).toEqual([]);
+        setIsolatedRepo(null);
+      });
+    } finally {
+      isolatedDb.close();
+    }
+  });
 });

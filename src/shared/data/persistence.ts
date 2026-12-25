@@ -110,8 +110,15 @@ export function fromPersistedInputMode(value: unknown): InputMode {
   return value === 'number_first' ? 'digit-first' : 'cell-first';
 }
 
+export type CatalogPoolSource =
+  Record<DifficultyMode, readonly SudokuPuzzle[]> | ((mode: DifficultyMode) => readonly SudokuPuzzle[]);
+
+function resolveModePool(source: CatalogPoolSource, mode: DifficultyMode): readonly SudokuPuzzle[] {
+  return typeof source === 'function' ? source(mode) : (source[mode] ?? []);
+}
+
 export interface SudokuPersistenceRepository {
-  loadSnapshot(pools: Record<DifficultyMode, readonly SudokuPuzzle[]>): Promise<PersistedSnapshot>;
+  loadSnapshot(pools: CatalogPoolSource): Promise<PersistedSnapshot>;
   saveSettings(settings: PersistedSettings): Promise<void>;
   saveHintInventory(inventory: HintInventory): Promise<void>;
   saveModeProgress(progress: DifficultyProgress): Promise<void>;
@@ -253,7 +260,7 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
     await database.runAsync('DELETE FROM v1_active_game WHERE id = 1');
   };
 
-  const loadSnapshot = async (pools: Record<DifficultyMode, readonly SudokuPuzzle[]>): Promise<PersistedSnapshot> => {
+  const loadSnapshot = async (poolSource: CatalogPoolSource): Promise<PersistedSnapshot> => {
     const settingsRow = await database.getFirstAsync<SettingsRow>(
       'SELECT mistake_limit_enabled, mistake_limit, sound_effects_enabled, input_mode, theme_id FROM v1_settings WHERE id = 1',
     );
@@ -289,7 +296,14 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
       if (!isDifficultyMode(row.mode)) {
         continue;
       }
-      const validIds = new Set((pools[row.mode] ?? []).map((puzzle) => puzzle.id));
+      const hasUsedIds = row.used_puzzle_ids_json.trim() !== '[]';
+      const hasAssignedId = typeof row.assigned_puzzle_id === 'string' && row.assigned_puzzle_id.length > 0;
+      if (!hasUsedIds && !hasAssignedId) {
+        progressByMode[row.mode] = createDifficultyProgress(row.mode);
+        continue;
+      }
+
+      const validIds = new Set(resolveModePool(poolSource, row.mode).map((puzzle) => puzzle.id));
       const usedPuzzleIds = parseUsedPuzzleIds(row.used_puzzle_ids_json, validIds);
       const assignedPuzzleId =
         typeof row.assigned_puzzle_id === 'string' && validIds.has(row.assigned_puzzle_id)
@@ -334,7 +348,9 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
        FROM v1_active_game WHERE id = 1`,
     );
 
-    const activeSession = activeRow ? restoreActiveSession(activeRow, pools, settings, hintInventory.balance) : null;
+    const activeSession = activeRow
+      ? restoreActiveSession(activeRow, poolSource, settings, hintInventory.balance)
+      : null;
 
     if (activeRow && !activeSession) {
       await clearActiveGame();
@@ -388,7 +404,7 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
 
 function restoreActiveSession(
   row: ActiveGameRow,
-  pools: Record<DifficultyMode, readonly SudokuPuzzle[]>,
+  poolSource: CatalogPoolSource,
   settings: PersistedSettings,
   availableHints: number,
 ): GameSession | null {
@@ -396,7 +412,7 @@ function restoreActiveSession(
     return null;
   }
 
-  const puzzle = (pools[row.mode] ?? []).find((candidate) => candidate.id === row.puzzle_id);
+  const puzzle = resolveModePool(poolSource, row.mode).find((candidate) => candidate.id === row.puzzle_id);
   if (!puzzle) {
     return null;
   }
