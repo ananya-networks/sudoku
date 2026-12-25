@@ -6,7 +6,7 @@ import { BottomNavigation } from '../shared/ui/BottomNavigation';
 import { BrandLogoMark, ContinuePuzzleCard, DifficultyModeCard } from '../shared/ui/HomeComponents';
 import { SettingsIconButton } from '../shared/ui/SettingsComponents';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
-import { useGameStore } from '../shared/state/gameStore';
+import { useActiveSessionWithoutTimer, useGameStore } from '../shared/state/gameStore';
 import { themes, spacing, typography } from '../shared/theme/tokens';
 
 function getGreeting() {
@@ -19,7 +19,7 @@ function getGreeting() {
 export default function HomeRoute() {
   const isFocused = useIsFocused();
   const themeId = useGameStore((state) => state.theme);
-  const activeSession = useGameStore((state) => state.activeSession);
+  const activeSession = useActiveSessionWithoutTimer();
   const levelsByMode = useGameStore((state) => state.levelsByMode);
   const theme = themes[themeId];
   const [displayedSession, setDisplayedSession] = useState(activeSession);

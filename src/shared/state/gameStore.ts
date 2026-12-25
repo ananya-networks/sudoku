@@ -1,3 +1,4 @@
+import { useRef, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { getModePool } from '../data/catalog';
 import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
@@ -637,3 +638,43 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     enqueuePersist((repo) => persistSettingsState(repo, nextState));
   },
 }));
+
+function isSameSessionIgnoringElapsed(left: GameSession | null, right: GameSession | null): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.availableHints === right.availableHints &&
+    left.undoStack === right.undoStack &&
+    left.lastConflict === right.lastConflict &&
+    left.state.puzzle === right.state.puzzle &&
+    left.state.entries === right.state.entries &&
+    left.state.notes === right.state.notes &&
+    left.state.selectedCell === right.state.selectedCell &&
+    left.state.mistakes === right.state.mistakes &&
+    left.state.mistakeLimit === right.state.mistakeLimit &&
+    left.state.score === right.state.score &&
+    left.state.hintsUsed === right.state.hintsUsed &&
+    left.state.undoDepth === right.state.undoDepth &&
+    left.state.autoComplete === right.state.autoComplete &&
+    left.state.completion === right.state.completion
+  );
+}
+
+/**
+ * Subscribe to activeSession changes while ignoring 1-second elapsedSeconds ticks so
+ * screens and board components do not re-render when only the timer text increments.
+ */
+export function useActiveSessionWithoutTimer(): GameSession | null {
+  const cachedRef = useRef<GameSession | null>(useGameStore.getState().activeSession);
+  return useSyncExternalStore(
+    useGameStore.subscribe,
+    () => {
+      const next = useGameStore.getState().activeSession;
+      if (!isSameSessionIgnoringElapsed(cachedRef.current, next)) {
+        cachedRef.current = next;
+      }
+      return cachedRef.current;
+    },
+    () => useGameStore.getState().activeSession,
+  );
+}

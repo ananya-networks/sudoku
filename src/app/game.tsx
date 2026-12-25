@@ -1,8 +1,8 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { canApplyAutoNotes, canEraseAction } from '../domain/sudoku/session';
-import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
+import { DIFFICULTY_MODES, type CellPosition, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
   DigitKeypad,
@@ -17,8 +17,22 @@ import {
 } from '../shared/ui/GameComponents';
 import { LostOutcomeModal } from '../shared/ui/LostOutcome';
 import { WinOutcomeView } from '../shared/ui/WinOutcome';
-import { themes, spacing } from '../shared/theme/tokens';
-import { useGameStore } from '../shared/state/gameStore';
+import { themes, spacing, type ThemeColors } from '../shared/theme/tokens';
+import { useActiveSessionWithoutTimer, useGameStore } from '../shared/state/gameStore';
+
+function ConnectedGameStatus({
+  paused,
+  colors,
+  onTogglePause,
+}: {
+  paused: boolean;
+  colors: ThemeColors;
+  onTogglePause: () => void;
+}) {
+  const session = useGameStore((state) => state.activeSession);
+  if (!session) return null;
+  return <GameStatus session={session} colors={colors} paused={paused} onTogglePause={onTogglePause} />;
+}
 
 export default function GameRoute() {
   const { width } = useWindowDimensions();
@@ -28,7 +42,7 @@ export default function GameRoute() {
   const exitingRef = useRef(false);
   const [pausedPuzzleId, setPausedPuzzleId] = useState<string | null>(null);
   const themeId = useGameStore((state) => state.theme);
-  const session = useGameStore((state) => state.activeSession);
+  const session = useActiveSessionWithoutTimer();
   const levelsByMode = useGameStore((state) => state.levelsByMode);
   const inputMode = useGameStore((state) => state.inputMode);
   const selectedDigit = useGameStore((state) => state.selectedDigit);
@@ -107,6 +121,26 @@ export default function GameRoute() {
     return () => clearTimeout(timer);
   }, [inputTooltip, clearInputTooltip]);
 
+  const hasAutoNotes = useMemo(() => (session ? canApplyAutoNotes(session) : false), [session]);
+
+  const handleCellPress = useCallback(
+    (cell: CellPosition) => {
+      if (!paused) tapCell(cell);
+    },
+    [paused, tapCell],
+  );
+
+  const handleDigitPress = useCallback(
+    (digit: number) => {
+      if (!paused) tapDigit(digit);
+    },
+    [paused, tapDigit],
+  );
+
+  const handleTogglePause = useCallback(() => {
+    setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)));
+  }, [activePuzzleId]);
+
   if (!session) {
     return (
       <AppScreen colors={theme}>
@@ -119,7 +153,6 @@ export default function GameRoute() {
   const controlsLocked = paused || isAutoCompleteRunning;
   const hasUndo = session.undoStack.length > 0 && !controlsLocked;
   const hasErase = canEraseAction(session.state, inputMode === 'digit-first' && !pencilEnabled);
-  const hasAutoNotes = canApplyAutoNotes(session);
   const gameControl = (action: GameControlAction) => {
     if (paused) return;
     switch (action) {
@@ -196,9 +229,7 @@ export default function GameRoute() {
       numberScale={1}
       selectedDigit={selectedDigit}
       colors={theme}
-      onCellPress={(cell) => {
-        if (!paused) tapCell(cell);
-      }}
+      onCellPress={handleCellPress}
     />
   );
 
@@ -213,14 +244,7 @@ export default function GameRoute() {
           onSettings={() => router.push('/settings')}
         />
         <View style={styles.boardArea}>
-          <GameStatus
-            session={session}
-            colors={theme}
-            paused={paused}
-            onTogglePause={() =>
-              setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)))
-            }
-          />
+          <ConnectedGameStatus paused={paused} colors={theme} onTogglePause={handleTogglePause} />
           {paused ? (
             <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
           ) : width < 344 ? (
@@ -263,9 +287,7 @@ export default function GameRoute() {
               selectedDigit={selectedDigit}
               colors={theme}
               disabled={controlsLocked}
-              onDigitPress={(digit) => {
-                if (!paused) tapDigit(digit);
-              }}
+              onDigitPress={handleDigitPress}
             />
           </View>
         </View>

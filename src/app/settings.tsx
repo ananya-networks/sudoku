@@ -13,7 +13,6 @@ export default function SettingsRoute() {
   const mistakeLimit = useGameStore((state) => state.mistakeLimit);
   const soundEffectsEnabled = useGameStore((state) => state.soundEffectsEnabled);
   const inputMode = useGameStore((state) => state.inputMode);
-  const activeSession = useGameStore((state) => state.activeSession);
   const setMistakeLimitEnabled = useGameStore((state) => state.setMistakeLimitEnabled);
   const setSoundEffectsEnabled = useGameStore((state) => state.setSoundEffectsEnabled);
   const setInputMode = useGameStore((state) => state.setInputMode);
@@ -21,6 +20,7 @@ export default function SettingsRoute() {
   const theme = themes[themeId];
 
   function handleMistakeLimitChange(nextEnabled: boolean) {
+    const activeSession = useGameStore.getState().activeSession;
     if (
       nextEnabled &&
       !mistakeLimitEnabled &&

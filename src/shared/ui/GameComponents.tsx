@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw } from 'lucide-react-native';
@@ -7,6 +7,8 @@ import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/s
 import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
+
+const EMPTY_NOTES: readonly number[] = [];
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -107,7 +109,7 @@ export function GameStatus({
   );
 }
 
-export function SudokuBoard9x9({
+export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   session,
   boardWidth,
   numberScale,
@@ -173,7 +175,7 @@ export function SudokuBoard9x9({
                 position={position}
                 given={given}
                 entry={entry}
-                notes={state.notes[rowIndex]?.[columnIndex] ?? []}
+                notes={state.notes[rowIndex]?.[columnIndex] ?? EMPTY_NOTES}
                 value={value}
                 isSelected={isSelected}
                 isPeer={isPeer}
@@ -192,7 +194,7 @@ export function SudokuBoard9x9({
       ))}
     </View>
   );
-}
+});
 
 function ConflictPulseOverlay({
   conflictId,
@@ -270,7 +272,7 @@ function ConflictShakeDigit({ conflictId, children }: { conflictId: number; chil
   return <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>{children}</Animated.View>;
 }
 
-function SudokuBoardCell({
+const SudokuBoardCell = memo(function SudokuBoardCell({
   position,
   given,
   entry,
@@ -304,7 +306,7 @@ function SudokuBoardCell({
   onPress: (cell: CellPosition) => void;
 }) {
   const { row: rowIndex, column: columnIndex } = position;
-  const hasNote = given === null && entry === null;
+  const hasNote = given === null && entry === null && notes.length > 0;
   let backgroundColor: string = colors.surface;
   if (isPeer) backgroundColor = colors.peerCell;
   if (isMatching) backgroundColor = colors.matchingCell;
@@ -393,7 +395,7 @@ function SudokuBoardCell({
       )}
     </Pressable>
   );
-}
+});
 
 function isPeerOf9x9(cell: CellPosition, selected: CellPosition | null): boolean {
   if (!selected) return false;
@@ -459,7 +461,7 @@ export function InputModeGroup({
   );
 }
 
-export function DigitKeypad({
+export const DigitKeypad = memo(function DigitKeypad({
   session,
   selectedDigit,
   colors,
@@ -519,7 +521,7 @@ export function DigitKeypad({
       })}
     </View>
   );
-}
+});
 
 export function InputTooltipBanner({ message, colors }: { message: string; colors: ThemeColors }) {
   return (
