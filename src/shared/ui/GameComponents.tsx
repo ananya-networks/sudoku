@@ -178,7 +178,6 @@ export function SudokuBoard9x9({
                 isPeer={isPeer}
                 isMatching={isMatching}
                 isInvalid={isInvalid}
-                selectedDigit={selectedDigit}
                 conflictId={conflictId}
                 reduceMotion={reduceMotion}
                 numberSize={numberSize}
@@ -280,7 +279,6 @@ function SudokuBoardCell({
   isPeer,
   isMatching,
   isInvalid,
-  selectedDigit,
   conflictId,
   reduceMotion,
   numberSize,
@@ -297,7 +295,6 @@ function SudokuBoardCell({
   isPeer: boolean;
   isMatching: boolean;
   isInvalid: boolean;
-  selectedDigit: number | null;
   conflictId: number | null;
   reduceMotion: boolean;
   numberSize: number;
@@ -392,9 +389,6 @@ function SudokuBoardCell({
             },
           ]}
         />
-      )}
-      {selectedDigit !== null && value === selectedDigit && !isSelected && !isInvalid && (
-        <View style={[styles.digitMarker, { backgroundColor: colors.accent }]} />
       )}
     </Pressable>
   );
@@ -716,7 +710,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   selectedBorder: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, borderWidth: borderWidths.thick },
-  digitMarker: { position: 'absolute', width: 4, height: 4, borderRadius: radii.pill, right: 2, bottom: 2 },
   modeRow: {
     flexDirection: 'row',
     alignItems: 'center',
