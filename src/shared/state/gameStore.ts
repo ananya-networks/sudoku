@@ -470,6 +470,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       const isGiven = session.state.puzzle.givens[selectedCell.row]?.[selectedCell.column] !== null;
       const existingEntry = session.state.entries[selectedCell.row]?.[selectedCell.column] ?? null;
 
+      if (existingEntry?.validity === 'valid') {
+        set({ selectedDigit: null, inputTooltip: null });
+        return;
+      }
+
       if (pencilEnabled) {
         if (isGiven || existingEntry !== null) {
           set((state) => ({

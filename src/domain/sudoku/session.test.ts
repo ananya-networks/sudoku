@@ -422,4 +422,15 @@ describe('game session transitions', () => {
     expect(canEraseAction(deselected.state, false)).toBe(false);
     expect(canEraseAction(deselected.state, true)).toBe(true);
   });
+
+  it('protects valid player entries from being overwritten by enterValue', () => {
+    const initial = createGameSession(twoBlankPuzzle);
+    const validSession = enterValue(initial, { row: 0, column: 1 }, 2, 100);
+    expect(validSession.state.entries[0]?.[1]).toEqual({ value: 2, validity: 'valid', source: 'player' });
+
+    const attemptedOverwrite = enterValue(validSession, { row: 0, column: 1 }, 4, 101);
+    expect(attemptedOverwrite).toBe(validSession);
+    expect(attemptedOverwrite.state.entries[0]?.[1]).toEqual({ value: 2, validity: 'valid', source: 'player' });
+    expect(attemptedOverwrite.state.mistakes).toBe(0);
+  });
 });

@@ -143,7 +143,7 @@ export function enterValue(
   }
 
   const currentEntry = session.state.entries[cell.row]?.[cell.column];
-  if (currentEntry?.validity === 'valid' && currentEntry.value === digit) {
+  if (currentEntry?.validity === 'valid') {
     return session;
   }
 

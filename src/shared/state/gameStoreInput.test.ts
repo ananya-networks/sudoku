@@ -270,4 +270,42 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     useGameStore.getState().smartHint();
     expect(useGameStore.getState().inputTooltip).toBeNull();
   });
+
+  it('protects valid player entries from accidental overwrite in both cell-first and digit-first modes', () => {
+    // Enter valid 2 at (0,1) in cell-first mode.
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toEqual({
+      value: 2,
+      validity: 'valid',
+      source: 'player',
+    });
+
+    // Cell First: tapping keypad digit while valid (0,1) is selected ignores silently without overwriting or tooltip.
+    useGameStore.getState().tapDigit(4);
+    let state = useGameStore.getState();
+    expect(state.activeSession?.state.entries[0]?.[1]).toEqual({
+      value: 2,
+      validity: 'valid',
+      source: 'player',
+    });
+    expect(state.activeSession?.state.mistakes).toBe(0);
+    expect(state.selectedDigit).toBeNull();
+    expect(state.inputTooltip).toBeNull();
+
+    // Digit First: selecting digit 4 and tapping valid player cell (0,1) does not overwrite (0,1).
+    // Instead it keeps 2 intact, selects (0,1), and updates selectedDigit to 2.
+    useGameStore.getState().setInputMode('digit-first');
+    useGameStore.getState().tapDigit(4);
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    state = useGameStore.getState();
+    expect(state.activeSession?.state.entries[0]?.[1]).toEqual({
+      value: 2,
+      validity: 'valid',
+      source: 'player',
+    });
+    expect(state.activeSession?.state.mistakes).toBe(0);
+    expect(state.activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
+    expect(state.selectedDigit).toBe(2);
+  });
 });
