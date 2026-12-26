@@ -389,7 +389,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const entry = session.state.entries[cell.row]?.[cell.column];
     const editable = given === null;
 
-    if (editable && entry?.validity === 'invalid') {
+    const canEnterDigitFirst =
+      inputMode === 'digit-first' &&
+      !pencilEnabled &&
+      editable &&
+      selectedDigit !== null &&
+      (entry === null || (entry.validity === 'invalid' && entry.value !== selectedDigit));
+
+    if (editable && entry?.validity === 'invalid' && !canEnterDigitFirst) {
       const nextSession = eraseCell(session, cell);
       set({
         activeSession: nextSession,
@@ -399,9 +406,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       persistSessionTransition(get());
       return;
     }
-
-    const canEnterDigitFirst =
-      inputMode === 'digit-first' && !pencilEnabled && editable && selectedDigit !== null && entry === null;
 
     if (canEnterDigitFirst) {
       const enteredSession = enterValue(session, cell, selectedDigit);

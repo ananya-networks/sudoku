@@ -130,7 +130,7 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
   });
 
-  it('removes an invalid cell value on tap in both cell-first and digit-first modes', () => {
+  it('removes an invalid cell value on tap unless Digit First has a different selectedDigit to replace it', () => {
     const partialPuzzle: SudokuPuzzle = {
       id: 'partial-4x4',
       geometry: geometry4,
@@ -152,25 +152,43 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toBeNull();
     expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
 
-    // Digit First: enter invalid 3 at (0,1), move away, then tap (0,1) -> removes invalid value even with selectedDigit set.
+    // Digit First: enter invalid 1 at (0,1) (selectedDigit stays 1 since 1 still has remaining placements);
+    // tapping again with the same selectedDigit=1 removes it without double-penalizing.
     useGameStore.getState().setInputMode('digit-first');
-    useGameStore.getState().tapDigit(3);
+    useGameStore.getState().tapDigit(1);
     useGameStore.getState().tapCell({ row: 0, column: 1 });
-    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
-
-    // Select valid digit 2, tap invalid cell (0,1) -> removes invalid 3 and keeps selectedDigit=2; tapping again enters 2.
-    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toEqual({
+      value: 1,
+      validity: 'invalid',
+      source: 'player',
+    });
+    expect(useGameStore.getState().selectedDigit).toBe(1);
+    const mistakesAfterInvalid = useGameStore.getState().activeSession?.state.mistakes;
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toBeNull();
-    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
-    expect(useGameStore.getState().selectedDigit).toBe(2);
+    expect(useGameStore.getState().activeSession?.state.mistakes).toBe(mistakesAfterInvalid);
 
+    // Enter invalid 1 again, then select valid digit 2 and tap invalid cell (0,1) -> replaces invalid 1 directly with valid 2.
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.validity).toBe('invalid');
+    useGameStore.getState().tapDigit(2);
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toEqual({
       value: 2,
       validity: 'valid',
       source: 'player',
     });
+    expect(useGameStore.getState().selectedDigit).toBe(2);
+
+    // With no selectedDigit, tapping an invalid cell in Digit First removes the invalid value.
+    // selectedDigit is still 2; entering 2 at (1,2) conflicts with col 2 (2 at (3,2)).
+    useGameStore.getState().tapCell({ row: 1, column: 2 });
+    expect(useGameStore.getState().activeSession?.state.entries[1]?.[2]?.validity).toBe('invalid');
+    useGameStore.getState().tapDigit(2); // toggle off -> selectedDigit = null
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+    useGameStore.getState().tapCell({ row: 1, column: 2 });
+    expect(useGameStore.getState().activeSession?.state.entries[1]?.[2]).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 1, column: 2 });
   });
 
   it('uses Cell First selection and tooltip for Pencil mode even when Digit First is selected', () => {
