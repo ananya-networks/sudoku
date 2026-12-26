@@ -31,8 +31,8 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | `background` | `#F4F5F9` | Screen background |
 | `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
 | `textPrimary` | `#28303E` | Main content and given digits |
-| `textSecondary` | `#475569` | Supporting copy and secondary labels |
-| `accent` | `#1B6CFB` | Primary actions, selected emphasis, and valid entered digits (`highlightText` `#1455DC`) |
+| `textSecondary` | `#435063` | Supporting copy and secondary labels |
+| `accent` | `#1B6CFB` | Primary actions, selected emphasis, and valid entered digits (`highlightText` `#0E42B3`) |
 | `border` | `#CCD3E0` | Card edges and board separators |
 | `disabled` | `#A8AFBC` | Disabled controls and labels |
 
@@ -40,18 +40,18 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 
 | Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` / `highlightText` | `border` | `disabled` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Midnight | `#0F1829` | `#1D2939` | `#E8EAED` | `#9A9EA7` | `#2DB8F3` / `#6CD3FF` | `#2F3E56` | `#788598` |
-| Warm Cream (`warm-cream`) | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#544338` | `#9E3B00` / `#9E3B00` | `#E9D6C5` | `#A6958A` |
-| Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#36493F` | `#175738` / `#175738` | `#D5E1D5` | `#95A69A` |
+| Midnight | `#0F1829` | `#1D2939` | `#E8EAED` | `#B8C0CC` | `#2DB8F3` / `#7CE0FF` | `#2F3E56` | `#788598` |
+| Warm Cream (`warm-cream`) | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#544338` | `#9E3B00` / `#8A3200` | `#E9D6C5` | `#A6958A` |
+| Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#36493F` | `#175738` / `#144D31` | `#D5E1D5` | `#95A69A` |
 
 #### Board and selection highlight tokens
 
 | Theme | `selectedCell` | `peerCell` | `matchingCell` |
 | --- | --- | --- | --- |
-| Default | `#80A6FA` | `#F5F7FA` | `#A9C5FB` |
-| Midnight | `#237BB8` | `#202C3D` | `#205E8C` |
-| Warm Cream (`warm-cream`) | `#F5B25C` | `#FEF9F3` | `#F8C984` |
-| Sage | `#74B891` | `#F8FAF8` | `#9CD0B1` |
+| Default | `#ADCAFD` | `#F4F7FC` | `#C4D9FE` |
+| Midnight | `#134670` | `#253449` | `#173A5A` |
+| Warm Cream (`warm-cream`) | `#F6C076` | `#FEF8F0` | `#FAD7A3` |
+| Sage | `#95CCA9` | `#F5F9F6` | `#B7DEC6` |
 
 Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `error`, `success`, `gridLine`, `boxLine`, `pageGradient` (4-stop screen gradient rendered by `AppScreen` across all routes), `primaryGradient` (shared gradient for primary CTA actions), per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, `difficultyCardGradients`, per-theme `win` outcome tokens (`headline`, `pillBg`), and per-theme `lost` popup tokens (`backdrop`, `message`). Distinguish errors and selection with more than color alone.
 
