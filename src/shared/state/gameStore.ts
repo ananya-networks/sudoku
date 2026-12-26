@@ -106,6 +106,7 @@ interface GameStore {
   startNewGame: (difficulty: DifficultyMode) => boolean;
   restartActiveGame: () => void;
   abandonActiveGame: () => void;
+  abandonOutcomeSession: (puzzleId: string) => void;
   setMistakeLimitEnabled: (enabled: boolean) => void;
   setSoundEffectsEnabled: (enabled: boolean) => void;
   setInputMode: (mode: InputMode) => void;
@@ -337,6 +338,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     } else {
       enqueuePersist((repo) => repo.clearActiveGame());
     }
+  },
+
+  abandonOutcomeSession: (puzzleId) => {
+    const previousSession = get().activeSession;
+    if (!previousSession || previousSession.state.puzzle.id !== puzzleId) {
+      return;
+    }
+    const status = previousSession.state.completion.status;
+    if (status !== 'won' && status !== 'lost') {
+      return;
+    }
+    get().abandonActiveGame();
   },
 
   setMistakeLimitEnabled: (mistakeLimitEnabled) => {

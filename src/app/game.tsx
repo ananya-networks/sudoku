@@ -1,4 +1,4 @@
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { canApplyAutoNotes, canEraseAction } from '../domain/sudoku/session';
@@ -37,6 +37,7 @@ function ConnectedGameStatus({
 export default function GameRoute() {
   const { width } = useWindowDimensions();
   const isFocused = useIsFocused();
+  const navigation = useNavigation();
   const { mode, start } = useLocalSearchParams<{ mode?: string; start?: string }>();
   const handledStartRef = useRef<string | null>(null);
   const exitingRef = useRef(false);
@@ -63,10 +64,12 @@ export default function GameRoute() {
   const persistElapsedTime = useGameStore((state) => state.persistElapsedTime);
   const restartActiveGame = useGameStore((state) => state.restartActiveGame);
   const abandonActiveGame = useGameStore((state) => state.abandonActiveGame);
+  const abandonOutcomeSession = useGameStore((state) => state.abandonOutcomeSession);
   const theme = themes[themeId];
   const completion = session?.state.completion.status ?? 'in-progress';
   const activePuzzleId = session?.state.puzzle.id;
   const paused = Boolean(activePuzzleId && pausedPuzzleId === activePuzzleId);
+  const outcomePuzzleId = activePuzzleId && (completion === 'won' || completion === 'lost') ? activePuzzleId : null;
 
   useLayoutEffect(() => {
     if (exitingRef.current) return;
@@ -112,6 +115,16 @@ export default function GameRoute() {
       persistElapsedTime();
     };
   }, [activePuzzleId, completion, paused, isFocused, tick, persistElapsedTime]);
+
+  useEffect(() => {
+    if (!outcomePuzzleId) return;
+    const unsubscribe = navigation.addListener('removed', () => {
+      if (!exitingRef.current) {
+        abandonOutcomeSession(outcomePuzzleId);
+      }
+    });
+    return () => queueMicrotask(unsubscribe);
+  }, [navigation, outcomePuzzleId, abandonOutcomeSession]);
 
   useEffect(() => {
     if (!inputTooltip) return;

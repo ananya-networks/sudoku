@@ -329,10 +329,11 @@
 - [ ] **Global milestones:** Implement global milestones for the first cell/value entered, first row completed, first box completed, and first puzzle won.
 - [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
 - [ ] **Undo persistence:** Store the last 10 undo steps in the database (`v1_active_game`) so undo history survives app relaunch.
+- [ ] **Combo `bonusScore` persistence:** Persist `bonusScore` in `v1_active_game` alongside `score` so combo bonus points earned before an app relaunch are retained in the Win screen `+N PTS` / `Added to Score` breakdown rather than resetting to `0` on hydration.
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Outcome system Back/swipe-back cleanup:** When exiting Win or Game Over via system Back or edge-swipe navigation in `GameRoute`, clear `activeSession` and release any lost puzzle's `assignedPuzzleId` consistently with the on-screen **Back to Home** action.
 - [ ] **Auto Complete board tap guard:** Update `SudokuBoard9x9` `onCellPress` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused` so cell taps do not trigger store side effects while Auto Complete is running.
 - [ ] **Win screen bottom navigation active state:** Review whether `WinOutcomeView` should omit `activeHref="/"` on `BottomNavigation` so the `Home` tab does not display a selected indicator while viewing `/game` win results.
+- [ ] **Uniform `isInProgress` / `autoComplete === 'running'` guard:** Unify domain and store in-progress guards (`isInProgress(session)` in `src/domain/sudoku/session.ts` plus `canEraseSelectedCell`, `canEraseAction`, `resolveNextSelectedDigit`, `tick`, and `persistElapsedTime` in `gameStore.ts`) so `autoComplete === 'running'` is blocked uniformly through one shared helper without duplicate or missing checks.
 
 ---
 

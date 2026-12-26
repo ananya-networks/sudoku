@@ -134,4 +134,53 @@ describe('gameStore stats reconciliation', () => {
       bestTimeSeconds: null,
     });
   });
+
+  it('abandonOutcomeSession clears finished outcomes and releases lost assignments without affecting in-progress sessions', () => {
+    // Lost session clears activeSession and releases assignedPuzzleId
+    const lostPuzzle = makeNearlySolvedPuzzle('p-lost', 'hard');
+    useGameStore.setState({
+      activeSession: createGameSession(lostPuzzle, { mistakeLimit: 1 }),
+      progressByMode: {
+        ...useGameStore.getState().progressByMode,
+        hard: { difficulty: 'hard', usedPuzzleIds: ['p-lost'], assignedPuzzleId: 'p-lost' },
+      },
+    });
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(1);
+    expect(useGameStore.getState().activeSession?.state.completion.status).toBe('lost');
+
+    useGameStore.getState().abandonOutcomeSession('p-lost');
+    expect(useGameStore.getState().activeSession).toBeNull();
+    expect(useGameStore.getState().progressByMode.hard.assignedPuzzleId).toBeNull();
+
+    // Won session clears activeSession
+    const wonPuzzle = makeNearlySolvedPuzzle('p-won', 'easy');
+    useGameStore.setState({
+      activeSession: createGameSession(wonPuzzle),
+      progressByMode: {
+        ...useGameStore.getState().progressByMode,
+        easy: { difficulty: 'easy', usedPuzzleIds: ['p-won'], assignedPuzzleId: 'p-won' },
+      },
+    });
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().activeSession?.state.completion.status).toBe('won');
+
+    useGameStore.getState().abandonOutcomeSession('p-won');
+    expect(useGameStore.getState().activeSession).toBeNull();
+
+    // In-progress or mismatched puzzleId is preserved
+    const activePuzzle = makeNearlySolvedPuzzle('p-active', 'beginner');
+    useGameStore.setState({
+      activeSession: createGameSession(activePuzzle),
+      progressByMode: {
+        ...useGameStore.getState().progressByMode,
+        beginner: { difficulty: 'beginner', usedPuzzleIds: ['p-active'], assignedPuzzleId: 'p-active' },
+      },
+    });
+    useGameStore.getState().abandonOutcomeSession('p-active');
+    useGameStore.getState().abandonOutcomeSession('other-puzzle');
+    expect(useGameStore.getState().activeSession?.state.puzzle.id).toBe('p-active');
+    expect(useGameStore.getState().progressByMode.beginner.assignedPuzzleId).toBe('p-active');
+  });
 });
