@@ -23,6 +23,7 @@ interface UndoFrame {
   readonly notes: NotesGrid;
   readonly mistakes: number;
   readonly score: number;
+  readonly bonusScore: number;
   readonly selectedCell: CellPosition | null;
 }
 
@@ -112,6 +113,7 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
       mistakes: 0,
       mistakeLimit,
       score: BASE_SCORE[puzzle.difficulty] + emptyCells * 5,
+      bonusScore: 0,
       streakCount: 0,
       lastCorrectElapsedSeconds: null,
       elapsedSeconds: 0,
@@ -195,7 +197,10 @@ export function enterValue(
     ? removeDigitFromPeerNotes(notes, session.state.puzzle.geometry, cell, digit)
     : notes;
   const mistakes = session.state.mistakes + (isValidEntry ? 0 : 1);
-  const { score, streakCount, lastCorrectElapsedSeconds } = resolveStreakScoring(session.state, isValidEntry);
+  const { score, bonusScore, streakCount, lastCorrectElapsedSeconds } = resolveStreakScoring(
+    session.state,
+    isValidEntry,
+  );
   const nextState: SudokuSessionState = {
     ...session.state,
     entries,
@@ -203,6 +208,7 @@ export function enterValue(
     selectedCell: cell,
     mistakes,
     score,
+    bonusScore,
     streakCount,
     lastCorrectElapsedSeconds,
   };
@@ -376,6 +382,7 @@ export function undoLastAction(session: GameSession): GameSession {
       notes: frame.notes,
       mistakes: frame.mistakes,
       score: frame.score,
+      bonusScore: frame.bonusScore,
       selectedCell: frame.selectedCell,
       undoDepth: undoStack.length,
     },
@@ -632,10 +639,11 @@ export function resolveNextSelectedDigit(session: GameSession, currentDigit: num
 function resolveStreakScoring(
   state: SudokuSessionState,
   isValidEntry: boolean,
-): Pick<SudokuSessionState, 'score' | 'streakCount' | 'lastCorrectElapsedSeconds'> {
+): Pick<SudokuSessionState, 'score' | 'bonusScore' | 'streakCount' | 'lastCorrectElapsedSeconds'> {
   if (!isValidEntry) {
     return {
       score: Math.max(50, state.score - 10),
+      bonusScore: state.bonusScore,
       streakCount: 0,
       lastCorrectElapsedSeconds: null,
     };
@@ -653,6 +661,7 @@ function resolveStreakScoring(
 
   return {
     score: state.score + comboBonus,
+    bonusScore: state.bonusScore + comboBonus,
     streakCount,
     lastCorrectElapsedSeconds: state.elapsedSeconds,
   };
@@ -664,7 +673,7 @@ function finalizeWinState(state: SudokuSessionState, completedAt: number): Sudok
     completion: { status: 'won', completedAt, elapsedSeconds: state.elapsedSeconds },
   };
   const bonus = isPerfectWin(wonState) ? getPerfectWinBonus(wonState.puzzle.difficulty) : 0;
-  return bonus > 0 ? { ...wonState, score: wonState.score + bonus } : wonState;
+  return bonus > 0 ? { ...wonState, score: wonState.score + bonus, bonusScore: wonState.bonusScore + bonus } : wonState;
 }
 
 function markWinIfComplete(state: SudokuSessionState, completedAt: number): SudokuSessionState {
@@ -700,6 +709,7 @@ function pushUndoFrame(
     notes: cloneNotes(session.state.notes),
     mistakes: session.state.mistakes,
     score: session.state.score,
+    bonusScore: session.state.bonusScore,
     selectedCell: session.state.selectedCell,
   };
   const nextUndoStack = [...session.undoStack, frame];

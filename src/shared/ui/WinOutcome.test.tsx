@@ -72,6 +72,7 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('01:03')).toBeTruthy();
     expect(screen.getByText('SCORE')).toBeTruthy();
     expect(screen.getByText('155')).toBeTruthy();
+    expect(screen.getByText('Bonus +50')).toBeTruthy();
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('Accuracy')).toBeTruthy();
     expect(screen.getByText('Mistakes')).toBeTruthy();
@@ -113,6 +114,7 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('Beginner • Lv 3')).toBeTruthy();
     expect(screen.getByText('04:05')).toBeTruthy();
     expect(screen.getByText('95')).toBeTruthy();
+    expect(screen.queryByText(/Bonus \+/)).toBeNull();
     expect(screen.getByText('50%')).toBeTruthy();
     expect(screen.getByText('1')).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();

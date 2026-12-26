@@ -110,6 +110,11 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
             <Text style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}>
               {state.score.toLocaleString()}
             </Text>
+            {state.bonusScore > 0 && (
+              <Text style={[styles.bonusCaption, styles.tabularText, { color: winColors.headline }]}>
+                Bonus +{state.bonusScore.toLocaleString()}
+              </Text>
+            )}
           </View>
           <View style={[styles.statBadgeCircle, { backgroundColor: `${colors.difficultyAccents.medium}22` }]}>
             <Trophy size={24} color={colors.difficultyAccents.medium} strokeWidth={2} />
@@ -243,6 +248,10 @@ const styles = StyleSheet.create({
   },
   primaryStatValue: {
     ...typography.statValue,
+  },
+  bonusCaption: {
+    ...typography.caption,
+    fontWeight: '600',
   },
   statBadgeCircle: {
     width: sizes.touchTarget,

@@ -123,6 +123,7 @@ export interface SudokuSessionState {
   readonly mistakes: number;
   readonly mistakeLimit: number | null;
   readonly score: number;
+  readonly bonusScore: number;
   readonly streakCount: number;
   readonly lastCorrectElapsedSeconds: number | null;
   readonly elapsedSeconds: number;

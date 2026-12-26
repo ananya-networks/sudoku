@@ -467,6 +467,7 @@ function restoreActiveSession(
       mistakes,
       mistakeLimit,
       score: clampNonNegativeInt(row.score),
+      bonusScore: 0,
       streakCount: 0,
       lastCorrectElapsedSeconds: null,
       elapsedSeconds: clampNonNegativeInt(row.elapsed_seconds),

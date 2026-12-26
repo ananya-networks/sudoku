@@ -632,33 +632,44 @@ describe('game session transitions', () => {
     expect(session.state.streakCount).toBe(6);
     expect(session.state.lastCorrectElapsedSeconds).toBe(74);
     expect(session.state.score).toBe(1030);
+    expect(session.state.bonusScore).toBe(300);
 
     // Move 7 at +5s (t=79) -> streak 7, still capped at +100
     session = advanceTime(session, 79);
     session = enterValue(session, { row: 1, column: 0 }, 4, 106);
     expect(session.state.streakCount).toBe(7);
     expect(session.state.score).toBe(1130);
+    expect(session.state.bonusScore).toBe(400);
 
     // Smart Hint leaves streakCount and lastCorrectElapsedSeconds unchanged.
     const afterHint = useSmartHint(advanceTime(session, 85), { row: 1, column: 1 }, 107).session;
     expect(afterHint.state.streakCount).toBe(7);
     expect(afterHint.state.lastCorrectElapsedSeconds).toBe(79);
     expect(afterHint.state.score).toBe(1130);
+    expect(afterHint.state.bonusScore).toBe(400);
 
-    // Erase and Undo leave streakCount and lastCorrectElapsedSeconds unchanged.
+    // Erase and Undo restore bonusScore/score with the undone frame while leaving streak unchanged.
     const afterErase = eraseCell(afterHint, { row: 1, column: 0 });
     expect(afterErase.state.streakCount).toBe(7);
     expect(afterErase.state.lastCorrectElapsedSeconds).toBe(79);
+    expect(afterErase.state.bonusScore).toBe(400);
 
     const afterUndo = undoLastAction(afterErase);
     expect(afterUndo.state.streakCount).toBe(7);
     expect(afterUndo.state.lastCorrectElapsedSeconds).toBe(79);
+    expect(afterUndo.state.bonusScore).toBe(400);
 
-    // Move 8 invalid at t=86 -> resets streak to 0 and applies -10 mistake penalty (banked combo points remain).
+    // Undoing a combo move also reverts that move's bonusScore.
+    const afterMove7Undo = undoLastAction(session);
+    expect(afterMove7Undo.state.score).toBe(1030);
+    expect(afterMove7Undo.state.bonusScore).toBe(300);
+
+    // Move 8 invalid at t=86 -> resets streak to 0 and applies -10 mistake penalty (banked bonusScore remains).
     const afterMistake = enterValue(advanceTime(afterUndo, 86), { row: 1, column: 2 }, 1, 108);
     expect(afterMistake.state.streakCount).toBe(0);
     expect(afterMistake.state.lastCorrectElapsedSeconds).toBeNull();
     expect(afterMistake.state.score).toBe(1120);
+    expect(afterMistake.state.bonusScore).toBe(400);
 
     // Move 9 valid at t=90 -> rebuilds streak from 1 (+0).
     let rebuilt = enterValue(advanceTime(afterMistake, 90), { row: 1, column: 2 }, 6, 109);
