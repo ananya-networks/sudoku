@@ -9,10 +9,12 @@ import {
   findInvalidEntryCell,
   enterValue,
   finishAutoComplete,
+  getPerfectWinBonus,
   getRemainingDigitCounts,
   getSessionAccuracy,
   getSessionProgressPercent,
   MAX_UNDO_STEPS,
+  PERFECT_WIN_BONUS,
   resolveNextSelectedDigit,
   selectCell,
   setMistakeLimit,
@@ -458,5 +460,78 @@ describe('game session transitions', () => {
     expect(session.state.mistakes).toBe(1);
     expect(session.state.entries[0]?.[1]?.value).toBe(4);
     expect(undoLastAction(session)).toBe(session);
+  });
+
+  it('awards a strictly increasing per-mode Perfect Win bonus only when mistakes and hints are both zero', () => {
+    const bonuses = (['beginner', 'easy', 'medium', 'hard', 'expert', 'extreme'] as const).map((mode) =>
+      getPerfectWinBonus(mode),
+    );
+    expect(bonuses).toEqual([50, 100, 150, 200, 250, 300]);
+    for (let index = 1; index < bonuses.length; index += 1) {
+      expect(bonuses[index]!).toBeGreaterThan(bonuses[index - 1]!);
+    }
+
+    const singleBlankEasy: SudokuPuzzle = {
+      id: 'perfect-bonus-easy',
+      geometry: geometry4,
+      difficulty: 'easy',
+      givens: [
+        [1, null, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+
+    // Perfect solve: easy base (200) + 1 blank (5) + easy perfect bonus (100) = 305.
+    const perfectWin = enterValue(createGameSession(singleBlankEasy), { row: 0, column: 1 }, 2, 100);
+    expect(perfectWin.state.completion.status).toBe('won');
+    expect(perfectWin.state.score).toBe(205 + PERFECT_WIN_BONUS.easy);
+
+    // Solving after a mistake loses the Perfect Win bonus: 205 - 10 = 195.
+    let mistakeSession = enterValue(createGameSession(singleBlankEasy), { row: 0, column: 1 }, 4, 100);
+    mistakeSession = enterValue(mistakeSession, { row: 0, column: 1 }, 2, 101);
+    expect(mistakeSession.state.completion.status).toBe('won');
+    expect(mistakeSession.state.score).toBe(195);
+
+    // Winning via Smart Hint disqualifies the Perfect Win bonus: score remains 205.
+    const hintSession = createGameSession(singleBlankEasy, { availableHints: 1 });
+    const hintedWin = useSmartHint(hintSession, { row: 0, column: 1 }, 100).session;
+    expect(hintedWin.state.completion.status).toBe('won');
+    expect(hintedWin.state.hintsUsed).toBe(1);
+    expect(hintedWin.state.score).toBe(205);
+
+    // Auto Complete with 0 mistakes and 0 hints awards the mode's Perfect Win bonus.
+    const solution: SudokuBoard = [
+      [1, 2, 3, 4, 5, 6],
+      [4, 5, 6, 1, 2, 3],
+      [2, 3, 4, 5, 6, 1],
+      [5, 6, 1, 2, 3, 4],
+      [3, 4, 5, 6, 1, 2],
+      [6, 1, 2, 3, 4, 5],
+    ];
+    const givens: SudokuBoard = solution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex * 6 + columnIndex < 16 ? value : null)),
+    );
+    let acSession = createGameSession({
+      id: 'perfect-auto-complete-hard',
+      geometry: { size: 6, box: { rows: 2, columns: 3 } },
+      givens,
+      difficulty: 'hard',
+    });
+    let filled = 0;
+    for (let row = 0; row < 6; row += 1) {
+      for (let column = 0; column < 6; column += 1) {
+        if (givens[row]?.[column] === null) {
+          if (filled < 19) {
+            acSession = enterValue(acSession, { row, column }, solution[row]![column]!, 200);
+          }
+          filled += 1;
+        }
+      }
+    }
+    const acWin = finishAutoComplete(startAutoComplete(acSession), 300);
+    expect(acWin.state.completion.status).toBe('won');
+    expect(acWin.state.score).toBe(400 + 20 * 5 + PERFECT_WIN_BONUS.hard);
   });
 });

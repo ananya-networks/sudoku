@@ -71,7 +71,7 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('TIME')).toBeTruthy();
     expect(screen.getByText('01:03')).toBeTruthy();
     expect(screen.getByText('SCORE')).toBeTruthy();
-    expect(screen.getByText('105')).toBeTruthy();
+    expect(screen.getByText('155')).toBeTruthy();
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('Accuracy')).toBeTruthy();
     expect(screen.getByText('Mistakes')).toBeTruthy();

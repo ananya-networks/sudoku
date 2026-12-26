@@ -254,6 +254,46 @@ For example, a Hard puzzle with 40 empty cells starts at `400 + (40 × 5) = 600`
 
 - Subtract 10 points for each invalid-entry mistake, with a minimum score of 50.
 - Elapsed time does not reduce score.
+- **Perfect Win bonus:** Completing a puzzle with 0 mistakes and 0 Smart Hints used (`mistakes === 0 && hintsUsed === 0`, including eligible Auto Complete wins) awards a fixed mode bonus added to the final score:
+
+| Difficulty | Perfect Win bonus |
+| --- | ---: |
+| Beginner | +50 |
+| Easy | +100 |
+| Medium | +150 |
+| Hard | +200 |
+| Expert | +250 |
+| Extreme | +300 |
+
+### 5.1 Streak / Combo Bonus *(planned — tracked in [`plan.md`](./plan.md) TODO)*
+
+Reward consecutive valid digit placements made within a short time window:
+
+- Track `streakCount` (consecutive correct digits placed) and `lastCorrectMoveTime` (timestamp/timer value of the previous correct entry) during an active puzzle.
+- **Rules per player move (10-second combo window, +20 bonus per streak step starting on the 2nd consecutive move, capped at +100 per move):**
+  - **Valid move within window (`<= 10s` since `lastCorrectMoveTime`):** Increment `streakCount` by 1 and add `min(100, (streakCount - 1) * 20)` combo points.
+  - **Valid move after window (`> 10s` elapsed) or first valid move:** Set `streakCount` to `1` and award `+0` combo bonus.
+  - **Invalid move (mistake):** Reset `streakCount` to `0` and apply the standard `-10` mistake penalty (subject to the `50`-point score floor).
+- **Example move-by-move walkthrough:**
+
+| Move | Digit placed | Time since last valid move | `streakCount` | Score delta | Running combo total | Reason |
+| ---: | --- | --- | ---: | ---: | ---: | --- |
+| 1 | `4` (Valid) | — (First move) | 1 | `+0` | 0 | Starts the streak |
+| 2 | `7` (Valid) | 4s | 2 | `+20` | 20 | 2 in a row within 10s |
+| 3 | `9` (Valid) | 6s | 3 | `+40` | 60 | 3 in a row within 10s |
+| 4 | `2` (Valid) | 5s | 4 | `+60` | 120 | 4 in a row within 10s |
+| 5 | `5` (Valid) | 8s | 5 | `+80` | 200 | 5 in a row within 10s |
+| 6 | `1` (Valid) | 7s | 6 | `+100` | 300 | Hits the `+100` per-move cap |
+| 7 | `8` (Invalid) | 3s | 0 | `-10` | 300 | Mistake resets streak to `0` |
+| 8 | `3` (Valid) | 4s | 1 | `+0` | 300 | Rebuilds streak from `1` |
+| 9 | `6` (Valid) | 14s | 1 | `+0` | 300 | Too slow (`> 10s`); resets to `1` |
+
+- **Example full puzzle calculation (Version 1 Hard board: `Base = 400`, `Empty cells = 40`):**
+  - Starting score: `400 + (40 × 5) = 600`
+  - Mistake penalty (`1 × -10`): `-10`
+  - Combo bonus (moves above): `+300`
+  - Total puzzle score: `600 - 10 + 300 = 890` points
+  - *(Open design questions for implementation: Undo / Smart Hint / active-timer vs wall-clock rules for streaks and combo points.)*
 
 ## 6. Local data and privacy requirements
 

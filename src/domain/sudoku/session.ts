@@ -5,6 +5,7 @@ import {
   isWinningBoard,
   validateBoard,
 } from './engine';
+import { isPerfectWin } from './status';
 import type {
   CellPosition,
   ConflictFeedback,
@@ -59,6 +60,20 @@ const BASE_SCORE: Record<DifficultyMode, number> = {
   expert: 500,
   extreme: 600,
 };
+
+export const PERFECT_WIN_BONUS: Readonly<Record<DifficultyMode, number>> = {
+  beginner: 50,
+  easy: 100,
+  medium: 150,
+  hard: 200,
+  expert: 250,
+  extreme: 300,
+};
+
+/** Return the constant Perfect Win score bonus for a difficulty mode. */
+export function getPerfectWinBonus(difficulty: DifficultyMode): number {
+  return PERFECT_WIN_BONUS[difficulty];
+}
 
 /** Create an in-progress session with its difficulty-based starting score. */
 export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessionOptions = {}): GameSession {
@@ -486,13 +501,15 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
   return {
     ...session,
     lastConflict: null,
-    state: {
-      ...state,
-      entries,
-      notes,
-      autoComplete: 'idle',
-      completion: { status: 'won', completedAt, elapsedSeconds: state.elapsedSeconds },
-    },
+    state: finalizeWinState(
+      {
+        ...state,
+        entries,
+        notes,
+        autoComplete: 'idle',
+      },
+      completedAt,
+    ),
   };
 }
 
@@ -592,13 +609,19 @@ export function resolveNextSelectedDigit(session: GameSession, currentDigit: num
   return null;
 }
 
+function finalizeWinState(state: SudokuSessionState, completedAt: number): SudokuSessionState {
+  const wonState: SudokuSessionState = {
+    ...state,
+    completion: { status: 'won', completedAt, elapsedSeconds: state.elapsedSeconds },
+  };
+  const bonus = isPerfectWin(wonState) ? getPerfectWinBonus(wonState.puzzle.difficulty) : 0;
+  return bonus > 0 ? { ...wonState, score: wonState.score + bonus } : wonState;
+}
+
 function markWinIfComplete(state: SudokuSessionState, completedAt: number): SudokuSessionState {
   const board = getBoardWithValidEntries(state);
   if (isWinningBoard(board, state.puzzle.geometry)) {
-    return {
-      ...state,
-      completion: { status: 'won', completedAt, elapsedSeconds: state.elapsedSeconds },
-    };
+    return finalizeWinState(state, completedAt);
   }
   return state;
 }
