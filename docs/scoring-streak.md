@@ -9,19 +9,20 @@ The Sudoku scoring system is designed to reward **difficulty, accuracy, and mome
 ## How Points Are Earned
 
 1. **Base Score (by Difficulty):** Every puzzle starts with a fixed foundation based on how hard it is—ranging from **100 points** on Beginner up to **1,200 points** on Extreme.
-2. **Empty Cells Bonus:** Each blank cell you have to solve adds **5 points**, so puzzles with fewer starting clues naturally pay out more.
-3. **Perfect Win Bonus:** Finishing the entire board with **zero mistakes** awards an extra **100 points**.
-4. **Mistake Penalty:** Every invalid digit entry subtracts **10 points** from the final total.
-5. **Minimum Score Guarantee:** Even on a rough game with many mistakes, a completed puzzle can never drop below **50 points**.
+2. **Empty Cells Bonus:** Each blank cell you have to solve adds **5 points**, so puzzles with fewer starting clues naturally pay out more (`Starting score = Base score + (Empty cells × 5)`).
+3. **Perfect Win Bonus:** Completing the entire board with **zero mistakes and zero Smart Hints used** (`mistakes === 0 && hintsUsed === 0`, including qualifying Auto Complete wins) awards a constant mode-based bonus:
+4. **Mistake Penalty:** Every invalid digit entry subtracts **10 points** from the score.
+5. **Minimum Score Guarantee:** Even on a rough game with many mistakes, a puzzle score can never drop below **50 points**.
+6. **Elapsed Time:** Elapsed time does **not** reduce score.
 
-| Difficulty | Base Score | Streak Time Window |
-| :--- | :--- | :--- |
-| **Beginner** | `100` | `10 seconds` |
-| **Easy** | `200` | `10 seconds` |
-| **Medium** | `400` | `15 seconds` |
-| **Hard** | `650` | `25 seconds` |
-| **Expert** | `900` | `30 seconds` |
-| **Extreme** | `1200` | `30 seconds` |
+| Difficulty | Base Score | Target Empty Cells | Starting Score | Streak Time Window | Perfect Win Bonus |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Beginner** | `100` | `25` | `225` | `10 seconds` | `+50` |
+| **Easy** | `200` | `30` | `350` | `10 seconds` | `+100` |
+| **Medium** | `400` | `35` | `575` | `15 seconds` | `+150` |
+| **Hard** | `650` | `40` | `850` | `25 seconds` | `+200` |
+| **Expert** | `900` | `45` | `1,125` | `30 seconds` | `+250` |
+| **Extreme** | `1200` | `50` | `1,450` | `30 seconds` | `+300` |
 
 ---
 
@@ -29,10 +30,12 @@ The Sudoku scoring system is designed to reward **difficulty, accuracy, and mome
 
 The streak system rewards quick, accurate bursts without punishing slower, thoughtful play:
 
-* **Building a Streak:** Each time you place a correct digit within the difficulty's time window after your previous correct move, your streak grows. The first move starts the streak (`+0`), the second adds `+20`, the third adds `+40`, the fourth adds `+60`, the fifth adds `+80`, and every move after that caps at **`+100`**.
+* **Tracked Session State:** Track `streakCount` (starts at `0`) and `lastCorrectElapsedSeconds` (starts at `null`) in memory inside `SudokuSessionState` (resetting to `0` and `null` on app relaunch like `undoStack`).
+* **Building a Streak (`elapsedSeconds` delta):** Each time a player places a valid digit within `elapsedSeconds - lastCorrectElapsedSeconds <= Streak Time Window` after the previous valid move, `streakCount` increments by `1`. Move 1 starts the streak (`+0`), move 2 adds `+20`, move 3 adds `+40`, move 4 adds `+60`, move 5 adds `+80`, and move 6+ caps at **`+100`** per move (`min(100, (streakCount - 1) * 20)`).
 * **Difficulty-Scaled Time Windows:** Because harder grids take longer to deduce, players get **10 seconds** per move on Beginner/Easy, **15 seconds** on Medium, **25 seconds** on Hard, and **30 seconds** on Expert/Extreme.
-* **Banked Points Are Always Safe:** If you take longer than the time window—or make a mistake—your streak multiplier simply resets back to the start for your *next* move. Every combo point you already earned stays locked into your total.
-* **Calm Visual Feedback:** Each bonus move floats a small `+20`, `+40`, etc. badge up into your score counter, and if the timer runs out, the streak ring fades out gently rather than flashing a warning.
+* **Banked Points Are Always Safe:** If you take longer than the time window (`> window`), `streakCount` resets to `1` (`+0` combo). If you make an invalid move (mistake), `streakCount` resets to `0`, `lastCorrectElapsedSeconds` clears to `null`, and `-10` applies (subject to the `50`-point floor). Every combo point already earned stays locked in `score`.
+* **Non-Streak Actions (`Undo`, `Erase`, `Smart Hint`, and `Auto Complete`):** Leave `streakCount` and `lastCorrectElapsedSeconds` unchanged without adding combo points (`Undo` restores board/entries, notes, mistakes, and `score` from its undo frame without altering `streakCount` or `lastCorrectElapsedSeconds`).
+* **Calm Visual Feedback *(planned UI polish)*:** Each bonus move floats a small `+20`, `+40`, etc. badge up into your score counter, and if the timer runs out, the streak ring fades out gently rather than flashing a warning.
 
 ---
 

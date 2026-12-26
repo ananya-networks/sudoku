@@ -85,7 +85,7 @@
 
 - [x] Engine, session, and progression functions can be used without rendering UI.
 - [x] Sudoku validation, candidate calculation, and win detection match Sections 4 and 4.11 for every supported grid size; the Version 1 game UI and catalog remain 9×9.
-- [x] Session scoring, undo, hints, outcomes, and level-free puzzle rotation match Sections 4–5 of the design document.
+- [x] Session scoring, undo, hints, outcomes, and level-free puzzle rotation match Section 4 of the design document and [`scoring-streak.md`](./scoring-streak.md).
 - [x] The engine accepts alternate valid solutions and rejects entries that make every compatible completion impossible.
 
 ---

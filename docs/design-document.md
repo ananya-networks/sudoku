@@ -166,7 +166,7 @@ This section defines gameplay behavior independently from the presentation of th
 - Show givens in the primary text color and valid entered digits in the theme accent color. Show an incorrect or duplicate entry in an error/warning color and animate matching conflicting digits in its row, column, or 3×3 box when present. For a cell-only invalid entry, animate the entered cell.
 - An entered value is invalid if it duplicates a value in the same row, column, or 3×3 box, or if it cannot appear in that cell in any valid completion compatible with the current board.
 - A value with no duplicate that is allowed by at least one compatible valid completion is valid, even when it differs from the stored canonical solution.
-- Invalid values count as mistakes. Score effects are specified in Section 5; mistake-limit effects are specified in Section 4.7.
+- Invalid values count as mistakes. Score effects are specified in [`scoring-streak.md`](./scoring-streak.md); mistake-limit effects are specified in Section 4.7.
 
 ### 4.4 Pencil notes and candidate behavior
 
@@ -228,74 +228,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 ## 5. Scores
 
-Determine the starting score from the selected difficulty and the number of empty cells in the puzzle.
-
-| Difficulty | Base score | Streak window |
-| --- | ---: | ---: |
-| Beginner | 100 | 10 seconds |
-| Easy | 200 | 10 seconds |
-| Medium | 400 | 15 seconds |
-| Hard | 650 | 25 seconds |
-| Expert | 900 | 30 seconds |
-| Extreme | 1200 | 30 seconds |
-
-**Starting score = Base score + (Empty cells × 5).** Empty cells are the editable blanks in the puzzle before the player enters any values.
-
-| Difficulty | Empty cells | Starting score |
-| --- | ---: | ---: |
-| Beginner | 25 | 225 |
-| Easy | 30 | 350 |
-| Medium | 35 | 575 |
-| Hard | 40 | 850 |
-| Expert | 45 | 1,125 |
-| Extreme | 50 | 1,450 |
-
-For example, a Hard puzzle with 40 empty cells starts at `650 + (40 × 5) = 850` points (and a 50-blank Hard puzzle starts at `650 + 250 = 900` points).
-
-- Subtract 10 points for each invalid-entry mistake, with a minimum score of 50.
-- Elapsed time does not reduce score.
-- **Perfect Win bonus:** Completing a puzzle with 0 mistakes and 0 Smart Hints used (`mistakes === 0 && hintsUsed === 0`, including eligible Auto Complete wins) awards a fixed mode bonus added to the final score:
-
-| Difficulty | Perfect Win bonus |
-| --- | ---: |
-| Beginner | +50 |
-| Easy | +100 |
-| Medium | +150 |
-| Hard | +200 |
-| Expert | +250 |
-| Extreme | +300 |
-
-### 5.1 Streak / Combo Bonus
-
-Reward consecutive valid digit placements made within the difficulty's active-play time window (see [`scoring-streak.md`](./scoring-streak.md)):
-
-- Track `streakCount` (starts at `0`) and `lastCorrectElapsedSeconds` (starts at `null`) in-memory inside `SudokuSessionState` (resetting to `0` and `null` on app relaunch like `undoStack`).
-- **Rules per player move (difficulty-scaled `elapsedSeconds` window so paused/backgrounded time is excluded: `10s` Beginner/Easy, `15s` Medium, `25s` Hard, `30s` Expert/Extreme; `+20` bonus per streak step starting on the 2nd consecutive move, capped at `+100` per move):**
-  - **Valid move within window (`elapsedSeconds - lastCorrectElapsedSeconds <= windowSeconds`):** Increment `streakCount` by 1, add `min(100, (streakCount - 1) * 20)` combo points, and update `lastCorrectElapsedSeconds` to `elapsedSeconds`.
-  - **Valid move after window (`> windowSeconds` elapsed) or first valid move:** Set `streakCount` to `1`, award `+0` combo bonus, and update `lastCorrectElapsedSeconds` to `elapsedSeconds`.
-  - **Invalid move (mistake):** Reset `streakCount` to `0`, clear `lastCorrectElapsedSeconds` to `null`, and apply the standard `-10` mistake penalty (subject to the `50`-point score floor). Banked combo points remain locked in `score`.
-  - **Other actions (`Undo`, `Erase`, `Smart Hint`, and `Auto Complete`):** Leave `streakCount` and `lastCorrectElapsedSeconds` unchanged (no combo bonus added; `Undo` restores board/score/mistakes from its undo frame without altering streak state).
-- **Example first 10 moves on Hard (`Base = 650`, `Empty cells = 50`, `windowSeconds = 25s`):**
-
-| Move | Action | Time since last valid move | `streakCount` | Score delta | Banked combo total | Reason |
-| ---: | --- | --- | ---: | ---: | ---: | --- |
-| 1 | `3` (Valid) | — (First move) | 1 | `+0` | 0 | Starts the streak |
-| 2 | `8` (Valid) | 12s (`<= 25s`) | 2 | `+20` | 20 | 2 in a row within 25s |
-| 3 | `1` (Valid) | 18s (`<= 25s`) | 3 | `+40` | 60 | 3 in a row within 25s |
-| 4 | `6` (Valid) | 9s (`<= 25s`) | 4 | `+60` | 120 | 4 in a row within 25s |
-| 5 | `4` (Valid) | 40s (`> 25s`) | 1 | `+0` | 120 | Over 25s; banked 120 pts stay safe |
-| 6 | `9` (Valid) | 15s (`<= 25s`) | 2 | `+20` | 140 | Fresh streak builds |
-| 7 | `2` (Invalid) | 7s | 0 | `-10` | 140 | Mistake resets streak; banked pts stay safe |
-| 8 | `2` (Valid) | 5s | 1 | `+0` | 140 | Rebuilds streak from `1` |
-| 9 | `7` (Valid) | 11s (`<= 25s`) | 2 | `+20` | 160 | 2 in a row within 25s |
-| 10 | `5` (Valid) | 14s (`<= 25s`) | 3 | `+40` | 200 | 3 in a row within 25s |
-
-- **Example full puzzle calculation (remaining 40 blanks solved calmly with no further streaks/mistakes):**
-  - Starting score: `650 + (50 × 5) = 900`
-  - Mistake penalty (`1 × -10`): `-10`
-  - Banked combo bonus: `+200`
-  - Perfect Win bonus: `+0` *(since 1 mistake occurred)*
-  - Total puzzle score: `900 - 10 + 200 = 1,090` points
+All scoring rules—including difficulty base scores, empty-cell starting bonuses, invalid-entry penalties, minimum score floor, mode-scaled Perfect Win bonuses, and difficulty-scaled Streak / Combo bonuses—are defined in [`scoring-streak.md`](./scoring-streak.md).
 
 ## 6. Local data and privacy requirements
 
