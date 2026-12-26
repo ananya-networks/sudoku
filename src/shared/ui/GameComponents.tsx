@@ -9,6 +9,7 @@ import type { ThemeColors } from '../theme/tokens';
 import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 
 const EMPTY_NOTES: readonly number[] = [];
+const NOTE_GRID_INSET = 2;
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -132,8 +133,9 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const selectedCellIsEmpty = Boolean(selectedCell && selectedGiven === null && selectedEntry === null);
   const innerCellSize = (boardWidth - 14) / 9;
   const numberSize = Math.min(40, Math.ceil(innerCellSize * 0.7 * numberScale));
-  const noteSize = Math.max(9, Math.min(16, Math.ceil(innerCellSize * 0.29)));
-  const noteLineHeight = Math.max(noteSize, Math.floor((innerCellSize - 2) / 3));
+  const noteSlotSize = (innerCellSize - NOTE_GRID_INSET * 2) / 3;
+  const noteSize = Math.max(9, Math.min(15, Math.floor(noteSlotSize)));
+  const noteLineHeight = Math.max(noteSize, Math.floor(noteSlotSize));
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -389,17 +391,6 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
           })}
         </View>
       ) : null}
-      {isSelected && !isInvalid && (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.selectedBorder,
-            {
-              borderColor: colors.accent,
-            },
-          ]}
-        />
-      )}
     </Pressable>
   );
 });
@@ -777,10 +768,10 @@ const styles = StyleSheet.create({
   cellValue: { fontWeight: '500', textAlign: 'center', fontVariant: ['tabular-nums'] },
   notesGrid: {
     position: 'absolute',
-    top: 1,
-    right: 1,
-    bottom: 1,
-    left: 1,
+    top: NOTE_GRID_INSET,
+    right: NOTE_GRID_INSET,
+    bottom: NOTE_GRID_INSET,
+    left: NOTE_GRID_INSET,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignContent: 'stretch',
@@ -794,7 +785,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
-  selectedBorder: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, borderWidth: borderWidths.thick },
   modeRow: {
     flexDirection: 'row',
     alignItems: 'center',

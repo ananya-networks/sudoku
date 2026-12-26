@@ -267,8 +267,9 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(onBoardRender).toHaveBeenCalledTimes(2);
   });
 
-  it('sizes pencil note digits crisply within each 3x3 sub-cell without clipping', async () => {
-    const session = togglePencilNote(createGameSession(puzzle9), { row: 0, column: 3 }, 2);
+  it('sizes pencil note digits crisply within the 2pt-inset 3x3 grid and omits selectedBorder', async () => {
+    let session = togglePencilNote(createGameSession(puzzle9), { row: 0, column: 3 }, 2);
+    session = selectCell(session, { row: 0, column: 3 });
 
     await render(
       <SudokuBoard9x9
@@ -284,7 +285,8 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     const noteCell = screen.getByLabelText('Row 1 Column 4, notes 2');
     const noteNode = within(noteCell).getByText('2');
     expect(noteNode.props.style).toEqual(
-      expect.arrayContaining([expect.objectContaining({ fontSize: 12, lineHeight: 12 })]),
+      expect.arrayContaining([expect.objectContaining({ fontSize: 11, lineHeight: 11 })]),
     );
+    expect(screen.queryByTestId('selected-cell-border')).toBeNull();
   });
 });
