@@ -289,4 +289,33 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     );
     expect(screen.queryByTestId('selected-cell-border')).toBeNull();
   });
+
+  it('highlights row, column, and box peers whether the selected cell is empty or filled', async () => {
+    // Row 1 Col 1 in puzzle9 is given 5; Row 1 Col 2 is given 3 (peer), Row 2 Col 6 is given 5 (matching), Row 4 Col 7 is empty (non-peer).
+    const session = selectCell(createGameSession(puzzle9), { row: 0, column: 0 });
+
+    await render(
+      <SudokuBoard9x9
+        session={session}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    const peerCell = screen.getByLabelText('Row 1 Column 2, given 3');
+    const matchingCell = screen.getByLabelText('Row 2 Column 6, given 5');
+    const unrelatedCell = screen.getByLabelText('Row 4 Column 7, empty');
+
+    const flattenStyle = (styleProp: unknown) => {
+      const resolved = typeof styleProp === 'function' ? styleProp({ pressed: false }) : styleProp;
+      return Object.assign({}, ...(Array.isArray(resolved) ? resolved : [resolved]));
+    };
+
+    expect(flattenStyle(peerCell.props.style).backgroundColor).toBe(themes.default.peerCell);
+    expect(flattenStyle(matchingCell.props.style).backgroundColor).toBe(themes.default.matchingCell);
+    expect(flattenStyle(unrelatedCell.props.style).backgroundColor).toBe(themes.default.surface);
+  });
 });

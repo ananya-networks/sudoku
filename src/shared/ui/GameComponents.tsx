@@ -130,7 +130,6 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const selectedGiven = selectedCell ? state.puzzle.givens[selectedCell.row]?.[selectedCell.column] : null;
   const selectedEntry = selectedCell ? state.entries[selectedCell.row]?.[selectedCell.column] : null;
   const selectedValue = selectedGiven ?? (selectedEntry?.validity === 'valid' ? selectedEntry.value : null);
-  const selectedCellIsEmpty = Boolean(selectedCell && selectedGiven === null && selectedEntry === null);
   const innerCellSize = (boardWidth - 14) / 9;
   const numberSize = Math.min(40, Math.ceil(innerCellSize * 0.7 * numberScale));
   const noteSlotSize = (innerCellSize - NOTE_GRID_INSET * 2) / 3;
@@ -166,7 +165,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
             const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
             const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
             const value = given ?? entry?.value ?? null;
-            const isPeer = selectedCellIsEmpty && !isSelected && isPeerOf9x9(position, selectedCell);
+            const isPeer = !isSelected && isPeerOf9x9(position, selectedCell);
             const isInvalid = entry?.validity === 'invalid';
             const matchingDigit = selectedDigit ?? selectedValue;
             const isMatching = matchingDigit !== null && value === matchingDigit && !isSelected && !isInvalid;

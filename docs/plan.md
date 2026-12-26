@@ -168,7 +168,7 @@
 ### Tasks
 
 - [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears/advances `selectedDigit` to the next digit with `remaining > 0` or `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 12)*.
-- [x] Add row/column/box peer highlights for empty-cell selection and same-digit board highlights for valid filled-cell selection.
+- [x] Add row/column/box peer highlights for selected cells (empty or filled) and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, Auto Notes candidates, and Erase.
 - [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 12)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
@@ -308,7 +308,7 @@
 ### Tasks
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
-- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, empty-cell peer highlights, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
+- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, Auto Notes, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
 - [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, stats reconciliation, and congrats/loss flows).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
 
