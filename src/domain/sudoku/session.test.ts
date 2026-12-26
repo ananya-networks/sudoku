@@ -1,5 +1,6 @@
 import {
   applyFastPencil,
+  BASE_SCORE,
   canApplyAutoNotes,
   canEraseAction,
   canEraseSelectedCell,
@@ -13,12 +14,14 @@ import {
   getRemainingDigitCounts,
   getSessionAccuracy,
   getSessionProgressPercent,
+  getStreakWindowSeconds,
   MAX_UNDO_STEPS,
   PERFECT_WIN_BONUS,
   resolveNextSelectedDigit,
   selectCell,
   setMistakeLimit,
   startAutoComplete,
+  STREAK_WINDOW_SECONDS,
   togglePencilNote,
   undoLastAction,
   useSmartHint,
@@ -524,6 +527,10 @@ describe('game session transitions', () => {
       for (let column = 0; column < 6; column += 1) {
         if (givens[row]?.[column] === null) {
           if (filled < 19) {
+            acSession = {
+              ...acSession,
+              state: { ...acSession.state, elapsedSeconds: filled * 26 },
+            };
             acSession = enterValue(acSession, { row, column }, solution[row]![column]!, 200);
           }
           filled += 1;
@@ -532,6 +539,137 @@ describe('game session transitions', () => {
     }
     const acWin = finishAutoComplete(startAutoComplete(acSession), 300);
     expect(acWin.state.completion.status).toBe('won');
-    expect(acWin.state.score).toBe(400 + 20 * 5 + PERFECT_WIN_BONUS.hard);
+    expect(acWin.state.score).toBe(BASE_SCORE.hard + 20 * 5 + PERFECT_WIN_BONUS.hard);
+    // Auto Complete leaves streakCount and lastCorrectElapsedSeconds unchanged.
+    expect(acWin.state.streakCount).toBe(1);
+    expect(acWin.state.lastCorrectElapsedSeconds).toBe(18 * 26);
+  });
+
+  it('uses scoring-streak.md base scores and difficulty-scaled streak windows while leaving streak unchanged on Undo, Erase, Smart Hint, and Auto Complete', () => {
+    expect(BASE_SCORE).toEqual({
+      beginner: 100,
+      easy: 200,
+      medium: 400,
+      hard: 650,
+      expert: 900,
+      extreme: 1200,
+    });
+    expect(STREAK_WINDOW_SECONDS).toEqual({
+      beginner: 10,
+      easy: 10,
+      medium: 15,
+      hard: 25,
+      expert: 30,
+      extreme: 30,
+    });
+    expect(getStreakWindowSeconds('medium')).toBe(15);
+    expect(getStreakWindowSeconds('hard')).toBe(25);
+    expect(getStreakWindowSeconds('extreme')).toBe(30);
+
+    const geometry6: GridGeometry = { size: 6, box: { rows: 2, columns: 3 } };
+    const solution: SudokuBoard = [
+      [1, 2, 3, 4, 5, 6],
+      [4, 5, 6, 1, 2, 3],
+      [2, 3, 4, 5, 6, 1],
+      [5, 6, 1, 2, 3, 4],
+      [3, 4, 5, 6, 1, 2],
+      [6, 1, 2, 3, 4, 5],
+    ];
+    // Leave row 0, row 1, and (2, 0..3) blank (16 blanks) -> hard starting score = 650 + 16*5 = 730.
+    const givens: SudokuBoard = solution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex < 2 || (rowIndex === 2 && columnIndex < 4) ? null : value)),
+    );
+    const puzzle: SudokuPuzzle = {
+      id: 'streak-combo-6x6',
+      geometry: geometry6,
+      givens,
+      difficulty: 'hard',
+    };
+
+    const advanceTime = (session: ReturnType<typeof createGameSession>, elapsedSeconds: number) => ({
+      ...session,
+      state: { ...session.state, elapsedSeconds },
+    });
+
+    let session = createGameSession(puzzle, { availableHints: 2 });
+    expect(session.state.streakCount).toBe(0);
+    expect(session.state.lastCorrectElapsedSeconds).toBeNull();
+    expect(session.state.score).toBe(730);
+
+    // Move 1 at 0s -> streak 1, +0
+    session = enterValue(session, { row: 0, column: 0 }, 1, 100);
+    expect(session.state.streakCount).toBe(1);
+    expect(session.state.lastCorrectElapsedSeconds).toBe(0);
+    expect(session.state.score).toBe(730);
+
+    // Move 2 at +12s (within Hard 25s window) -> streak 2, +20
+    session = advanceTime(session, 12);
+    session = enterValue(session, { row: 0, column: 1 }, 2, 101);
+    expect(session.state.streakCount).toBe(2);
+    expect(session.state.score).toBe(750);
+
+    // Move 3 at +18s (t=30, within 25s) -> streak 3, +40
+    session = advanceTime(session, 30);
+    session = enterValue(session, { row: 0, column: 2 }, 3, 102);
+    expect(session.state.streakCount).toBe(3);
+    expect(session.state.score).toBe(790);
+
+    // Move 4 at +9s (t=39, within 25s) -> streak 4, +60
+    session = advanceTime(session, 39);
+    session = enterValue(session, { row: 0, column: 3 }, 4, 103);
+    expect(session.state.streakCount).toBe(4);
+    expect(session.state.score).toBe(850);
+
+    // Move 5 at +25s exact boundary (t=64, within 25s) -> streak 5, +80
+    session = advanceTime(session, 64);
+    session = enterValue(session, { row: 0, column: 4 }, 5, 104);
+    expect(session.state.streakCount).toBe(5);
+    expect(session.state.score).toBe(930);
+
+    // Move 6 at +10s (t=74, within 25s) -> streak 6, +100 cap
+    session = advanceTime(session, 74);
+    session = enterValue(session, { row: 0, column: 5 }, 6, 105);
+    expect(session.state.streakCount).toBe(6);
+    expect(session.state.lastCorrectElapsedSeconds).toBe(74);
+    expect(session.state.score).toBe(1030);
+
+    // Move 7 at +5s (t=79) -> streak 7, still capped at +100
+    session = advanceTime(session, 79);
+    session = enterValue(session, { row: 1, column: 0 }, 4, 106);
+    expect(session.state.streakCount).toBe(7);
+    expect(session.state.score).toBe(1130);
+
+    // Smart Hint leaves streakCount and lastCorrectElapsedSeconds unchanged.
+    const afterHint = useSmartHint(advanceTime(session, 85), { row: 1, column: 1 }, 107).session;
+    expect(afterHint.state.streakCount).toBe(7);
+    expect(afterHint.state.lastCorrectElapsedSeconds).toBe(79);
+    expect(afterHint.state.score).toBe(1130);
+
+    // Erase and Undo leave streakCount and lastCorrectElapsedSeconds unchanged.
+    const afterErase = eraseCell(afterHint, { row: 1, column: 0 });
+    expect(afterErase.state.streakCount).toBe(7);
+    expect(afterErase.state.lastCorrectElapsedSeconds).toBe(79);
+
+    const afterUndo = undoLastAction(afterErase);
+    expect(afterUndo.state.streakCount).toBe(7);
+    expect(afterUndo.state.lastCorrectElapsedSeconds).toBe(79);
+
+    // Move 8 invalid at t=86 -> resets streak to 0 and applies -10 mistake penalty (banked combo points remain).
+    const afterMistake = enterValue(advanceTime(afterUndo, 86), { row: 1, column: 2 }, 1, 108);
+    expect(afterMistake.state.streakCount).toBe(0);
+    expect(afterMistake.state.lastCorrectElapsedSeconds).toBeNull();
+    expect(afterMistake.state.score).toBe(1120);
+
+    // Move 9 valid at t=90 -> rebuilds streak from 1 (+0).
+    let rebuilt = enterValue(advanceTime(afterMistake, 90), { row: 1, column: 2 }, 6, 109);
+    expect(rebuilt.state.streakCount).toBe(1);
+    expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(90);
+    expect(rebuilt.state.score).toBe(1120);
+
+    // Move 10 at +26s (t=116, > 25s Hard window) -> resets streak to 1 (+0), keeping banked points.
+    rebuilt = enterValue(advanceTime(rebuilt, 116), { row: 1, column: 3 }, 1, 110);
+    expect(rebuilt.state.streakCount).toBe(1);
+    expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(116);
+    expect(rebuilt.state.score).toBe(1120);
   });
 });

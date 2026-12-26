@@ -653,6 +653,8 @@ function isSameSessionIgnoringElapsed(left: GameSession | null, right: GameSessi
     left.state.mistakes === right.state.mistakes &&
     left.state.mistakeLimit === right.state.mistakeLimit &&
     left.state.score === right.state.score &&
+    left.state.streakCount === right.state.streakCount &&
+    left.state.lastCorrectElapsedSeconds === right.state.lastCorrectElapsedSeconds &&
     left.state.hintsUsed === right.state.hintsUsed &&
     left.state.undoDepth === right.state.undoDepth &&
     left.state.autoComplete === right.state.autoComplete &&

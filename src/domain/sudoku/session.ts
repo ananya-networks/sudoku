@@ -51,15 +51,31 @@ export interface SmartHintResult {
 
 export const DEFAULT_MISTAKE_LIMIT = 5;
 export const MAX_UNDO_STEPS = 10;
+export const COMBO_STEP_BONUS = 20;
+export const MAX_COMBO_STEP_BONUS = 100;
 
-const BASE_SCORE: Record<DifficultyMode, number> = {
+export const BASE_SCORE: Readonly<Record<DifficultyMode, number>> = {
   beginner: 100,
   easy: 200,
-  medium: 300,
-  hard: 400,
-  expert: 500,
-  extreme: 600,
+  medium: 400,
+  hard: 650,
+  expert: 900,
+  extreme: 1200,
 };
+
+export const STREAK_WINDOW_SECONDS: Readonly<Record<DifficultyMode, number>> = {
+  beginner: 10,
+  easy: 10,
+  medium: 15,
+  hard: 25,
+  expert: 30,
+  extreme: 30,
+};
+
+/** Return the active-play combo time window (in seconds) for a difficulty mode. */
+export function getStreakWindowSeconds(difficulty: DifficultyMode): number {
+  return STREAK_WINDOW_SECONDS[difficulty];
+}
 
 export const PERFECT_WIN_BONUS: Readonly<Record<DifficultyMode, number>> = {
   beginner: 50,
@@ -96,6 +112,8 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
       mistakes: 0,
       mistakeLimit,
       score: BASE_SCORE[puzzle.difficulty] + emptyCells * 5,
+      streakCount: 0,
+      lastCorrectElapsedSeconds: null,
       elapsedSeconds: 0,
       hintsUsed: 0,
       undoDepth: 0,
@@ -177,7 +195,7 @@ export function enterValue(
     ? removeDigitFromPeerNotes(notes, session.state.puzzle.geometry, cell, digit)
     : notes;
   const mistakes = session.state.mistakes + (isValidEntry ? 0 : 1);
-  const score = isValidEntry ? session.state.score : Math.max(50, session.state.score - 10);
+  const { score, streakCount, lastCorrectElapsedSeconds } = resolveStreakScoring(session.state, isValidEntry);
   const nextState: SudokuSessionState = {
     ...session.state,
     entries,
@@ -185,6 +203,8 @@ export function enterValue(
     selectedCell: cell,
     mistakes,
     score,
+    streakCount,
+    lastCorrectElapsedSeconds,
   };
   const conflict = isValidEntry ? null : createConflictFeedback(session, cell, digit);
 
@@ -607,6 +627,35 @@ export function resolveNextSelectedDigit(session: GameSession, currentDigit: num
   }
 
   return null;
+}
+
+function resolveStreakScoring(
+  state: SudokuSessionState,
+  isValidEntry: boolean,
+): Pick<SudokuSessionState, 'score' | 'streakCount' | 'lastCorrectElapsedSeconds'> {
+  if (!isValidEntry) {
+    return {
+      score: Math.max(50, state.score - 10),
+      streakCount: 0,
+      lastCorrectElapsedSeconds: null,
+    };
+  }
+
+  const comboWindowSeconds = getStreakWindowSeconds(state.puzzle.difficulty);
+  const withinComboWindow =
+    state.lastCorrectElapsedSeconds !== null &&
+    state.streakCount > 0 &&
+    state.elapsedSeconds >= state.lastCorrectElapsedSeconds &&
+    state.elapsedSeconds - state.lastCorrectElapsedSeconds <= comboWindowSeconds;
+
+  const streakCount = withinComboWindow ? state.streakCount + 1 : 1;
+  const comboBonus = withinComboWindow ? Math.min(MAX_COMBO_STEP_BONUS, (streakCount - 1) * COMBO_STEP_BONUS) : 0;
+
+  return {
+    score: state.score + comboBonus,
+    streakCount,
+    lastCorrectElapsedSeconds: state.elapsedSeconds,
+  };
 }
 
 function finalizeWinState(state: SudokuSessionState, completedAt: number): SudokuSessionState {
