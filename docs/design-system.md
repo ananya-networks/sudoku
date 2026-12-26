@@ -32,7 +32,7 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | `surface` | `#FFFFFF` | Cards, sheets, and keypad surfaces |
 | `textPrimary` | `#28303E` | Main content and given digits |
 | `textSecondary` | `#435063` | Supporting copy and secondary labels |
-| `accent` | `#1B6CFB` | Primary actions, selected emphasis, and valid entered digits (`highlightText` `#0E42B3`) |
+| `accent` | `#1964EB` | Primary actions, selected emphasis, and valid entered digits (`highlightText` `#0E42B3`) |
 | `border` | `#CCD3E0` | Card edges and board separators |
 | `disabled` | `#A8AFBC` | Disabled controls and labels |
 
