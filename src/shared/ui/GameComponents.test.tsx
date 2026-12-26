@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
@@ -265,5 +265,26 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     });
     expect(screen.getByTestId('selected-flag').props.children).toBe('selected');
     expect(onBoardRender).toHaveBeenCalledTimes(2);
+  });
+
+  it('sizes pencil note digits crisply within each 3x3 sub-cell without clipping', async () => {
+    const session = togglePencilNote(createGameSession(puzzle9), { row: 0, column: 3 }, 2);
+
+    await render(
+      <SudokuBoard9x9
+        session={session}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    const noteCell = screen.getByLabelText('Row 1 Column 4, notes 2');
+    const noteNode = within(noteCell).getByText('2');
+    expect(noteNode.props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ fontSize: 12, lineHeight: 12 })]),
+    );
   });
 });

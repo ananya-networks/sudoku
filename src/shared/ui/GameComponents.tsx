@@ -132,7 +132,8 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const selectedCellIsEmpty = Boolean(selectedCell && selectedGiven === null && selectedEntry === null);
   const innerCellSize = (boardWidth - 14) / 9;
   const numberSize = Math.min(40, Math.ceil(innerCellSize * 0.7 * numberScale));
-  const noteSize = Math.max(7, Math.min(13, Math.ceil(innerCellSize * 0.24)));
+  const noteSize = Math.max(9, Math.min(16, Math.ceil(innerCellSize * 0.29)));
+  const noteLineHeight = Math.max(noteSize, Math.floor((innerCellSize - 2) / 3));
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -185,6 +186,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
                 reduceMotion={reduceMotion}
                 numberSize={numberSize}
                 noteSize={noteSize}
+                noteLineHeight={noteLineHeight}
                 colors={colors}
                 onPress={onCellPress}
               />
@@ -286,6 +288,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
   reduceMotion,
   numberSize,
   noteSize,
+  noteLineHeight,
   colors,
   onPress,
 }: {
@@ -302,6 +305,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
   reduceMotion: boolean;
   numberSize: number;
   noteSize: number;
+  noteLineHeight: number;
   colors: ThemeColors;
   onPress: (cell: CellPosition) => void;
 }) {
@@ -375,7 +379,10 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
           {Array.from({ length: 9 }, (_, noteIndex) => {
             const note = notes.includes(noteIndex + 1);
             return (
-              <Text key={noteIndex} style={[styles.note, { color: colors.textSecondary, fontSize: noteSize }]}>
+              <Text
+                key={noteIndex}
+                style={[styles.note, { color: colors.textSecondary, fontSize: noteSize, lineHeight: noteLineHeight }]}
+              >
                 {note ? noteIndex + 1 : ''}
               </Text>
             );
@@ -783,7 +790,8 @@ const styles = StyleSheet.create({
     height: '33.333%',
     textAlign: 'center',
     textAlignVertical: 'center',
-    fontWeight: '500',
+    includeFontPadding: false,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   selectedBorder: { position: 'absolute', top: 1, right: 1, bottom: 1, left: 1, borderWidth: borderWidths.thick },
