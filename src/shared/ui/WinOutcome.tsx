@@ -110,11 +110,6 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
             <Text style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}>
               {state.score.toLocaleString()}
             </Text>
-            {state.bonusScore > 0 && (
-              <Text style={[styles.bonusCaption, styles.tabularText, { color: winColors.headline }]}>
-                Bonus +{state.bonusScore.toLocaleString()}
-              </Text>
-            )}
           </View>
           <View style={[styles.statBadgeCircle, { backgroundColor: `${colors.difficultyAccents.medium}22` }]}>
             <Trophy size={24} color={colors.difficultyAccents.medium} strokeWidth={2} />
@@ -167,6 +162,18 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
           </View>
         </View>
       </View>
+
+      {state.bonusScore > 0 && (
+        <View
+          style={styles.bonusCallout}
+          accessibilityLabel={`Bonus +${state.bonusScore.toLocaleString()} points added to score`}
+        >
+          <Text style={[styles.bonusPoints, styles.tabularText, { color: colors.difficultyAccents.medium }]}>
+            +{state.bonusScore.toLocaleString()} PTS
+          </Text>
+          <Text style={[styles.bonusSubtitle, { color: colors.textSecondary }]}>Added to Score</Text>
+        </View>
+      )}
 
       <View style={styles.ctaWrap}>
         <Pressable
@@ -249,10 +256,6 @@ const styles = StyleSheet.create({
   primaryStatValue: {
     ...typography.statValue,
   },
-  bonusCaption: {
-    ...typography.caption,
-    fontWeight: '600',
-  },
   statBadgeCircle: {
     width: sizes.touchTarget,
     height: sizes.touchTarget,
@@ -302,6 +305,26 @@ const styles = StyleSheet.create({
   },
   tabularText: {
     fontVariant: ['tabular-nums'],
+  },
+  bonusCallout: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    gap: spacing.xxs,
+  },
+  bonusPoints: {
+    ...typography.display,
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textAlign: 'center',
+  },
+  bonusSubtitle: {
+    ...typography.bodyStrong,
+    fontSize: 15,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   ctaWrap: {
     marginTop: 'auto',

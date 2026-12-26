@@ -197,7 +197,7 @@ describe('game session transitions', () => {
   });
 
   it('erases an editable cell and its notes, with undo restoring the notes', () => {
-    const withNote = togglePencilNote(createGameSession(twoBlankPuzzle), { row: 0, column: 1 }, 3);
+    const withNote = togglePencilNote(createGameSession(twoBlankPuzzle), { row: 0, column: 1 }, 2);
     expect(canEraseSelectedCell(withNote.state)).toBe(false); // no selectedCell yet
 
     const selectedGiven = { ...withNote.state, selectedCell: { row: 0, column: 0 } };
@@ -214,7 +214,7 @@ describe('game session transitions', () => {
     expect(erased.state.entries[0]?.[1]).toBeNull();
     expect(erased.state.notes[0]?.[1]).toEqual([]);
     expect(canEraseSelectedCell(erased.state)).toBe(false);
-    expect(undoLastAction(erased).state.notes[0]?.[1]).toEqual([3]);
+    expect(undoLastAction(erased).state.notes[0]?.[1]).toEqual([2]);
   });
 
   it('does not refund a Smart Hint when the action is undone', () => {
@@ -448,7 +448,7 @@ describe('game session transitions', () => {
     // Moves 2..11: erase and toggle notes repeatedly (10 additional undo frames -> 11 total actions).
     session = eraseCell(session, { row: 0, column: 1 });
     for (let step = 0; step < MAX_UNDO_STEPS - 1; step += 1) {
-      session = togglePencilNote(session, { row: 0, column: 1 }, (step % 4) + 1);
+      session = togglePencilNote(session, { row: 0, column: 1 }, 2);
     }
 
     expect(session.undoStack).toHaveLength(MAX_UNDO_STEPS);
@@ -682,5 +682,72 @@ describe('game session transitions', () => {
     expect(rebuilt.state.streakCount).toBe(1);
     expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(116);
     expect(rebuilt.state.score).toBe(1120);
+  });
+
+  it('rejects duplicate pencil notes against givens/valid peers, animates conflicting peers, ignores invalid peers, and preserves streak', () => {
+    const multiBlankPuzzle: SudokuPuzzle = {
+      id: 'pencil-conflict-4x4',
+      geometry: geometry4,
+      difficulty: 'easy',
+      givens: [
+        [1, null, null, 4],
+        [null, 4, 1, null],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+
+    let streakSession = createGameSession(multiBlankPuzzle);
+    streakSession = enterValue(
+      { ...streakSession, state: { ...streakSession.state, elapsedSeconds: 10 } },
+      { row: 1, column: 0 },
+      3,
+      100,
+    );
+    streakSession = enterValue(
+      { ...streakSession, state: { ...streakSession.state, elapsedSeconds: 14 } },
+      { row: 0, column: 1 },
+      2,
+      110,
+    );
+    expect(streakSession.state.streakCount).toBe(2);
+    expect(streakSession.state.mistakes).toBe(0);
+
+    // Adding note 2 at (0, 2) conflicts with valid player entry 2 at (0, 1) and given 2 at (3, 2).
+    const dupRowValid = togglePencilNote(streakSession, { row: 0, column: 2 }, 2);
+    expect(dupRowValid.state.notes[0]?.[2]).toEqual([]);
+    expect(dupRowValid.state.mistakes).toBe(0);
+    expect(dupRowValid.state.streakCount).toBe(2);
+    expect(dupRowValid.state.lastCorrectElapsedSeconds).toBe(14);
+    expect(dupRowValid.undoStack).toHaveLength(streakSession.undoStack.length);
+    expect(dupRowValid.lastConflict).toEqual({
+      id: 1,
+      kind: 'duplicate-conflict',
+      enteredCell: { row: 0, column: 2 },
+      animatedCells: [
+        { row: 0, column: 1 },
+        { row: 3, column: 2 },
+      ],
+    });
+
+    // Adding note 4 at (0, 2) conflicts with given 4 at (0, 3) (row/box) and (2, 2) (column).
+    const dupGivenPeers = togglePencilNote(dupRowValid, { row: 0, column: 2 }, 4);
+    expect(dupGivenPeers.state.notes[0]?.[2]).toEqual([]);
+    expect(dupGivenPeers.lastConflict).toEqual({
+      id: 2,
+      kind: 'duplicate-conflict',
+      enteredCell: { row: 0, column: 2 },
+      animatedCells: [
+        { row: 0, column: 3 },
+        { row: 2, column: 2 },
+      ],
+    });
+
+    // Invalid peer entries do not block valid pencil candidate notes.
+    const withInvalidPeer = enterValue(createGameSession(multiBlankPuzzle), { row: 0, column: 2 }, 2, 120);
+    expect(withInvalidPeer.state.entries[0]?.[2]?.validity).toBe('invalid');
+    const noteWithInvalidPeer = togglePencilNote(withInvalidPeer, { row: 1, column: 3 }, 2);
+    expect(noteWithInvalidPeer.state.notes[1]?.[3]).toEqual([2]);
+    expect(noteWithInvalidPeer.lastConflict).toBeNull();
   });
 });

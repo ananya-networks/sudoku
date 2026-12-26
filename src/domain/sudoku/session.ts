@@ -228,7 +228,11 @@ export function enterValue(
   }
 }
 
-/** Toggle an unvalidated pencil note in an empty editable cell. */
+/**
+ * Toggle a pencil note in an empty editable cell.
+ * Rejects adding a digit that duplicates a given or valid player entry in the same row, column, or box,
+ * emitting peer conflict feedback without pushing an undo frame, counting a mistake, or resetting streak.
+ */
 export function togglePencilNote(session: GameSession, cell: CellPosition, digit: number): GameSession {
   const geometry = session.state.puzzle.geometry;
   if (!isInProgress(session) || !isEditable(session.state, cell) || !isValidDigit(digit, geometry)) {
@@ -244,6 +248,18 @@ export function togglePencilNote(session: GameSession, cell: CellPosition, digit
   if (noteIndex >= 0) {
     cellNotes.splice(noteIndex, 1);
   } else {
+    const conflictingPeers = getConflictingPeerCells(session.state, cell, digit, true);
+    if (conflictingPeers.length > 0) {
+      return {
+        ...session,
+        lastConflict: {
+          id: (session.lastConflict?.id ?? 0) + 1,
+          kind: 'duplicate-conflict',
+          enteredCell: cell,
+          animatedCells: conflictingPeers,
+        },
+      };
+    }
     cellNotes.push(digit);
     cellNotes.sort((a, b) => a - b);
   }
@@ -730,7 +746,12 @@ function createConflictFeedback(session: GameSession, cell: CellPosition, digit:
     : { id, kind: 'cell-invalid', enteredCell: cell, animatedCells: [cell] };
 }
 
-function getConflictingPeerCells(state: SudokuSessionState, cell: CellPosition, digit: number): CellPosition[] {
+function getConflictingPeerCells(
+  state: SudokuSessionState,
+  cell: CellPosition,
+  digit: number,
+  validOnly = false,
+): CellPosition[] {
   const size = state.puzzle.geometry.size;
   const box = state.puzzle.geometry.box;
   const firstBoxRow = Math.floor(cell.row / box.rows) * box.rows;
@@ -752,7 +773,9 @@ function getConflictingPeerCells(state: SudokuSessionState, cell: CellPosition, 
       if (!isPeer) {
         continue;
       }
-      const value = state.puzzle.givens[row]?.[column] ?? state.entries[row]?.[column]?.value ?? null;
+      const given = state.puzzle.givens[row]?.[column] ?? null;
+      const entry = state.entries[row]?.[column] ?? null;
+      const value = given ?? (validOnly && entry?.validity !== 'valid' ? null : (entry?.value ?? null));
       if (value === digit) {
         conflicts.push({ row, column });
       }

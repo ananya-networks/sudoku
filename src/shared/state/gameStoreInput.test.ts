@@ -195,14 +195,29 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     useGameStore.getState().tapDigit(2);
     expect(useGameStore.getState().inputTooltip?.message).toBe('Select an empty cell first');
 
-    // Tapping an empty cell selects it, then tapping digits toggles notes without highlighting selectedDigit.
+    // Tapping an empty cell selects it, then tapping non-conflicting digits toggles notes without highlighting selectedDigit.
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().inputTooltip).toBeNull();
     expect(useGameStore.getState().activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
 
     useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
+    expect(useGameStore.getState().selectedDigit).toBeNull();
+
+    // Tapping a conflicting digit (3 is a given in row 0, box 0, and col 1) rejects the note and animates conflicting peers without adding a mistake.
     useGameStore.getState().tapDigit(3);
-    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2, 3]);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
+    expect(useGameStore.getState().activeSession?.state.mistakes).toBe(0);
+    expect(useGameStore.getState().activeSession?.lastConflict).toEqual({
+      id: 1,
+      kind: 'duplicate-conflict',
+      enteredCell: { row: 0, column: 1 },
+      animatedCells: [
+        { row: 0, column: 2 },
+        { row: 1, column: 0 },
+        { row: 3, column: 1 },
+      ],
+    });
     expect(useGameStore.getState().selectedDigit).toBeNull();
 
     // Turning Pencil OFF keeps selectedDigit null and resumes Digit First entry.
