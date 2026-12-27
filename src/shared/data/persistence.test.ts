@@ -151,27 +151,33 @@ describe('SQLite local persistence and store hydration', () => {
     useGameStore.getState().tapDigit(4);
     useGameStore.getState().togglePencil();
     useGameStore.getState().smartHint();
-    for (let i = 0; i < 6; i += 1) {
-      useGameStore.getState().tick();
-    }
-    await flushPersistence();
-    const rowBeforeFlush = sqlite.prepare('SELECT elapsed_seconds FROM v1_active_game WHERE id = 1').get() as {
-      elapsed_seconds: number;
-    };
-    expect(rowBeforeFlush.elapsed_seconds).toBe(0);
 
-    for (let i = 6; i < 15; i += 1) {
-      useGameStore.getState().tick();
-    }
-    await flushPersistence();
-    const rowAtInterval = sqlite.prepare('SELECT elapsed_seconds FROM v1_active_game WHERE id = 1').get() as {
-      elapsed_seconds: number;
-    };
-    expect(rowAtInterval.elapsed_seconds).toBe(15);
+    let fakeNow = Date.now();
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+    try {
+      // Restart timer from known baseline after initial setup actions
+      useGameStore.getState().pauseTimer();
+      fakeNow += 6_000;
+      await flushPersistence();
+      // Paused duration does not advance elapsed time
+      expect(useGameStore.getState().getElapsedSeconds()).toBe(0);
 
-    useGameStore.getState().tick();
-    useGameStore.getState().persistElapsedTime();
-    await flushPersistence();
+      useGameStore.getState().resumeTimer();
+      fakeNow += 15_000;
+      expect(useGameStore.getState().getElapsedSeconds()).toBe(15);
+      useGameStore.getState().persistElapsedTime();
+      await flushPersistence();
+      const rowAtInterval = sqlite.prepare('SELECT elapsed_seconds FROM v1_active_game WHERE id = 1').get() as {
+        elapsed_seconds: number;
+      };
+      expect(rowAtInterval.elapsed_seconds).toBe(15);
+
+      fakeNow += 1_000;
+      useGameStore.getState().pauseTimer();
+      await flushPersistence();
+    } finally {
+      nowSpy.mockRestore();
+    }
 
     const beforeRelaunch = useGameStore.getState().activeSession!;
     expect(beforeRelaunch.undoStack.length).toBeGreaterThan(0);
@@ -200,26 +206,34 @@ describe('SQLite local persistence and store hydration', () => {
     const repo = createSqlitePersistenceRepository(dbAdapter);
     await hydrateFromPersistence(repo);
 
-    expect(useGameStore.getState().startNewGame('beginner')).toBe(true);
-    const session = useGameStore.getState().activeSession!;
-    const puzzle = session.state.puzzle;
-    const solution = puzzle.referenceSolution!;
+    let fakeNow = Date.now();
+    let puzzleId = '';
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+    try {
+      expect(useGameStore.getState().startNewGame('beginner')).toBe(true);
+      const session = useGameStore.getState().activeSession!;
+      const puzzle = session.state.puzzle;
+      puzzleId = puzzle.id;
+      const solution = puzzle.referenceSolution!;
 
-    useGameStore.getState().tick();
-    useGameStore.getState().tick();
-    useGameStore.getState().tick();
+      fakeNow += 3_000;
 
-    for (let row = 0; row < 9; row += 1) {
-      for (let column = 0; column < 9; column += 1) {
-        if (puzzle.givens[row]?.[column] === null) {
-          useGameStore.getState().tapCell({ row, column });
-          useGameStore.getState().tapDigit(solution[row]![column]!);
+      for (let row = 0; row < 9; row += 1) {
+        for (let column = 0; column < 9; column += 1) {
+          if (puzzle.givens[row]?.[column] === null) {
+            useGameStore.getState().tapCell({ row, column });
+            useGameStore.getState().tapDigit(solution[row]![column]!);
+          }
         }
       }
-    }
 
-    expect(useGameStore.getState().activeSession?.state.completion.status).toBe('won');
-    expect(useGameStore.getState().levelsByMode.beginner).toBe(2);
+      expect(useGameStore.getState().activeSession?.state.completion.status).toBe('won');
+      expect(useGameStore.getState().activeSession?.state.elapsedSeconds).toBe(3);
+      expect(useGameStore.getState().gameStatusByMode.beginner.bestTimeSeconds).toBe(3);
+      expect(useGameStore.getState().levelsByMode.beginner).toBe(2);
+    } finally {
+      nowSpy.mockRestore();
+    }
     await flushPersistence();
 
     resetInMemoryStore();
@@ -235,7 +249,7 @@ describe('SQLite local persistence and store hydration', () => {
       bestTimeSeconds: 3,
     });
     expect(restored.progressByMode.beginner.assignedPuzzleId).toBeNull();
-    expect(restored.progressByMode.beginner.usedPuzzleIds).toEqual([puzzle.id]);
+    expect(restored.progressByMode.beginner.usedPuzzleIds).toEqual([puzzleId]);
   });
 
   it('does not persist lost attempts, keeps puzzle for Restart, and clears assignedPuzzleId on New Game or Back to Home', async () => {
@@ -323,6 +337,58 @@ describe('SQLite local persistence and store hydration', () => {
       });
     } finally {
       isolatedDb.close();
+    }
+  });
+
+  it('syncs elapsedSeconds on non-entry saveActiveGame actions and mistake-limit loss toggle', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(repo);
+
+    let fakeNow = Date.now();
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+    try {
+      expect(useGameStore.getState().startNewGame('easy')).toBe(true);
+      const givens = useGameStore.getState().activeSession!.state.puzzle.givens;
+      const emptyCell = findFirstEditableEmptyCell(givens);
+      const wrongDigit = findAnyWrongDigit(givens, emptyCell);
+
+      // 15s checkpoint saves 15; subsequent togglePencil at 18s must keep SQLite at 18 (not revert to 0/15).
+      fakeNow += 15_000;
+      useGameStore.getState().persistElapsedTime();
+      await flushPersistence();
+
+      fakeNow += 3_000;
+      useGameStore.getState().togglePencil();
+      await flushPersistence();
+
+      expect(useGameStore.getState().activeSession?.state.elapsedSeconds).toBe(18);
+      const rowAfterToggle = sqlite.prepare('SELECT elapsed_seconds FROM v1_active_game WHERE id = 1').get() as {
+        elapsed_seconds: number;
+      };
+      expect(rowAfterToggle.elapsed_seconds).toBe(18);
+
+      // Disable mistake limit, accumulate 5 mistakes, advance 4s to 22s, and trigger loss via setMistakeLimitEnabled(true).
+      useGameStore.getState().togglePencil();
+      useGameStore.getState().setMistakeLimitEnabled(false);
+      for (let i = 0; i < 5; i += 1) {
+        useGameStore.getState().tapCell(emptyCell);
+        useGameStore.getState().tapDigit(wrongDigit);
+      }
+      expect(useGameStore.getState().activeSession?.state.completion.status).toBe('in-progress');
+
+      fakeNow += 4_000;
+      useGameStore.getState().setMistakeLimitEnabled(true);
+      await flushPersistence();
+
+      const lostSession = useGameStore.getState().activeSession;
+      expect(lostSession?.state.completion.status).toBe('lost');
+      expect(lostSession?.state.elapsedSeconds).toBe(22);
+
+      // Timer stops on loss.
+      fakeNow += 10_000;
+      expect(useGameStore.getState().getElapsedSeconds()).toBe(22);
+    } finally {
+      nowSpy.mockRestore();
     }
   });
 });

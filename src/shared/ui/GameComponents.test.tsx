@@ -1,8 +1,9 @@
+import { useEffect, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
-import { useActiveSessionWithoutTimer, useGameStore } from '../state/gameStore';
+import { useGameStore } from '../state/gameStore';
 import { themes } from '../theme/tokens';
 import {
   DigitKeypad,
@@ -212,59 +213,89 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(onDigitPress).not.toHaveBeenCalled();
   });
 
-  it('does not re-render board consumers on 1-second timer ticks while still updating GameStatus', async () => {
-    const onBoardRender = jest.fn();
-    useGameStore.setState({ activeSession: createGameSession(puzzle9) });
+  it('does not re-render board consumers on 1-second timer updates while keeping elapsed time accurate across pause/resume', async () => {
+    jest.useFakeTimers();
+    try {
+      const onBoardRender = jest.fn();
+      useGameStore.setState({ activeSession: createGameSession(puzzle9) });
 
-    function TimerPanel() {
-      const liveSession = useGameStore((state) => state.activeSession);
-      return liveSession ? <GameStatus session={liveSession} colors={themes.default} /> : null;
-    }
+      function TimerPanel() {
+        const liveSession = useGameStore((state) => state.activeSession);
+        const resumeTimer = useGameStore((state) => state.resumeTimer);
+        const getElapsedSeconds = useGameStore((state) => state.getElapsedSeconds);
+        const [displayedSeconds, setDisplayedSeconds] = useState(0);
 
-    function BoardPanel() {
-      const session = useActiveSessionWithoutTimer();
-      onBoardRender();
-      return session ? (
+        useEffect(() => {
+          resumeTimer();
+          const interval = setInterval(() => {
+            setDisplayedSeconds(getElapsedSeconds());
+          }, 1000);
+          return () => clearInterval(interval);
+        }, [resumeTimer, getElapsedSeconds]);
+
+        return liveSession ? (
+          <GameStatus session={liveSession} elapsedSeconds={displayedSeconds} colors={themes.default} />
+        ) : null;
+      }
+
+      function BoardPanel() {
+        const session = useGameStore((state) => state.activeSession);
+        onBoardRender();
+        return session ? (
+          <View>
+            <Text testID="selected-flag">{session.state.selectedCell ? 'selected' : 'none'}</Text>
+            <SudokuBoard9x9
+              session={session}
+              boardWidth={360}
+              numberScale={1}
+              selectedDigit={null}
+              colors={themes.default}
+              onCellPress={jest.fn()}
+            />
+          </View>
+        ) : null;
+      }
+
+      await render(
         <View>
-          <Text testID="selected-flag">{session.state.selectedCell ? 'selected' : 'none'}</Text>
-          <SudokuBoard9x9
-            session={session}
-            boardWidth={360}
-            numberScale={1}
-            selectedDigit={null}
-            colors={themes.default}
-            onCellPress={jest.fn()}
-          />
-        </View>
-      ) : null;
+          <TimerPanel />
+          <BoardPanel />
+        </View>,
+      );
+
+      expect(onBoardRender).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('00:00')).toBeTruthy();
+
+      await act(async () => {
+        jest.advanceTimersByTime(3_000);
+      });
+
+      // Only TimerPanel re-renders for elapsed time ticks; BoardPanel render count stays 1.
+      expect(screen.getByText('00:03')).toBeTruthy();
+      expect(onBoardRender).toHaveBeenCalledTimes(1);
+
+      // Pausing stops accumulation; resuming continues from accumulated time.
+      await act(async () => {
+        useGameStore.getState().pauseTimer();
+        jest.advanceTimersByTime(5_000);
+      });
+      expect(useGameStore.getState().getElapsedSeconds()).toBe(3);
+
+      await act(async () => {
+        useGameStore.getState().resumeTimer();
+        jest.advanceTimersByTime(2_000);
+      });
+      expect(screen.getByText('00:05')).toBeTruthy();
+
+      // Selecting a cell updates BoardPanel immediately.
+      await act(async () => {
+        useGameStore.getState().tapCell({ row: 0, column: 2 });
+      });
+      expect(screen.getByTestId('selected-flag').props.children).toBe('selected');
+      expect(onBoardRender).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
     }
-
-    await render(
-      <View>
-        <TimerPanel />
-        <BoardPanel />
-      </View>,
-    );
-
-    expect(onBoardRender).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('00:00')).toBeTruthy();
-
-    await act(async () => {
-      useGameStore.getState().tick();
-      useGameStore.getState().tick();
-      useGameStore.getState().tick();
-    });
-
-    // Only TimerPanel re-renders for the elapsed ticks; BoardPanel render count stays 1.
-    expect(screen.getByText('00:03')).toBeTruthy();
-    expect(onBoardRender).toHaveBeenCalledTimes(1);
-
-    // Selecting a cell updates BoardPanel immediately.
-    await act(async () => {
-      useGameStore.getState().tapCell({ row: 0, column: 2 });
-    });
-    expect(screen.getByTestId('selected-flag').props.children).toBe('selected');
-    expect(onBoardRender).toHaveBeenCalledTimes(2);
   });
 
   it('sizes pencil note digits crisply within the 2pt-inset 3x3 grid and omits selectedBorder', async () => {

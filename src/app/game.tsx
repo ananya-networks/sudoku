@@ -18,20 +18,98 @@ import {
 import { LostOutcomeModal } from '../shared/ui/LostOutcome';
 import { WinOutcomeView } from '../shared/ui/WinOutcome';
 import { themes, spacing, type ThemeColors } from '../shared/theme/tokens';
-import { useActiveSessionWithoutTimer, useGameStore } from '../shared/state/gameStore';
+import { ELAPSED_PERSIST_INTERVAL_SECONDS, useGameStore } from '../shared/state/gameStore';
 
 function ConnectedGameStatus({
   paused,
+  isFocused,
   colors,
   onTogglePause,
 }: {
   paused: boolean;
+  isFocused: boolean;
   colors: ThemeColors;
   onTogglePause: () => void;
 }) {
   const session = useGameStore((state) => state.activeSession);
+  const resumeTimer = useGameStore((state) => state.resumeTimer);
+  const pauseTimer = useGameStore((state) => state.pauseTimer);
+  const persistElapsedTime = useGameStore((state) => state.persistElapsedTime);
+  const getElapsedSeconds = useGameStore((state) => state.getElapsedSeconds);
+  const [timerDisplay, setTimerDisplay] = useState<{ puzzleId: string | null; seconds: number }>(() => ({
+    puzzleId: session?.state.puzzle.id ?? null,
+    seconds: getElapsedSeconds(),
+  }));
+
+  const activePuzzleId = session?.state.puzzle.id ?? null;
+  const completion = session?.state.completion.status ?? 'in-progress';
+  const isTimerRunning = Boolean(activePuzzleId && completion === 'in-progress' && !paused && isFocused);
+
+  useEffect(() => {
+    if (!isTimerRunning) {
+      pauseTimer();
+      return;
+    }
+
+    let interval: ReturnType<typeof setInterval> | undefined;
+    let lastPersistedCheckpoint = getElapsedSeconds();
+
+    const syncTick = () => {
+      const nextSeconds = getElapsedSeconds();
+      setTimerDisplay({ puzzleId: activePuzzleId, seconds: nextSeconds });
+      if (nextSeconds > lastPersistedCheckpoint && nextSeconds % ELAPSED_PERSIST_INTERVAL_SECONDS === 0) {
+        lastPersistedCheckpoint = nextSeconds;
+        persistElapsedTime();
+      }
+    };
+
+    const startInterval = () => {
+      resumeTimer();
+      if (!interval) {
+        interval = setInterval(syncTick, 1000);
+      }
+    };
+
+    const stopInterval = () => {
+      if (interval) {
+        clearInterval(interval);
+        interval = undefined;
+      }
+      pauseTimer();
+    };
+
+    if (AppState.currentState === 'active') {
+      startInterval();
+    }
+
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        startInterval();
+      } else {
+        stopInterval();
+        setTimerDisplay({ puzzleId: activePuzzleId, seconds: getElapsedSeconds() });
+      }
+    });
+
+    return () => {
+      subscription.remove();
+      stopInterval();
+    };
+  }, [activePuzzleId, isTimerRunning, resumeTimer, pauseTimer, persistElapsedTime, getElapsedSeconds]);
+
   if (!session) return null;
-  return <GameStatus session={session} colors={colors} paused={paused} onTogglePause={onTogglePause} />;
+  const displayedSeconds =
+    isTimerRunning && timerDisplay.puzzleId === activePuzzleId ? timerDisplay.seconds : getElapsedSeconds();
+
+  return (
+    <GameStatus
+      session={session}
+      elapsedSeconds={displayedSeconds}
+      colors={colors}
+      paused={paused}
+      onTogglePause={onTogglePause}
+    />
+  );
 }
 
 export default function GameRoute() {
@@ -43,7 +121,7 @@ export default function GameRoute() {
   const exitingRef = useRef(false);
   const [pausedPuzzleId, setPausedPuzzleId] = useState<string | null>(null);
   const themeId = useGameStore((state) => state.theme);
-  const session = useActiveSessionWithoutTimer();
+  const session = useGameStore((state) => state.activeSession);
   const levelsByMode = useGameStore((state) => state.levelsByMode);
   const inputMode = useGameStore((state) => state.inputMode);
   const selectedDigit = useGameStore((state) => state.selectedDigit);
@@ -60,8 +138,6 @@ export default function GameRoute() {
   const eraseSelected = useGameStore((state) => state.eraseSelected);
   const undo = useGameStore((state) => state.undo);
   const smartHint = useGameStore((state) => state.smartHint);
-  const tick = useGameStore((state) => state.tick);
-  const persistElapsedTime = useGameStore((state) => state.persistElapsedTime);
   const restartActiveGame = useGameStore((state) => state.restartActiveGame);
   const abandonActiveGame = useGameStore((state) => state.abandonActiveGame);
   const abandonOutcomeSession = useGameStore((state) => state.abandonOutcomeSession);
@@ -88,33 +164,6 @@ export default function GameRoute() {
       startNewGame('beginner');
     }
   }, [mode, start, session, startNewGame]);
-
-  useEffect(() => {
-    if (!activePuzzleId || completion !== 'in-progress' || paused || !isFocused) return;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const startTimer = () => {
-      if (!interval) interval = setInterval(tick, 1000);
-    };
-    const stopTimer = () => {
-      if (interval) clearInterval(interval);
-      interval = undefined;
-    };
-
-    if (AppState.currentState === 'active') startTimer();
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        startTimer();
-      } else {
-        stopTimer();
-        persistElapsedTime();
-      }
-    });
-    return () => {
-      stopTimer();
-      subscription.remove();
-      persistElapsedTime();
-    };
-  }, [activePuzzleId, completion, paused, isFocused, tick, persistElapsedTime]);
 
   useEffect(() => {
     if (!outcomePuzzleId) return;
@@ -257,7 +306,7 @@ export default function GameRoute() {
           onSettings={() => router.push('/settings')}
         />
         <View style={styles.boardArea}>
-          <ConnectedGameStatus paused={paused} colors={theme} onTogglePause={handleTogglePause} />
+          <ConnectedGameStatus paused={paused} isFocused={isFocused} colors={theme} onTogglePause={handleTogglePause} />
           {paused ? (
             <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
           ) : width < 344 ? (

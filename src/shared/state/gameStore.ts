@@ -1,4 +1,3 @@
-import { useRef, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { getModePool } from '../data/catalog';
 import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
@@ -36,7 +35,48 @@ const initialProgress = Object.fromEntries(
 ) as Record<DifficultyMode, DifficultyProgress>;
 const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
 const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
-const ELAPSED_PERSIST_INTERVAL_SECONDS = 15;
+export const ELAPSED_PERSIST_INTERVAL_SECONDS = 15;
+
+let accumulatedTimeMs = 0;
+let sessionStartTimeMs = 0;
+
+function computeElapsedMs(now = Date.now()): number {
+  if (sessionStartTimeMs <= 0) {
+    return accumulatedTimeMs;
+  }
+  return accumulatedTimeMs + Math.max(0, now - sessionStartTimeMs);
+}
+
+function getElapsedSecondsNow(now = Date.now()): number {
+  return Math.max(0, Math.floor(computeElapsedMs(now) / 1000));
+}
+
+function resetTimerTracking(initialSeconds = 0, running = false): void {
+  accumulatedTimeMs = Math.max(0, Math.trunc(initialSeconds)) * 1000;
+  sessionStartTimeMs = running ? Date.now() : 0;
+}
+
+function stopTimerTracking(now = Date.now()): void {
+  accumulatedTimeMs = computeElapsedMs(now);
+  sessionStartTimeMs = 0;
+}
+
+function withCurrentElapsedSeconds(session: GameSession, now = Date.now()): GameSession {
+  if (session.state.completion.status !== 'in-progress') {
+    return session;
+  }
+  const elapsedSeconds = Math.max(session.state.elapsedSeconds, getElapsedSecondsNow(now));
+  if (elapsedSeconds === session.state.elapsedSeconds) {
+    return session;
+  }
+  return {
+    ...session,
+    state: {
+      ...session.state,
+      elapsedSeconds,
+    },
+  };
+}
 
 let persistenceRepository: SudokuPersistenceRepository | null = null;
 
@@ -47,6 +87,7 @@ export function setPersistenceRepository(repository: SudokuPersistenceRepository
 export async function hydrateFromPersistence(repository: SudokuPersistenceRepository): Promise<void> {
   persistenceRepository = repository;
   const snapshot = await repository.loadSnapshot(getModePool);
+  resetTimerTracking(snapshot.activeSession?.state.elapsedSeconds ?? 0, false);
   useGameStore.setState({
     activeSession: snapshot.activeSession,
     levelsByMode: snapshot.levelsByMode,
@@ -118,7 +159,9 @@ interface GameStore {
   eraseSelected: () => void;
   undo: () => void;
   smartHint: () => void;
-  tick: () => void;
+  resumeTimer: () => void;
+  pauseTimer: () => void;
+  getElapsedSeconds: () => number;
   persistElapsedTime: () => void;
   setTheme: (theme: ThemeId) => void;
   cycleTheme: () => void;
@@ -264,6 +307,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       availableHints: state.availableHints,
     });
     const nextProgressByMode = { ...releasedProgress, [difficulty]: assignment.progress };
+    resetTimerTracking(0, true);
 
     set({
       activeSession: nextSession,
@@ -302,6 +346,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       mistakeLimit: state.mistakeLimitEnabled ? state.mistakeLimit : null,
       availableHints: state.availableHints,
     });
+    resetTimerTracking(0, true);
     set({
       activeSession: nextSession,
       selectedDigit: null,
@@ -314,6 +359,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   abandonActiveGame: () => {
     const previousSession = get().activeSession;
     const nextProgress = releaseAssignedPuzzle(previousSession, get().progressByMode);
+    resetTimerTracking(0, false);
     set({
       activeSession: null,
       selectedDigit: null,
@@ -353,15 +399,21 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setMistakeLimitEnabled: (mistakeLimitEnabled) => {
+    const now = Date.now();
     set((state) => {
       const limit = mistakeLimitEnabled ? state.mistakeLimit : null;
       return {
         mistakeLimitEnabled,
-        activeSession: state.activeSession ? applyMistakeLimit(state.activeSession, limit) : null,
+        activeSession: state.activeSession
+          ? applyMistakeLimit(withCurrentElapsedSeconds(state.activeSession, now), limit, now)
+          : null,
       };
     });
     const nextState = get();
     const lostByToggle = nextState.activeSession?.state.completion.status === 'lost';
+    if (lostByToggle) {
+      stopTimerTracking(now);
+    }
     enqueuePersist((repo) =>
       repo.runInTransaction(async () => {
         await persistSettingsState(repo, nextState);
@@ -379,7 +431,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setInputMode: (inputMode) => {
-    set({ inputMode, selectedDigit: null, inputTooltip: null });
+    set((state) => ({
+      inputMode,
+      selectedDigit: null,
+      inputTooltip: null,
+      activeSession: state.activeSession ? withCurrentElapsedSeconds(state.activeSession) : null,
+    }));
     const nextState = get();
     const active = nextState.activeSession;
     enqueuePersist((repo) =>
@@ -410,7 +467,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       (entry === null || (entry.validity === 'invalid' && entry.value !== selectedDigit));
 
     if (editable && entry?.validity === 'invalid' && !canEnterDigitFirst) {
-      const nextSession = eraseCell(session, cell);
+      const nextSession = eraseCell(withCurrentElapsedSeconds(session), cell);
       set({
         activeSession: nextSession,
         selectedDigit: pencilEnabled ? null : selectedDigit,
@@ -421,9 +478,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     if (canEnterDigitFirst) {
-      const enteredSession = enterValue(session, cell, selectedDigit);
+      const now = Date.now();
+      const timedSession = withCurrentElapsedSeconds(session, now);
+      const enteredSession = enterValue(timedSession, cell, selectedDigit, now);
       const nextSelectedDigit = resolveNextSelectedDigit(enteredSession, selectedDigit);
       const nextSession = nextSelectedDigit !== selectedDigit ? selectCell(enteredSession, null) : enteredSession;
+      if (nextSession.state.completion.status !== 'in-progress') {
+        stopTimerTracking(now);
+      }
       set((state) => ({
         activeSession: nextSession,
         selectedDigit: nextSelectedDigit,
@@ -440,7 +502,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
-    const nextSession = selectCell(session, cell);
+    const nextSession = selectCell(withCurrentElapsedSeconds(session), cell);
     if (inputMode === 'digit-first' && !pencilEnabled) {
       const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
       if (validDigit !== null) {
@@ -500,7 +562,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           }));
           return;
         }
-        const nextSession = togglePencilNote(session, selectedCell, digit);
+        const nextSession = togglePencilNote(withCurrentElapsedSeconds(session), selectedCell, digit);
         set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
         persistSessionTransition(get());
         return;
@@ -517,7 +579,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         return;
       }
 
-      const nextSession = enterValue(session, selectedCell, digit);
+      const now = Date.now();
+      const timedSession = withCurrentElapsedSeconds(session, now);
+      const nextSession = enterValue(timedSession, selectedCell, digit, now);
+      if (nextSession.state.completion.status !== 'in-progress') {
+        stopTimerTracking(now);
+      }
       set((state) => ({
         activeSession: nextSession,
         selectedDigit: null,
@@ -535,7 +602,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     const nextSelectedDigit = get().selectedDigit === digit ? null : digit;
-    const nextSession = selectCell(session, null);
+    const nextSession = selectCell(withCurrentElapsedSeconds(session), null);
     set({
       activeSession: nextSession,
       selectedDigit: nextSelectedDigit,
@@ -549,6 +616,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       pencilEnabled: !state.pencilEnabled,
       selectedDigit: null,
       inputTooltip: null,
+      activeSession: state.activeSession ? withCurrentElapsedSeconds(state.activeSession) : null,
     }));
     persistSessionTransition(get());
   },
@@ -556,7 +624,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   autoNotes: () => {
     const session = get().activeSession;
     if (session) {
-      set({ activeSession: applyFastPencil(session), inputTooltip: null });
+      set({ activeSession: applyFastPencil(withCurrentElapsedSeconds(session)), inputTooltip: null });
       persistSessionTransition(get());
     } else if (get().inputTooltip) {
       set({ inputTooltip: null });
@@ -573,7 +641,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         ? findInvalidEntryCell(session.state)
         : null;
     if (targetCell) {
-      set({ activeSession: eraseCell(session, targetCell), inputTooltip: null });
+      set({ activeSession: eraseCell(withCurrentElapsedSeconds(session), targetCell), inputTooltip: null });
       persistSessionTransition(get());
     } else if (get().inputTooltip) {
       set({ inputTooltip: null });
@@ -583,7 +651,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   undo: () => {
     const session = get().activeSession;
     if (session) {
-      set({ activeSession: undoLastAction(session), inputTooltip: null });
+      set({ activeSession: undoLastAction(withCurrentElapsedSeconds(session)), inputTooltip: null });
       persistSessionTransition(get());
     } else if (get().inputTooltip) {
       set({ inputTooltip: null });
@@ -594,9 +662,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const state = get();
     const session = state.activeSession;
     if (!session) return;
+    const now = Date.now();
+    const timedSession = withCurrentElapsedSeconds(session, now);
     const result = applySmartHint(
-      { ...session, availableHints: state.hintInventory.balance },
-      session.state.selectedCell,
+      { ...timedSession, availableHints: state.hintInventory.balance },
+      timedSession.state.selectedCell,
+      now,
     );
     if (!result.hint) {
       if (state.inputTooltip) set({ inputTooltip: null });
@@ -606,6 +677,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const spentInventory = spendHint(state.hintInventory);
     const nextSelectedDigit = resolveNextSelectedDigit(result.session, state.selectedDigit);
     const nextSession = nextSelectedDigit !== state.selectedDigit ? selectCell(result.session, null) : result.session;
+    if (nextSession.state.completion.status !== 'in-progress') {
+      stopTimerTracking(now);
+    }
     set((current) => ({
       activeSession: nextSession,
       selectedDigit: nextSelectedDigit,
@@ -621,25 +695,54 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     persistSessionTransition(get(), { hintInventoryChanged: true });
   },
 
-  tick: () => {
+  resumeTimer: () => {
     const session = get().activeSession;
     if (!session || session.state.completion.status !== 'in-progress') return;
-    const nextElapsedSeconds = session.state.elapsedSeconds + 1;
-    const puzzleId = session.state.puzzle.id;
-    set({
-      activeSession: { ...session, state: { ...session.state, elapsedSeconds: nextElapsedSeconds } },
-    });
-    if (nextElapsedSeconds % ELAPSED_PERSIST_INTERVAL_SECONDS === 0) {
-      enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(puzzleId, nextElapsedSeconds));
+    if (sessionStartTimeMs <= 0) {
+      const floorMs = Math.max(0, Math.trunc(session.state.elapsedSeconds)) * 1000;
+      if (accumulatedTimeMs < floorMs) {
+        accumulatedTimeMs = floorMs;
+      }
+      sessionStartTimeMs = Date.now();
     }
+  },
+
+  pauseTimer: () => {
+    const session = get().activeSession;
+    if (!session || session.state.completion.status !== 'in-progress') {
+      sessionStartTimeMs = 0;
+      return;
+    }
+    const wasRunning = sessionStartTimeMs > 0;
+    if (wasRunning) {
+      accumulatedTimeMs = computeElapsedMs(Date.now());
+      sessionStartTimeMs = 0;
+    }
+    const nextElapsedSeconds = Math.max(session.state.elapsedSeconds, Math.floor(accumulatedTimeMs / 1000));
+    if (nextElapsedSeconds !== session.state.elapsedSeconds) {
+      set({
+        activeSession: { ...session, state: { ...session.state, elapsedSeconds: nextElapsedSeconds } },
+      });
+    }
+    if (wasRunning || nextElapsedSeconds !== session.state.elapsedSeconds) {
+      enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(session.state.puzzle.id, nextElapsedSeconds));
+    }
+  },
+
+  getElapsedSeconds: () => {
+    const session = get().activeSession;
+    if (!session) return 0;
+    if (session.state.completion.status !== 'in-progress') {
+      return session.state.elapsedSeconds;
+    }
+    return Math.max(session.state.elapsedSeconds, getElapsedSecondsNow());
   },
 
   persistElapsedTime: () => {
     const session = get().activeSession;
     if (!session || session.state.completion.status !== 'in-progress') return;
-    const puzzleId = session.state.puzzle.id;
-    const elapsedSeconds = session.state.elapsedSeconds;
-    enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(puzzleId, elapsedSeconds));
+    const elapsedSeconds = Math.max(session.state.elapsedSeconds, getElapsedSecondsNow());
+    enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(session.state.puzzle.id, elapsedSeconds));
   },
 
   setTheme: (theme) => {
@@ -656,45 +759,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 }));
 
-function isSameSessionIgnoringElapsed(left: GameSession | null, right: GameSession | null): boolean {
-  if (left === right) return true;
-  if (!left || !right) return false;
-  return (
-    left.availableHints === right.availableHints &&
-    left.undoStack === right.undoStack &&
-    left.lastConflict === right.lastConflict &&
-    left.state.puzzle === right.state.puzzle &&
-    left.state.entries === right.state.entries &&
-    left.state.notes === right.state.notes &&
-    left.state.selectedCell === right.state.selectedCell &&
-    left.state.mistakes === right.state.mistakes &&
-    left.state.mistakeLimit === right.state.mistakeLimit &&
-    left.state.score === right.state.score &&
-    left.state.bonusScore === right.state.bonusScore &&
-    left.state.streakCount === right.state.streakCount &&
-    left.state.lastCorrectElapsedSeconds === right.state.lastCorrectElapsedSeconds &&
-    left.state.hintsUsed === right.state.hintsUsed &&
-    left.state.undoDepth === right.state.undoDepth &&
-    left.state.autoComplete === right.state.autoComplete &&
-    left.state.completion === right.state.completion
-  );
-}
-
-/**
- * Subscribe to activeSession changes while ignoring 1-second elapsedSeconds ticks so
- * screens and board components do not re-render when only the timer text increments.
- */
-export function useActiveSessionWithoutTimer(): GameSession | null {
-  const cachedRef = useRef<GameSession | null>(useGameStore.getState().activeSession);
-  return useSyncExternalStore(
-    useGameStore.subscribe,
-    () => {
-      const next = useGameStore.getState().activeSession;
-      if (!isSameSessionIgnoringElapsed(cachedRef.current, next)) {
-        cachedRef.current = next;
-      }
-      return cachedRef.current;
-    },
-    () => useGameStore.getState().activeSession,
-  );
-}
+useGameStore.subscribe((state, previousState) => {
+  if (!state.activeSession && previousState.activeSession) {
+    resetTimerTracking(0, false);
+  }
+});

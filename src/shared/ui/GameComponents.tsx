@@ -55,16 +55,19 @@ export function GameHeader({
 
 export function GameStatus({
   session,
+  elapsedSeconds,
   colors,
   paused = false,
   onTogglePause,
 }: {
   session: GameSession;
+  elapsedSeconds?: number;
   colors: ThemeColors;
   paused?: boolean;
   onTogglePause?: () => void;
 }) {
   const { state } = session;
+  const shownSeconds = elapsedSeconds ?? state.elapsedSeconds;
   const hasMistake = state.mistakes > 0;
   const PauseIcon = paused ? Play : Pause;
 
@@ -89,7 +92,7 @@ export function GameStatus({
 
       <View style={styles.statusEnd}>
         <Text style={[styles.statusSubtle, styles.tabularText, { color: colors.textSecondary }]}>
-          {formatTime(state.elapsedSeconds)}
+          {formatTime(shownSeconds)}
         </Text>
         <Pressable
           onPress={onTogglePause}
