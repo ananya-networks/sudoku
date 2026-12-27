@@ -486,7 +486,7 @@ export const DigitKeypad = memo(function DigitKeypad({
     <View style={styles.keypad}>
       {placed.map(({ digit, remaining }) => {
         const disabled = keypadDisabled || remaining === 0;
-        const selected = selectedDigit === digit;
+        const selected = !disabled && selectedDigit === digit;
         return (
           <Pressable
             key={digit}

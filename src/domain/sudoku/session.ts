@@ -637,35 +637,6 @@ export function getSessionProgressPercent(state: SudokuSessionState): number {
   return Math.max(0, Math.min(100, Math.round((validEntries / editableCells) * 100)));
 }
 
-/**
- * Keep the selected digit while it still has placements left; once all valid
- * occurrences are placed, advance to the next digit with remaining > 0 or null.
- */
-export function resolveNextSelectedDigit(session: GameSession, currentDigit: number | null): number | null {
-  if (currentDigit === null || session.state.completion.status !== 'in-progress') {
-    return null;
-  }
-
-  const remainingCounts = getRemainingDigitCounts(session.state);
-  const size = remainingCounts.length;
-  if (currentDigit < 1 || currentDigit > size) {
-    return null;
-  }
-
-  if ((remainingCounts[currentDigit - 1]?.remaining ?? 0) > 0) {
-    return currentDigit;
-  }
-
-  for (let offset = 1; offset < size; offset += 1) {
-    const candidate = ((currentDigit - 1 + offset) % size) + 1;
-    if ((remainingCounts[candidate - 1]?.remaining ?? 0) > 0) {
-      return candidate;
-    }
-  }
-
-  return null;
-}
-
 function resolveStreakScoring(
   state: SudokuSessionState,
   isValidEntry: boolean,

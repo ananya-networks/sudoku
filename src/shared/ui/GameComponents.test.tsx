@@ -82,6 +82,32 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
 
     await fireEvent.press(screen.getByLabelText('Digit 8, 4 remaining'));
     expect(onDigitPress).toHaveBeenCalledWith(8);
+
+    // A digit with 0 remaining is disabled and never reported selected even if selectedDigit equals it.
+    const completedDigitSession = createGameSession({
+      id: 'zero-remaining-4x4',
+      geometry: { size: 4, box: { rows: 2, columns: 2 } },
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    });
+    await render(
+      <DigitKeypad
+        session={completedDigitSession}
+        selectedDigit={1}
+        colors={themes.default}
+        onDigitPress={onDigitPress}
+      />,
+    );
+    const completedKey1 = screen.getByLabelText('Digit 1, 0 remaining');
+    expect(completedKey1.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    onDigitPress.mockClear();
+    await fireEvent.press(completedKey1);
+    expect(onDigitPress).not.toHaveBeenCalled();
   });
 
   it('renders InputTooltipBanner with alert role and message', async () => {

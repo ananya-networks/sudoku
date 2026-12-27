@@ -9,7 +9,6 @@ import {
   eraseCell,
   findInvalidEntryCell,
   getRemainingDigitCounts,
-  resolveNextSelectedDigit,
   selectCell,
   setMistakeLimit as applyMistakeLimit,
   togglePencilNote,
@@ -171,6 +170,14 @@ interface GameStore {
   persistElapsedTime: () => void;
   setTheme: (theme: ThemeId) => void;
   cycleTheme: () => void;
+}
+
+function clearDigitIfCompleted(session: GameSession, digit: number | null): number | null {
+  if (digit === null || session.state.completion.status !== 'in-progress') {
+    return null;
+  }
+  const remaining = getRemainingDigitCounts(session.state)[digit - 1]?.remaining ?? 0;
+  return remaining > 0 ? digit : null;
 }
 
 function updateWinOutcome(
@@ -488,9 +495,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     if (canEnterDigitFirst) {
-      const enteredSession = enterValue(session, cell, selectedDigit, now);
-      const nextSelectedDigit = resolveNextSelectedDigit(enteredSession, selectedDigit);
-      const nextSession = nextSelectedDigit !== selectedDigit ? selectCell(enteredSession, null) : enteredSession;
+      const nextSession = enterValue(session, cell, selectedDigit, now);
+      const nextSelectedDigit = clearDigitIfCompleted(nextSession, selectedDigit);
       if (nextSession.state.completion.status !== 'in-progress') {
         stopTimerTracking(now);
       }
@@ -514,10 +520,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (inputMode === 'digit-first' && !pencilEnabled) {
       const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
       if (validDigit !== null) {
-        const remaining = getRemainingDigitCounts(nextSession.state)[validDigit - 1]?.remaining ?? 0;
         set({
           activeSession: nextSession,
-          selectedDigit: remaining > 0 ? validDigit : null,
+          selectedDigit: clearDigitIfCompleted(nextSession, validDigit),
           inputTooltip: null,
         });
         return;
@@ -684,8 +689,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     const spentInventory = spendHint(state.hintInventory);
-    const nextSelectedDigit = resolveNextSelectedDigit(result.session, state.selectedDigit);
-    const nextSession = nextSelectedDigit !== state.selectedDigit ? selectCell(result.session, null) : result.session;
+    const nextSession = result.session;
+    const nextSelectedDigit = clearDigitIfCompleted(nextSession, state.selectedDigit);
     if (nextSession.state.completion.status !== 'in-progress') {
       stopTimerTracking(now);
     }

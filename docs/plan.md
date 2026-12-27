@@ -167,7 +167,7 @@
 
 ### Tasks
 
-- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears/advances `selectedDigit` to the next digit with `remaining > 0` or `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 12)*.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears `selectedDigit` to `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 12)*.
 - [x] Add row/column/box peer highlights for selected cells (empty or filled) and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, in-memory Auto Notes toggle overlay, and Erase.
 - [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 12)*.
@@ -333,7 +333,7 @@
 - [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
 - [ ] **Auto Complete board tap guard:** Update `SudokuBoard9x9` `onCellPress` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused` so cell taps do not trigger store side effects while Auto Complete is running.
 - [ ] **Win screen bottom navigation active state:** Review whether `WinOutcomeView` should omit `activeHref="/"` on `BottomNavigation` so the `Home` tab does not display a selected indicator while viewing `/game` win results.
-- [ ] **Uniform `isInProgress` / `autoComplete === 'running'` guard:** Unify domain and store in-progress guards (`isInProgress(session)` in `src/domain/sudoku/session.ts` plus `canEraseSelectedCell`, `canEraseAction`, `resolveNextSelectedDigit`, `tick`, and `persistElapsedTime` in `gameStore.ts`) so `autoComplete === 'running'` is blocked uniformly through one shared helper without duplicate or missing checks.
+- [ ] **Uniform `isInProgress` / `autoComplete === 'running'` guard:** Unify domain and store in-progress guards (`isInProgress(session)` in `src/domain/sudoku/session.ts` plus `canEraseSelectedCell`, `canEraseAction`, and `persistElapsedTime` in `gameStore.ts`) so `autoComplete === 'running'` is blocked uniformly through one shared helper without duplicate or missing checks.
 
 ---
 

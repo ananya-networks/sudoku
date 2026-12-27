@@ -92,16 +92,35 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(state.inputTooltip).toBeNull();
   });
 
-  it('still selects and auto-advances selectedDigit in digit-first mode', () => {
+  it('keeps selectedDigit while placements remain and clears it to null once the final occurrence is placed in digit-first mode', () => {
+    const midGamePuzzle: SudokuPuzzle = {
+      id: 'digit-first-clear-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, 4],
+        [null, 4, 1, null],
+        [2, 1, 4, null],
+        [4, 3, 2, 1],
+      ],
+    };
+    useGameStore.setState({ activeSession: createGameSession(midGamePuzzle), selectedDigit: null });
     useGameStore.getState().setInputMode('digit-first');
     useGameStore.getState().tapDigit(2);
     expect(useGameStore.getState().selectedDigit).toBe(2);
 
-    // Placing the last remaining 2 advances selectedDigit to null when none remain, or next digit when remaining > 0.
-    // Here digit 2 needs two placements (0,1 and 1,3): after placing (0,1), digit 2 stays selected.
+    // Placing the first 2 keeps 2 selected since one 2 still remains at (1,3).
     useGameStore.getState().tapCell({ row: 0, column: 1 });
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]?.value).toBe(2);
     expect(useGameStore.getState().selectedDigit).toBe(2);
+
+    // Completing all valid 2s clears selectedDigit to null while keeping selectedCell on (1,3) for board match highlights.
+    useGameStore.getState().tapCell({ row: 1, column: 3 });
+    const state = useGameStore.getState();
+    expect(state.activeSession?.state.completion.status).toBe('in-progress');
+    expect(state.activeSession?.state.entries[1]?.[3]?.value).toBe(2);
+    expect(state.selectedDigit).toBeNull();
+    expect(state.activeSession?.state.selectedCell).toEqual({ row: 1, column: 3 });
   });
 
   it('updates selectedDigit in digit-first mode when tapping a cell with a valid digit that still has remaining placements', () => {
@@ -277,7 +296,7 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(state.selectedDigit).toBe(2);
   });
 
-  it('clears selectedCell when smartHint advances selectedDigit in digit-first mode', () => {
+  it('clears selectedDigit and selectedCell when smartHint finishes the active digit in digit-first mode', () => {
     const partialPuzzle: SudokuPuzzle = {
       id: 'smart-hint-sync-4x4',
       geometry: geometry4,
@@ -300,9 +319,9 @@ describe('gameStore cell-first and digit-first input behavior', () => {
 
     useGameStore.getState().smartHint();
     const state = useGameStore.getState();
-    // Digit 1 reached 0 remaining and advanced to 2, so selectedCell is cleared to null just like tapCell.
-    expect(state.selectedDigit).toBe(2);
-    expect(state.activeSession?.state.selectedCell).toBeNull();
+    // Digit 1 reached 0 remaining, so selectedDigit clears to null while selectedCell stays on the hinted cell (1, 2).
+    expect(state.selectedDigit).toBeNull();
+    expect(state.activeSession?.state.selectedCell).toEqual({ row: 1, column: 2 });
   });
 
   it('clears inputTooltip when autoNotes, eraseSelected, undo, or smartHint is invoked', () => {
