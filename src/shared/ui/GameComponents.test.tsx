@@ -118,12 +118,12 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(screen.getByText('Select an empty cell first')).toBeTruthy();
   });
 
-  it('highlights valid cells matching selectedDigit and keeps invalid cells in error style', async () => {
+  it('highlights valid cells matching selectedDigit and distinguishes selected vs unselected invalid cells', async () => {
     let session = createGameSession(puzzle9);
-    // Enter invalid 5 at (0,2)
+    // Enter invalid 5 at (0,2) — enterValue leaves selectedCell on (0,2).
     session = enterValue(session, { row: 0, column: 2 }, 5, 100);
 
-    await render(
+    const { rerender } = await render(
       <SudokuBoard9x9
         session={session}
         boardWidth={360}
@@ -140,11 +140,44 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
       : validMatchCell.props.style;
     expect(validMatchStyle.backgroundColor).toBe(themes.default.matchingCell);
 
-    const invalidCell = screen.getByLabelText('Row 1 Column 3, invalid 5');
-    const invalidStyle = Array.isArray(invalidCell.props.style)
-      ? Object.assign({}, ...invalidCell.props.style)
-      : invalidCell.props.style;
-    expect(invalidStyle.backgroundColor).toBe(`${themes.default.error}18`);
+    const selectedInvalidCell = screen.getByLabelText('Row 1 Column 3, invalid 5');
+    const selectedInvalidStyle = Array.isArray(selectedInvalidCell.props.style)
+      ? Object.assign({}, ...selectedInvalidCell.props.style)
+      : selectedInvalidCell.props.style;
+    expect(selectedInvalidStyle.backgroundColor).toBe(`${themes.default.error}2E`);
+
+    // Deselecting (0,2) shows unselected error tint while selecting invalid (0,2) without selectedDigit matches valid 5s.
+    await rerender(
+      <SudokuBoard9x9
+        session={selectCell(session, null)}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={5}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+    const unselectedInvalidCell = screen.getByLabelText('Row 1 Column 3, invalid 5');
+    const unselectedInvalidStyle = Array.isArray(unselectedInvalidCell.props.style)
+      ? Object.assign({}, ...unselectedInvalidCell.props.style)
+      : unselectedInvalidCell.props.style;
+    expect(unselectedInvalidStyle.backgroundColor).toBe(`${themes.default.error}18`);
+
+    await rerender(
+      <SudokuBoard9x9
+        session={selectCell(session, { row: 0, column: 2 })}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+    const valid5FromInvalidSelection = screen.getByLabelText('Row 1 Column 1, given 5');
+    const valid5Style = Array.isArray(valid5FromInvalidSelection.props.style)
+      ? Object.assign({}, ...valid5FromInvalidSelection.props.style)
+      : valid5FromInvalidSelection.props.style;
+    expect(valid5Style.backgroundColor).toBe(themes.default.matchingCell);
   });
 
   it('disables Erase in GameControls when eraseEnabled is false and enables it when true', async () => {

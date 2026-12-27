@@ -134,7 +134,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const selectedCell = state.selectedCell;
   const selectedGiven = selectedCell ? state.puzzle.givens[selectedCell.row]?.[selectedCell.column] : null;
   const selectedEntry = selectedCell ? state.entries[selectedCell.row]?.[selectedCell.column] : null;
-  const selectedValue = selectedGiven ?? (selectedEntry?.validity === 'valid' ? selectedEntry.value : null);
+  const selectedValue = selectedGiven ?? selectedEntry?.value ?? null;
   const displayNotes = useMemo(
     () => (autoNotesEnabled ? getAutoNotesGrid(state.puzzle, state.entries) : state.notes),
     [autoNotesEnabled, state.puzzle, state.entries, state.notes],
@@ -325,7 +325,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
   if (isPeer) backgroundColor = colors.peerCell;
   if (isMatching) backgroundColor = colors.matchingCell;
   if (isSelected) backgroundColor = colors.selectedCell;
-  if (isInvalid) backgroundColor = `${colors.error}18`;
+  if (isInvalid) backgroundColor = isSelected ? `${colors.error}2E` : `${colors.error}18`;
 
   const isBoxRight = columnIndex % 3 === 2 && columnIndex < 8;
   const isBoxBottom = rowIndex % 3 === 2 && rowIndex < 8;
@@ -375,6 +375,12 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
         pressed && { opacity: 0.82 },
       ]}
     >
+      {isInvalid && isSelected && (
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { borderWidth: borderWidths.medium, borderColor: colors.error }]}
+        />
+      )}
       {conflictId !== null && (
         <ConflictPulseOverlay conflictId={conflictId} reduceMotion={reduceMotion} errorColor={colors.error} />
       )}

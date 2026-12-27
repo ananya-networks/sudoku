@@ -159,12 +159,30 @@ export function setMistakeLimit(
   };
 }
 
-/** Update the selection without adding an undo step. */
+/** Update the selection without adding an undo step. Selecting an invalid cell emits conflict feedback. */
 export function selectCell(session: GameSession, cell: CellPosition | null): GameSession {
   if (!isInProgress(session) || (cell !== null && !isInBounds(cell, session.state.puzzle.geometry))) {
     return session;
   }
-  return { ...session, state: { ...session.state, selectedCell: cell } };
+  const entry = cell ? (session.state.entries[cell.row]?.[cell.column] ?? null) : null;
+  const lastConflict =
+    cell && entry?.validity === 'invalid' ? createConflictFeedback(session, cell, entry.value) : null;
+  return { ...session, lastConflict, state: { ...session.state, selectedCell: cell } };
+}
+
+/** Re-trigger conflict feedback for a cell without charging a mistake or pushing an undo frame. */
+export function triggerInvalidCellConflict(session: GameSession, cell: CellPosition): GameSession {
+  if (!isInProgress(session) || !isEditable(session.state, cell)) {
+    return session;
+  }
+  const entry = session.state.entries[cell.row]?.[cell.column];
+  if (entry?.validity !== 'invalid') {
+    return session;
+  }
+  return {
+    ...session,
+    lastConflict: createConflictFeedback(session, cell, entry.value),
+  };
 }
 
 /** Enter a player digit and apply validity, mistake, score, and outcome rules. */
@@ -229,16 +247,18 @@ export function enterValue(
 }
 
 /**
- * Toggle a pencil note in an empty editable cell.
+ * Toggle a pencil note in an editable cell without a valid entry (empty, notes, or invalid).
  * Rejects adding a digit that duplicates a given or valid player entry in the same row, column, or box,
- * emitting peer conflict feedback without pushing an undo frame, counting a mistake, or resetting streak.
+ * emitting conflict feedback without removing an invalid entry, pushing an undo frame, counting a mistake, or resetting streak.
+ * When a conflict-free note is added on an invalid cell, clears the invalid entry and adds the note in one undo frame.
  */
 export function togglePencilNote(session: GameSession, cell: CellPosition, digit: number): GameSession {
   const geometry = session.state.puzzle.geometry;
   if (!isInProgress(session) || !isEditable(session.state, cell) || !isValidDigit(digit, geometry)) {
     return session;
   }
-  if (session.state.entries[cell.row]?.[cell.column] !== null) {
+  const existingEntry = session.state.entries[cell.row]?.[cell.column] ?? null;
+  if (existingEntry?.validity === 'valid') {
     return session;
   }
 
@@ -252,20 +272,16 @@ export function togglePencilNote(session: GameSession, cell: CellPosition, digit
     if (conflictingPeers.length > 0) {
       return {
         ...session,
-        lastConflict: {
-          id: (session.lastConflict?.id ?? 0) + 1,
-          kind: 'duplicate-conflict',
-          enteredCell: cell,
-          animatedCells: conflictingPeers,
-        },
+        lastConflict: createDuplicateConflictFeedback(session, cell, conflictingPeers),
       };
     }
     cellNotes.push(digit);
     cellNotes.sort((a, b) => a - b);
   }
   notes[cell.row]![cell.column] = cellNotes;
+  const entries = existingEntry ? setEntry(session.state.entries, cell, null) : session.state.entries;
 
-  return pushUndoFrame(session, { ...session.state, notes });
+  return pushUndoFrame(session, { ...session.state, entries, notes });
 }
 
 /** Compute live candidate notes for every empty editable cell without mutating session state. */
@@ -350,17 +366,53 @@ export function canEraseSelectedCell(state: SudokuSessionState): boolean {
   return state.entries[cell.row]?.[cell.column] !== null || (state.notes[cell.row]?.[cell.column]?.length ?? 0) > 0;
 }
 
-/** Return the first editable cell containing an invalid entry, if any. */
+/** Return the last editable cell containing an invalid entry in board order, if any. */
 export function findInvalidEntryCell(state: SudokuSessionState): CellPosition | null {
   const size = state.puzzle.geometry.size;
-  for (let row = 0; row < size; row += 1) {
-    for (let column = 0; column < size; column += 1) {
+  for (let row = size - 1; row >= 0; row -= 1) {
+    for (let column = size - 1; column >= 0; column -= 1) {
       if (state.puzzle.givens[row]?.[column] === null && state.entries[row]?.[column]?.validity === 'invalid') {
         return { row, column };
       }
     }
   }
   return null;
+}
+
+/** Return the most recently entered still-invalid editable cell (falling back to last in board order). */
+export function findLastInvalidEntryCell(session: GameSession): CellPosition | null {
+  const { state, undoStack } = session;
+  const size = state.puzzle.geometry.size;
+
+  for (let index = undoStack.length - 1; index >= 0; index -= 1) {
+    const prevEntries = undoStack[index]?.entries;
+    const nextEntries = index === undoStack.length - 1 ? state.entries : undoStack[index + 1]?.entries;
+    if (!prevEntries || !nextEntries) {
+      continue;
+    }
+
+    for (let row = 0; row < size; row += 1) {
+      for (let column = 0; column < size; column += 1) {
+        if (state.puzzle.givens[row]?.[column] !== null) {
+          continue;
+        }
+        const currentEntry = state.entries[row]?.[column];
+        if (currentEntry?.validity !== 'invalid') {
+          continue;
+        }
+        const nextEntry = nextEntries[row]?.[column];
+        const prevEntry = prevEntries[row]?.[column];
+        if (
+          nextEntry?.validity === 'invalid' &&
+          (prevEntry === null || prevEntry?.validity !== 'invalid' || prevEntry.value !== nextEntry.value)
+        ) {
+          return { row, column };
+        }
+      }
+    }
+  }
+
+  return findInvalidEntryCell(state);
 }
 
 /** Return true when Erase can clear the selected cell or (when enabled) an invalid board cell. */
@@ -723,12 +775,30 @@ function pushUndoFrame(
   };
 }
 
+function createDuplicateConflictFeedback(
+  session: GameSession,
+  cell: CellPosition,
+  conflictingPeers: readonly CellPosition[],
+): ConflictFeedback {
+  return {
+    id: (session.lastConflict?.id ?? 0) + 1,
+    kind: 'duplicate-conflict',
+    enteredCell: cell,
+    animatedCells: [cell, ...conflictingPeers],
+  };
+}
+
 function createConflictFeedback(session: GameSession, cell: CellPosition, digit: number): ConflictFeedback {
   const conflictingPeers = getConflictingPeerCells(session.state, cell, digit);
-  const id = (session.lastConflict?.id ?? 0) + 1;
-  return conflictingPeers.length > 0
-    ? { id, kind: 'duplicate-conflict', enteredCell: cell, animatedCells: conflictingPeers }
-    : { id, kind: 'cell-invalid', enteredCell: cell, animatedCells: [cell] };
+  if (conflictingPeers.length > 0) {
+    return createDuplicateConflictFeedback(session, cell, conflictingPeers);
+  }
+  return {
+    id: (session.lastConflict?.id ?? 0) + 1,
+    kind: 'cell-invalid',
+    enteredCell: cell,
+    animatedCells: [cell],
+  };
 }
 
 function getConflictingPeerCells(

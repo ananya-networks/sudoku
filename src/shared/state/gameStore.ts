@@ -7,11 +7,12 @@ import {
   DEFAULT_MISTAKE_LIMIT,
   enterValue,
   eraseCell,
-  findInvalidEntryCell,
+  findLastInvalidEntryCell,
   getRemainingDigitCounts,
   selectCell,
   setMistakeLimit as applyMistakeLimit,
   togglePencilNote,
+  triggerInvalidCellConflict,
   undoLastAction,
   useSmartHint as applySmartHint,
   type GameSession,
@@ -472,29 +473,64 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const session = getTimedSession(get, now);
     if (!session) return;
     const { inputMode, selectedDigit, pencilEnabled } = get();
-    const given = session.state.puzzle.givens[cell.row]?.[cell.column];
-    const entry = session.state.entries[cell.row]?.[cell.column];
+    const given = session.state.puzzle.givens[cell.row]?.[cell.column] ?? null;
+    const entry = session.state.entries[cell.row]?.[cell.column] ?? null;
     const editable = given === null;
 
-    const canEnterDigitFirst =
-      inputMode === 'digit-first' &&
-      !pencilEnabled &&
-      editable &&
-      selectedDigit !== null &&
-      (entry === null || (entry.validity === 'invalid' && entry.value !== selectedDigit));
-
-    if (editable && entry?.validity === 'invalid' && !canEnterDigitFirst) {
-      const nextSession = eraseCell(session, cell);
+    if (inputMode === 'cell-first') {
+      const nextSession = selectCell(session, cell);
       set({
         activeSession: nextSession,
-        selectedDigit: pencilEnabled ? null : selectedDigit,
+        selectedDigit: null,
         inputTooltip: null,
       });
-      persistSessionTransition(get());
       return;
     }
 
-    if (canEnterDigitFirst) {
+    if (given !== null || entry?.validity === 'valid') {
+      const validDigit = given ?? entry!.value;
+      const nextSession = selectCell(session, cell);
+      set({
+        activeSession: nextSession,
+        selectedDigit: clearDigitIfCompleted(nextSession, validDigit),
+        inputTooltip: null,
+      });
+      return;
+    }
+
+    if (selectedDigit === null) {
+      if (editable && entry?.validity === 'invalid') {
+        const nextSession = eraseCell(session, cell);
+        set({
+          activeSession: nextSession,
+          selectedDigit: null,
+          inputTooltip: null,
+        });
+        persistSessionTransition(get());
+        return;
+      }
+
+      const nextSession = selectCell(session, cell);
+      set({
+        activeSession: nextSession,
+        selectedDigit: null,
+        inputTooltip: null,
+      });
+      return;
+    }
+
+    if (!pencilEnabled) {
+      if (editable && entry?.validity === 'invalid' && entry.value === selectedDigit) {
+        const nextSession = eraseCell(session, cell);
+        set({
+          activeSession: nextSession,
+          selectedDigit: null,
+          inputTooltip: null,
+        });
+        persistSessionTransition(get());
+        return;
+      }
+
       const nextSession = enterValue(session, cell, selectedDigit, now);
       const nextSelectedDigit = clearDigitIfCompleted(nextSession, selectedDigit);
       if (nextSession.state.completion.status !== 'in-progress') {
@@ -516,24 +552,17 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
-    const nextSession = selectCell(session, cell);
-    if (inputMode === 'digit-first' && !pencilEnabled) {
-      const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
-      if (validDigit !== null) {
-        set({
-          activeSession: nextSession,
-          selectedDigit: clearDigitIfCompleted(nextSession, validDigit),
-          inputTooltip: null,
-        });
-        return;
-      }
-    }
-
+    const toggledSession = togglePencilNote(session, cell, selectedDigit);
+    const didMutate = toggledSession.state !== session.state;
+    const nextSession = didMutate ? selectCell(toggledSession, cell) : toggledSession;
     set({
       activeSession: nextSession,
-      selectedDigit: pencilEnabled ? null : get().selectedDigit,
+      selectedDigit,
       inputTooltip: null,
     });
+    if (didMutate) {
+      persistSessionTransition(get());
+    }
   },
 
   tapDigit: (digit) => {
@@ -543,7 +572,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const { inputMode, pencilEnabled } = get();
     const selectedCell = session.state.selectedCell;
 
-    if (inputMode === 'cell-first' || pencilEnabled) {
+    if (inputMode === 'cell-first') {
       if (!selectedCell) {
         set((state) => ({
           selectedDigit: null,
@@ -558,36 +587,23 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       const isGiven = session.state.puzzle.givens[selectedCell.row]?.[selectedCell.column] !== null;
       const existingEntry = session.state.entries[selectedCell.row]?.[selectedCell.column] ?? null;
 
-      if (existingEntry?.validity === 'valid') {
+      if (isGiven || existingEntry?.validity === 'valid') {
         set({ selectedDigit: null, inputTooltip: null });
         return;
       }
 
       if (pencilEnabled) {
-        if (isGiven || existingEntry !== null) {
-          set((state) => ({
-            selectedDigit: null,
-            inputTooltip: {
-              id: (state.inputTooltip?.id ?? 0) + 1,
-              message: 'Select an empty cell first',
-            },
-          }));
-          return;
-        }
         const nextSession = togglePencilNote(session, selectedCell, digit);
         set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
-        persistSessionTransition(get());
+        if (nextSession.state !== session.state) {
+          persistSessionTransition(get());
+        }
         return;
       }
 
-      if (isGiven) {
-        set((state) => ({
-          selectedDigit: null,
-          inputTooltip: {
-            id: (state.inputTooltip?.id ?? 0) + 1,
-            message: 'Select an empty cell first',
-          },
-        }));
+      if (existingEntry?.validity === 'invalid' && existingEntry.value === digit) {
+        const nextSession = triggerInvalidCellConflict(session, selectedCell);
+        set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
         return;
       }
 
@@ -611,11 +627,17 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
-    const nextSelectedDigit = get().selectedDigit === digit ? null : digit;
+    if (clearDigitIfCompleted(session, digit) === null) {
+      if (get().inputTooltip) {
+        set({ inputTooltip: null });
+      }
+      return;
+    }
+
     const nextSession = selectCell(session, null);
     set({
       activeSession: nextSession,
-      selectedDigit: nextSelectedDigit,
+      selectedDigit: digit,
       inputTooltip: null,
     });
   },
@@ -624,10 +646,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const timedSession = getTimedSession(get);
     set((state) => {
       const nextPencilEnabled = !state.pencilEnabled;
+      const sessionForDigit = timedSession ?? state.activeSession;
+      const nextSelectedDigit =
+        state.inputMode === 'digit-first' && sessionForDigit
+          ? clearDigitIfCompleted(sessionForDigit, state.selectedDigit)
+          : null;
       return {
         pencilEnabled: nextPencilEnabled,
         autoNotesEnabled: nextPencilEnabled ? false : state.autoNotesEnabled,
-        selectedDigit: null,
+        selectedDigit: nextSelectedDigit,
         inputTooltip: null,
         activeSession: timedSession,
       };
@@ -649,11 +676,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   eraseSelected: () => {
     const session = getTimedSession(get);
     if (!session) return;
-    const { inputMode, pencilEnabled } = get();
+    const { inputMode } = get();
     const targetCell = canEraseSelectedCell(session.state)
       ? session.state.selectedCell
-      : inputMode === 'digit-first' && !pencilEnabled
-        ? findInvalidEntryCell(session.state)
+      : inputMode === 'digit-first'
+        ? findLastInvalidEntryCell(session)
         : null;
     if (targetCell) {
       set({ activeSession: eraseCell(session, targetCell), inputTooltip: null });

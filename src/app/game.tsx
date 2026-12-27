@@ -213,7 +213,7 @@ export default function GameRoute() {
   const isAutoCompleteRunning = session.state.autoComplete === 'running';
   const controlsLocked = paused || isAutoCompleteRunning;
   const hasUndo = session.undoStack.length > 0 && !controlsLocked;
-  const hasErase = canEraseAction(session.state, inputMode === 'digit-first' && !pencilEnabled);
+  const hasErase = canEraseAction(session.state, inputMode === 'digit-first');
   const gameControl = (action: GameControlAction) => {
     if (paused) return;
     switch (action) {

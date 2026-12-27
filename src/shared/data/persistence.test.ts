@@ -265,6 +265,9 @@ describe('SQLite local persistence and store hydration', () => {
     for (let i = 0; i < 5; i += 1) {
       useGameStore.getState().tapCell(emptyCell);
       useGameStore.getState().tapDigit(wrongDigit);
+      if (i < 4) {
+        useGameStore.getState().eraseSelected();
+      }
     }
 
     expect(useGameStore.getState().activeSession?.state.completion.status).toBe('lost');
@@ -373,6 +376,9 @@ describe('SQLite local persistence and store hydration', () => {
       for (let i = 0; i < 5; i += 1) {
         useGameStore.getState().tapCell(emptyCell);
         useGameStore.getState().tapDigit(wrongDigit);
+        if (i < 4) {
+          useGameStore.getState().eraseSelected();
+        }
       }
       expect(useGameStore.getState().activeSession?.state.completion.status).toBe('in-progress');
 

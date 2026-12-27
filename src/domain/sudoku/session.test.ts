@@ -8,6 +8,7 @@ import {
   DEFAULT_MISTAKE_LIMIT,
   eraseCell,
   findInvalidEntryCell,
+  findLastInvalidEntryCell,
   enterValue,
   finishAutoComplete,
   getPerfectWinBonus,
@@ -69,6 +70,7 @@ describe('game session transitions', () => {
       kind: 'duplicate-conflict',
       enteredCell: { row: 0, column: 1 },
       animatedCells: [
+        { row: 0, column: 1 },
         { row: 0, column: 3 },
         { row: 1, column: 1 },
       ],
@@ -80,6 +82,7 @@ describe('game session transitions', () => {
       kind: 'duplicate-conflict',
       enteredCell: { row: 0, column: 1 },
       animatedCells: [
+        { row: 0, column: 1 },
         { row: 0, column: 2 },
         { row: 1, column: 0 },
         { row: 3, column: 1 },
@@ -685,6 +688,7 @@ describe('game session transitions', () => {
       kind: 'duplicate-conflict',
       enteredCell: { row: 0, column: 2 },
       animatedCells: [
+        { row: 0, column: 2 },
         { row: 0, column: 1 },
         { row: 3, column: 2 },
       ],
@@ -698,6 +702,7 @@ describe('game session transitions', () => {
       kind: 'duplicate-conflict',
       enteredCell: { row: 0, column: 2 },
       animatedCells: [
+        { row: 0, column: 2 },
         { row: 0, column: 3 },
         { row: 2, column: 2 },
       ],
@@ -709,5 +714,58 @@ describe('game session transitions', () => {
     const noteWithInvalidPeer = togglePencilNote(withInvalidPeer, { row: 1, column: 3 }, 2);
     expect(noteWithInvalidPeer.state.notes[1]?.[3]).toEqual([2]);
     expect(noteWithInvalidPeer.lastConflict).toBeNull();
+  });
+
+  it('triggers conflict feedback when selecting an invalid cell, atomically replaces invalid entries with conflict-free notes, and finds the last invalid cell', () => {
+    const session = createGameSession(twoBlankPuzzle);
+    const invalidAt01 = enterValue(session, { row: 0, column: 1 }, 4, 100);
+    const selectedEmpty = selectCell(invalidAt01, { row: 1, column: 3 });
+    expect(selectedEmpty.lastConflict).toBeNull();
+
+    // Selecting an invalid cell re-triggers conflict feedback without changing mistakes or undo depth.
+    const reselectedInvalid = selectCell(selectedEmpty, { row: 0, column: 1 });
+    expect(reselectedInvalid.state.mistakes).toBe(1);
+    expect(reselectedInvalid.undoStack).toHaveLength(invalidAt01.undoStack.length);
+    expect(reselectedInvalid.lastConflict).toEqual({
+      id: 1,
+      kind: 'duplicate-conflict',
+      enteredCell: { row: 0, column: 1 },
+      animatedCells: [
+        { row: 0, column: 1 },
+        { row: 0, column: 3 },
+        { row: 1, column: 1 },
+      ],
+    });
+
+    // Adding a conflicting pencil note (3) onto invalid (0,1) keeps invalid 4 untouched and animates conflict.
+    const conflictingNoteOnInvalid = togglePencilNote(reselectedInvalid, { row: 0, column: 1 }, 3);
+    expect(conflictingNoteOnInvalid.state.entries[0]?.[1]).toEqual({
+      value: 4,
+      validity: 'invalid',
+      source: 'player',
+    });
+    expect(conflictingNoteOnInvalid.state.notes[0]?.[1]).toEqual([]);
+    expect(conflictingNoteOnInvalid.undoStack).toHaveLength(reselectedInvalid.undoStack.length);
+    expect(conflictingNoteOnInvalid.lastConflict?.id).toBe(2);
+
+    // Adding a conflict-free note (2) onto invalid (0,1) clears the invalid entry and adds the note in one undo frame.
+    const noteOnInvalid = togglePencilNote(conflictingNoteOnInvalid, { row: 0, column: 1 }, 2);
+    expect(noteOnInvalid.state.entries[0]?.[1]).toBeNull();
+    expect(noteOnInvalid.state.notes[0]?.[1]).toEqual([2]);
+    expect(noteOnInvalid.undoStack).toHaveLength(reselectedInvalid.undoStack.length + 1);
+    const undoneNote = undoLastAction(noteOnInvalid);
+    expect(undoneNote.state.entries[0]?.[1]).toEqual({
+      value: 4,
+      validity: 'invalid',
+      source: 'player',
+    });
+    expect(undoneNote.state.notes[0]?.[1]).toEqual([]);
+
+    // Most recently entered invalid cell is returned before earlier invalid cells; falls back to bottom-right board scan after relaunch.
+    let multiInvalid = enterValue(session, { row: 1, column: 3 }, 1, 100); // later cell in board order entered first
+    multiInvalid = enterValue(multiInvalid, { row: 0, column: 1 }, 4, 110); // earlier cell in board order entered last
+    expect(findLastInvalidEntryCell(multiInvalid)).toEqual({ row: 0, column: 1 });
+    const withoutUndo: typeof multiInvalid = { ...multiInvalid, undoStack: [] };
+    expect(findLastInvalidEntryCell(withoutUndo)).toEqual({ row: 1, column: 3 });
   });
 });
