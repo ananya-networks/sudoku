@@ -163,12 +163,12 @@ This section defines gameplay behavior independently from the presentation of th
   - **Tap cell (Pencil off or on):**
     - Empty or notes: selects the cell and highlights its row, column, and 3×3 box peers.
     - Valid value (clue or valid player entry): selects the cell and highlights its peers and all matching valid digits on the board without overwriting it.
-    - Invalid value: keeps the invalid value in place (does not auto-erase; use Erase, Undo, or enter a replacement digit to clear it), selects the cell with a distinct selected cue alongside the error state, highlights its peers and matching digits, and animates the selected invalid cell together with any conflicting peer(s).
+    - Invalid value: keeps the invalid value in place (does not auto-erase; use Erase, Undo, or enter a replacement digit to clear it), selects the cell with a distinct selected cue alongside the error state, highlights its peers and matching valid digits, and animates the selected invalid cell together with any conflicting peer(s).
   - **Tap keypad digit (when `remaining > 0`):**
     - No cell selected (`selectedCell === null`): shows the `"Select an empty cell first"` tooltip without selecting a keypad digit.
     - Valid filled cell selected (clue or valid player entry): silently ignored (no tooltip, no change).
     - Empty or notes cell selected (Pencil off): enters the digit without keeping `selectedDigit` selected.
-    - Invalid cell selected (Pencil off): replaces the invalid value with the tapped digit without keeping `selectedDigit` selected.
+    - Invalid cell selected (Pencil off): if the tapped digit differs from the cell's invalid value, replaces the invalid value with the tapped digit without keeping `selectedDigit` selected; if the tapped digit equals the cell's invalid value, does not charge another mistake or penalty and instead re-triggers the conflict animation.
     - *(When Pencil is on, see Section 4.4.)*
 - **Digit First:**
   - **Keypad availability & Pencil toggle:** Digits with `remaining === 0` are disabled in both Pencil off and Pencil on; toggling Pencil on or off keeps any active `selectedDigit`.
@@ -181,12 +181,12 @@ This section defines gameplay behavior independently from the presentation of th
     - Empty or notes (Pencil off): enters `selectedDigit` (clears `selectedDigit` to `null` if that places the 9th valid occurrence, otherwise keeps `selectedDigit` selected).
     - Empty or notes (Pencil on): toggles `selectedDigit` in the cell's notes (subject to Pencil duplicate rules in Section 4.4).
     - Valid value (clue or valid player entry): never overwrites it; selects that cell (highlighting its peers and matching valid digits) and sets `selectedDigit` to that cell's digit when placements remain (`remaining > 0`), or sets `selectedDigit` to `null` when `remaining === 0` (Pencil off or on).
-    - Invalid value (`selectedDigit === invalidValue`): erases the invalid value directly and sets `selectedDigit` to `null`.
+    - Invalid value (`selectedDigit === invalidValue`, Pencil off): erases the invalid value directly and sets `selectedDigit` to `null`.
     - Invalid value (`selectedDigit !== invalidValue`, Pencil off): replaces the invalid value directly with `selectedDigit` (clears `selectedDigit` to `null` only if its 9th valid occurrence was placed).
-    - Invalid value (`selectedDigit !== invalidValue`, Pencil on): runs Pencil duplicate validation first; if conflict-free, clears the invalid entry and adds `selectedDigit` as a note in one atomic undo step (see Section 4.4).
+    - Invalid value (Pencil on, for any `selectedDigit`): runs Pencil duplicate validation first; if conflict-free, clears the invalid entry and adds `selectedDigit` as a note in one atomic undo step while keeping `selectedDigit` selected (see Section 4.4); if a conflict exists, leaves the invalid value untouched and animates the conflict.
 - **Highlighting, colors, and validity rules:**
   - Selecting any cell (empty, valid filled, or invalid) highlights its row, column, and 3×3 box peers.
-  - Selecting a filled cell (valid or invalid) highlights matching digits on the board, including matches outside the selected row and column.
+  - Selecting a filled cell (valid or invalid) highlights all matching valid digits on the board (including matches outside the selected row and column), while other invalid cells retain error styling.
   - Show givens in the primary text color and valid entered digits in the theme accent color. Show an incorrect or duplicate entry in an error/warning color (preserving a distinct selected cue when that invalid cell is selected) and animate the entered/selected invalid cell together with any matching conflicting digits in its row, column, or 3×3 box. For a cell-only invalid entry, animate the entered/selected invalid cell.
   - An entered value is invalid if it duplicates a value in the same row, column, or 3×3 box, or if it cannot appear in that cell in any valid completion compatible with the current board.
   - A value with no duplicate that is allowed by at least one compatible valid completion is valid, even when it differs from the stored canonical solution.
