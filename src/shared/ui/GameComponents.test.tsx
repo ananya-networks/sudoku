@@ -349,4 +349,57 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(flattenStyle(matchingCell.props.style).backgroundColor).toBe(themes.default.matchingCell);
     expect(flattenStyle(unrelatedCell.props.style).backgroundColor).toBe(themes.default.surface);
   });
+
+  it('renders selected Auto Notes control state and overlays live candidates only while autoNotesEnabled is true', async () => {
+    const onAction = jest.fn();
+    const { rerender } = await render(
+      <GameControls
+        colors={themes.default}
+        pencilEnabled={false}
+        eraseEnabled={false}
+        undoEnabled={false}
+        autoNotesSelected={true}
+        autoNotesEnabled={true}
+        hintEnabled={true}
+        hintCount={5}
+        onAction={onAction}
+      />,
+    );
+
+    const autoNotesButton = screen.getByRole('button', { name: 'Auto Notes' });
+    expect(autoNotesButton.props.accessibilityState).toEqual({ selected: true, disabled: false });
+    await fireEvent.press(autoNotesButton);
+    expect(onAction).toHaveBeenCalledWith('auto-notes');
+
+    // Manual note [1] at (0, 2); candidate overlay computes [1, 2, 4] for (0, 2) in puzzle9.
+    const manualSession = togglePencilNote(createGameSession(puzzle9), { row: 0, column: 2 }, 1);
+    await rerender(
+      <SudokuBoard9x9
+        session={manualSession}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        autoNotesEnabled={true}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Row 1 Column 3, notes 1 2 4')).toBeTruthy();
+    expect(manualSession.state.notes[0]?.[2]).toEqual([1]);
+
+    await rerender(
+      <SudokuBoard9x9
+        session={manualSession}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        autoNotesEnabled={false}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Row 1 Column 3, notes 1')).toBeTruthy();
+  });
 });

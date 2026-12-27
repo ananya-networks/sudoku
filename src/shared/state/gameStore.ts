@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { getModePool } from '../data/catalog';
 import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
 import {
-  applyFastPencil,
   canEraseSelectedCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
@@ -102,6 +101,7 @@ export async function hydrateFromPersistence(repository: SudokuPersistenceReposi
     selectedDigit: null,
     inputTooltip: null,
     pencilEnabled: snapshot.pencilEnabled,
+    autoNotesEnabled: false,
     mistakeLimitEnabled: snapshot.settings.mistakeLimitEnabled,
     mistakeLimit: snapshot.settings.mistakeLimit,
     soundEffectsEnabled: snapshot.settings.soundEffectsEnabled,
@@ -141,6 +141,7 @@ interface GameStore {
   selectedDigit: number | null;
   inputTooltip: InputTooltip | null;
   pencilEnabled: boolean;
+  autoNotesEnabled: boolean;
   mistakeLimitEnabled: boolean;
   mistakeLimit: number;
   soundEffectsEnabled: boolean;
@@ -285,6 +286,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   selectedDigit: null,
   inputTooltip: null,
   pencilEnabled: false,
+  autoNotesEnabled: false,
   mistakeLimitEnabled: true,
   mistakeLimit: DEFAULT_MISTAKE_LIMIT,
   soundEffectsEnabled: true,
@@ -320,6 +322,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       selectedDigit: null,
       inputTooltip: null,
       pencilEnabled: false,
+      autoNotesEnabled: false,
     });
 
     const previousMode =
@@ -357,6 +360,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       selectedDigit: null,
       inputTooltip: null,
       pencilEnabled: false,
+      autoNotesEnabled: false,
     });
     enqueuePersist((repo) => repo.saveActiveGame(nextSession, state.inputMode, false));
   },
@@ -370,6 +374,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       selectedDigit: null,
       inputTooltip: null,
       pencilEnabled: false,
+      autoNotesEnabled: false,
       progressByMode: nextProgress,
     });
 
@@ -612,23 +617,28 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   togglePencil: () => {
     const timedSession = getTimedSession(get);
-    set((state) => ({
-      pencilEnabled: !state.pencilEnabled,
-      selectedDigit: null,
-      inputTooltip: null,
-      activeSession: timedSession,
-    }));
+    set((state) => {
+      const nextPencilEnabled = !state.pencilEnabled;
+      return {
+        pencilEnabled: nextPencilEnabled,
+        autoNotesEnabled: nextPencilEnabled ? false : state.autoNotesEnabled,
+        selectedDigit: null,
+        inputTooltip: null,
+        activeSession: timedSession,
+      };
+    });
     persistSessionTransition(get());
   },
 
   autoNotes: () => {
-    const session = getTimedSession(get);
-    if (session) {
-      set({ activeSession: applyFastPencil(session), inputTooltip: null });
-      persistSessionTransition(get());
-    } else if (get().inputTooltip) {
-      set({ inputTooltip: null });
+    if (!get().activeSession) {
+      if (get().inputTooltip) set({ inputTooltip: null });
+      return;
     }
+    set((state) => ({
+      autoNotesEnabled: !state.autoNotesEnabled,
+      inputTooltip: null,
+    }));
   },
 
   eraseSelected: () => {

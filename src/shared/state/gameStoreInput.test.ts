@@ -369,4 +369,40 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(state.activeSession?.state.selectedCell).toEqual({ row: 0, column: 1 });
     expect(state.selectedDigit).toBe(2);
   });
+
+  it('toggles autoNotesEnabled in memory without modifying undoStack or manual session notes', () => {
+    // Add one manual pencil note at (0, 1).
+    useGameStore.getState().togglePencil();
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().tapDigit(2);
+    useGameStore.getState().togglePencil();
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
+    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
+
+    // Toggle Auto Notes ON: sets flag only, does not alter session.state.notes or undoStack.
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
+    expect(useGameStore.getState().activeSession?.state.notes[1]?.[3]).toEqual([]);
+    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
+
+    // Toggle Auto Notes OFF: clears flag, undoStack still unchanged.
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
+
+    // Turning Pencil ON automatically turns Auto Notes OFF.
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    useGameStore.getState().togglePencil();
+    expect(useGameStore.getState().pencilEnabled).toBe(true);
+    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+
+    // Restart / abandon resets autoNotesEnabled.
+    useGameStore.getState().togglePencil();
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    useGameStore.getState().restartActiveGame();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+  });
 });

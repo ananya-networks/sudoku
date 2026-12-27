@@ -1,7 +1,7 @@
 import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { canApplyAutoNotes, canEraseAction } from '../domain/sudoku/session';
+import { canEraseAction } from '../domain/sudoku/session';
 import { DIFFICULTY_MODES, type CellPosition, type DifficultyMode } from '../domain/sudoku/types';
 import { AppScreen } from '../shared/ui/AppScreen';
 import {
@@ -127,6 +127,7 @@ export default function GameRoute() {
   const selectedDigit = useGameStore((state) => state.selectedDigit);
   const inputTooltip = useGameStore((state) => state.inputTooltip);
   const pencilEnabled = useGameStore((state) => state.pencilEnabled);
+  const autoNotesEnabled = useGameStore((state) => state.autoNotesEnabled);
   const availableHints = useGameStore((state) => state.availableHints);
   const startNewGame = useGameStore((state) => state.startNewGame);
   const tapCell = useGameStore((state) => state.tapCell);
@@ -182,8 +183,6 @@ export default function GameRoute() {
     }, 2200);
     return () => clearTimeout(timer);
   }, [inputTooltip, clearInputTooltip]);
-
-  const hasAutoNotes = useMemo(() => (session ? canApplyAutoNotes(session) : false), [session]);
 
   const handleCellPress = useCallback(
     (cell: CellPosition) => {
@@ -290,6 +289,7 @@ export default function GameRoute() {
       boardWidth={boardWidth}
       numberScale={1}
       selectedDigit={selectedDigit}
+      autoNotesEnabled={autoNotesEnabled}
       colors={theme}
       onCellPress={handleCellPress}
     />
@@ -329,7 +329,8 @@ export default function GameRoute() {
             pencilDisabled={controlsLocked}
             eraseEnabled={hasErase && !paused}
             undoEnabled={hasUndo}
-            autoNotesEnabled={hasAutoNotes && !controlsLocked}
+            autoNotesSelected={autoNotesEnabled}
+            autoNotesEnabled={!controlsLocked}
             hintEnabled={availableHints > 0 && !controlsLocked}
             hintCount={availableHints}
             onAction={gameControl}

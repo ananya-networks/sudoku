@@ -431,5 +431,15 @@ describe('SQLite local persistence and store hydration', () => {
     }
     await flushPersistence();
     expect(saveActiveGameSpy).not.toHaveBeenCalled();
+
+    // Toggling Auto Notes ON stays in memory only: does not write to SQLite and resets to false on relaunch.
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    await flushPersistence();
+    expect(saveActiveGameSpy).not.toHaveBeenCalled();
+
+    resetInMemoryStore();
+    await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
+    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
   });
 });

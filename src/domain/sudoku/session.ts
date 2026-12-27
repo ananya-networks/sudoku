@@ -268,16 +268,30 @@ export function togglePencilNote(session: GameSession, cell: CellPosition, digit
   return pushUndoFrame(session, { ...session.state, notes });
 }
 
-function buildAutoNotesGrid(state: SudokuSessionState): NotesGrid {
-  const candidates = calculateCandidates(getBoardWithValidEntries(state), state.puzzle.geometry);
-  return state.notes.map((row, rowIndex) =>
-    row.map((_, columnIndex) => {
-      if (state.puzzle.givens[rowIndex]?.[columnIndex] !== null || state.entries[rowIndex]?.[columnIndex] !== null) {
+/** Compute live candidate notes for every empty editable cell without mutating session state. */
+export function getAutoNotesGrid(puzzle: SudokuPuzzle, entries: EntriesGrid): NotesGrid {
+  const validBoard = puzzle.givens.map((row, rowIndex) =>
+    row.map((given, columnIndex) => {
+      if (given !== null) {
+        return given;
+      }
+      const entry = entries[rowIndex]?.[columnIndex];
+      return entry?.validity === 'valid' ? entry.value : null;
+    }),
+  );
+  const candidates = calculateCandidates(validBoard, puzzle.geometry);
+  return puzzle.givens.map((row, rowIndex) =>
+    row.map((given, columnIndex) => {
+      if (given !== null || entries[rowIndex]?.[columnIndex] !== null) {
         return [];
       }
       return [...(candidates[rowIndex]?.[columnIndex] ?? [])];
     }),
   );
+}
+
+function buildAutoNotesGrid(state: SudokuSessionState): NotesGrid {
+  return getAutoNotesGrid(state.puzzle, state.entries);
 }
 
 /** Return true when Auto Notes can update at least one cell note. */
