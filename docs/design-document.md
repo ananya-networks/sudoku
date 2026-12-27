@@ -172,15 +172,15 @@ This section defines gameplay behavior independently from the presentation of th
     - *(When Pencil is on, see Section 4.4.)*
 - **Digit First:**
   - **Keypad availability & Pencil toggle:** Digits with `remaining === 0` are disabled in both Pencil off and Pencil on; toggling Pencil on or off keeps any active `selectedDigit`.
-  - **Tap keypad digit (when `remaining > 0`):** Selects or deselects `selectedDigit`, clears `selectedCell`, and highlights all valid cells matching `selectedDigit` on the board when selected.
+  - **Tap keypad digit (when `remaining > 0`):** Sets `selectedDigit` to the tapped digit (does not toggle off when tapping the already-selected digit), clears `selectedCell`, and highlights all valid cells matching `selectedDigit` on the board.
   - **Tap cell with no digit selected (`selectedDigit === null`):**
     - Empty or notes: selects the cell and highlights its peers (`selectedDigit` stays `null`).
-    - Valid value (clue or valid player entry): selects the cell, highlights its peers and matching valid digits, and keeps `selectedDigit` `null`.
+    - Valid value (clue or valid player entry): selects the cell, highlights its peers and matching valid digits, and sets `selectedDigit` to that cell's digit when placements remain (`remaining > 0`), or leaves `selectedDigit` `null` when `remaining === 0` (Pencil off or on).
     - Invalid value: erases the invalid value directly without refunding the mistake or score penalty and keeps `selectedDigit` `null`.
   - **Tap cell with a digit selected (`selectedDigit !== null`):**
     - Empty or notes (Pencil off): enters `selectedDigit` (clears `selectedDigit` to `null` if that places the 9th valid occurrence, otherwise keeps `selectedDigit` selected).
     - Empty or notes (Pencil on): toggles `selectedDigit` in the cell's notes (subject to Pencil duplicate rules in Section 4.4).
-    - Valid value (clue or valid player entry): never overwrites it; selects that cell (highlighting its peers and matching valid digits) and sets `selectedDigit` to `null`.
+    - Valid value (clue or valid player entry): never overwrites it; selects that cell (highlighting its peers and matching valid digits) and sets `selectedDigit` to that cell's digit when placements remain (`remaining > 0`), or sets `selectedDigit` to `null` when `remaining === 0` (Pencil off or on).
     - Invalid value (`selectedDigit === invalidValue`): erases the invalid value directly and sets `selectedDigit` to `null`.
     - Invalid value (`selectedDigit !== invalidValue`, Pencil off): replaces the invalid value directly with `selectedDigit` (clears `selectedDigit` to `null` only if its 9th valid occurrence was placed).
     - Invalid value (`selectedDigit !== invalidValue`, Pencil on): runs Pencil duplicate validation first; if conflict-free, clears the invalid entry and adds `selectedDigit` as a note in one atomic undo step (see Section 4.4).
