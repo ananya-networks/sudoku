@@ -78,6 +78,11 @@ function withCurrentElapsedSeconds(session: GameSession, now = Date.now()): Game
   };
 }
 
+function getTimedSession(get: () => GameStore, now = Date.now()): GameSession | null {
+  const session = get().activeSession;
+  return session ? withCurrentElapsedSeconds(session, now) : null;
+}
+
 let persistenceRepository: SudokuPersistenceRepository | null = null;
 
 export function setPersistenceRepository(repository: SudokuPersistenceRepository | null): void {
@@ -400,13 +405,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   setMistakeLimitEnabled: (mistakeLimitEnabled) => {
     const now = Date.now();
+    const timedSession = getTimedSession(get, now);
     set((state) => {
       const limit = mistakeLimitEnabled ? state.mistakeLimit : null;
       return {
         mistakeLimitEnabled,
-        activeSession: state.activeSession
-          ? applyMistakeLimit(withCurrentElapsedSeconds(state.activeSession, now), limit, now)
-          : null,
+        activeSession: timedSession ? applyMistakeLimit(timedSession, limit, now) : null,
       };
     });
     const nextState = get();
@@ -431,12 +435,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setInputMode: (inputMode) => {
-    set((state) => ({
+    set({
       inputMode,
       selectedDigit: null,
       inputTooltip: null,
-      activeSession: state.activeSession ? withCurrentElapsedSeconds(state.activeSession) : null,
-    }));
+      activeSession: getTimedSession(get),
+    });
     const nextState = get();
     const active = nextState.activeSession;
     enqueuePersist((repo) =>
@@ -452,7 +456,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setSelectedDigit: (selectedDigit) => set({ selectedDigit }),
 
   tapCell: (cell) => {
-    const session = get().activeSession;
+    const now = Date.now();
+    const session = getTimedSession(get, now);
     if (!session) return;
     const { inputMode, selectedDigit, pencilEnabled } = get();
     const given = session.state.puzzle.givens[cell.row]?.[cell.column];
@@ -467,7 +472,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       (entry === null || (entry.validity === 'invalid' && entry.value !== selectedDigit));
 
     if (editable && entry?.validity === 'invalid' && !canEnterDigitFirst) {
-      const nextSession = eraseCell(withCurrentElapsedSeconds(session), cell);
+      const nextSession = eraseCell(session, cell);
       set({
         activeSession: nextSession,
         selectedDigit: pencilEnabled ? null : selectedDigit,
@@ -478,9 +483,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     if (canEnterDigitFirst) {
-      const now = Date.now();
-      const timedSession = withCurrentElapsedSeconds(session, now);
-      const enteredSession = enterValue(timedSession, cell, selectedDigit, now);
+      const enteredSession = enterValue(session, cell, selectedDigit, now);
       const nextSelectedDigit = resolveNextSelectedDigit(enteredSession, selectedDigit);
       const nextSession = nextSelectedDigit !== selectedDigit ? selectCell(enteredSession, null) : enteredSession;
       if (nextSession.state.completion.status !== 'in-progress') {
@@ -502,7 +505,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
-    const nextSession = selectCell(withCurrentElapsedSeconds(session), cell);
+    const nextSession = selectCell(session, cell);
     if (inputMode === 'digit-first' && !pencilEnabled) {
       const validDigit = given ?? (entry?.validity === 'valid' ? entry.value : null);
       if (validDigit !== null) {
@@ -526,7 +529,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   tapDigit: (digit) => {
-    const session = get().activeSession;
+    const now = Date.now();
+    const session = getTimedSession(get, now);
     if (!session) return;
     const { inputMode, pencilEnabled } = get();
     const selectedCell = session.state.selectedCell;
@@ -562,7 +566,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           }));
           return;
         }
-        const nextSession = togglePencilNote(withCurrentElapsedSeconds(session), selectedCell, digit);
+        const nextSession = togglePencilNote(session, selectedCell, digit);
         set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
         persistSessionTransition(get());
         return;
@@ -579,9 +583,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         return;
       }
 
-      const now = Date.now();
-      const timedSession = withCurrentElapsedSeconds(session, now);
-      const nextSession = enterValue(timedSession, selectedCell, digit, now);
+      const nextSession = enterValue(session, selectedCell, digit, now);
       if (nextSession.state.completion.status !== 'in-progress') {
         stopTimerTracking(now);
       }
@@ -602,7 +604,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
 
     const nextSelectedDigit = get().selectedDigit === digit ? null : digit;
-    const nextSession = selectCell(withCurrentElapsedSeconds(session), null);
+    const nextSession = selectCell(session, null);
     set({
       activeSession: nextSession,
       selectedDigit: nextSelectedDigit,
@@ -612,19 +614,20 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   togglePencil: () => {
+    const timedSession = getTimedSession(get);
     set((state) => ({
       pencilEnabled: !state.pencilEnabled,
       selectedDigit: null,
       inputTooltip: null,
-      activeSession: state.activeSession ? withCurrentElapsedSeconds(state.activeSession) : null,
+      activeSession: timedSession,
     }));
     persistSessionTransition(get());
   },
 
   autoNotes: () => {
-    const session = get().activeSession;
+    const session = getTimedSession(get);
     if (session) {
-      set({ activeSession: applyFastPencil(withCurrentElapsedSeconds(session)), inputTooltip: null });
+      set({ activeSession: applyFastPencil(session), inputTooltip: null });
       persistSessionTransition(get());
     } else if (get().inputTooltip) {
       set({ inputTooltip: null });
@@ -632,7 +635,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   eraseSelected: () => {
-    const session = get().activeSession;
+    const session = getTimedSession(get);
     if (!session) return;
     const { inputMode, pencilEnabled } = get();
     const targetCell = canEraseSelectedCell(session.state)
@@ -641,7 +644,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         ? findInvalidEntryCell(session.state)
         : null;
     if (targetCell) {
-      set({ activeSession: eraseCell(withCurrentElapsedSeconds(session), targetCell), inputTooltip: null });
+      set({ activeSession: eraseCell(session, targetCell), inputTooltip: null });
       persistSessionTransition(get());
     } else if (get().inputTooltip) {
       set({ inputTooltip: null });
@@ -649,9 +652,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   undo: () => {
-    const session = get().activeSession;
+    const session = getTimedSession(get);
     if (session) {
-      set({ activeSession: undoLastAction(withCurrentElapsedSeconds(session)), inputTooltip: null });
+      set({ activeSession: undoLastAction(session), inputTooltip: null });
       persistSessionTransition(get());
     } else if (get().inputTooltip) {
       set({ inputTooltip: null });
@@ -659,14 +662,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   smartHint: () => {
-    const state = get();
-    const session = state.activeSession;
-    if (!session) return;
     const now = Date.now();
-    const timedSession = withCurrentElapsedSeconds(session, now);
+    const session = getTimedSession(get, now);
+    if (!session) return;
+    const state = get();
     const result = applySmartHint(
-      { ...timedSession, availableHints: state.hintInventory.balance },
-      timedSession.state.selectedCell,
+      { ...session, availableHints: state.hintInventory.balance },
+      session.state.selectedCell,
       now,
     );
     if (!result.hint) {
