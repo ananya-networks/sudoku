@@ -391,4 +391,45 @@ describe('SQLite local persistence and store hydration', () => {
       nowSpy.mockRestore();
     }
   });
+
+  it('does not queue SQLite writes on pure cell or digit-first keypad selection taps', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    const saveActiveGameSpy = jest.spyOn(repo, 'saveActiveGame');
+    await hydrateFromPersistence(repo);
+
+    expect(useGameStore.getState().startNewGame('easy')).toBe(true);
+    await flushPersistence();
+    saveActiveGameSpy.mockClear();
+
+    const givens = useGameStore.getState().activeSession!.state.puzzle.givens;
+    const emptyCell = findFirstEditableEmptyCell(givens);
+    let givenCell: { row: number; column: number } | null = null;
+    for (let row = 0; row < 9 && !givenCell; row += 1) {
+      for (let column = 0; column < 9; column += 1) {
+        if (givens[row]?.[column] !== null) {
+          givenCell = { row, column };
+          break;
+        }
+      }
+    }
+
+    // Cell-first selection tap should not write to SQLite.
+    useGameStore.getState().tapCell(emptyCell);
+    await flushPersistence();
+    expect(saveActiveGameSpy).not.toHaveBeenCalled();
+
+    // Switch to digit-first (persists mode change once), then verify pure keypad/given selection taps do not write.
+    useGameStore.getState().setInputMode('digit-first');
+    await flushPersistence();
+    expect(saveActiveGameSpy).toHaveBeenCalledTimes(1);
+    saveActiveGameSpy.mockClear();
+
+    useGameStore.getState().tapDigit(1);
+    useGameStore.getState().tapDigit(1);
+    if (givenCell) {
+      useGameStore.getState().tapCell(givenCell);
+    }
+    await flushPersistence();
+    expect(saveActiveGameSpy).not.toHaveBeenCalled();
+  });
 });

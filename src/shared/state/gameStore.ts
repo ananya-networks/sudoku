@@ -515,7 +515,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           selectedDigit: remaining > 0 ? validDigit : null,
           inputTooltip: null,
         });
-        persistSessionTransition(get());
         return;
       }
     }
@@ -525,7 +524,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       selectedDigit: pencilEnabled ? null : get().selectedDigit,
       inputTooltip: null,
     });
-    persistSessionTransition(get());
   },
 
   tapDigit: (digit) => {
@@ -610,7 +608,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       selectedDigit: nextSelectedDigit,
       inputTooltip: null,
     });
-    persistSessionTransition(get());
   },
 
   togglePencil: () => {
