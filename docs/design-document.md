@@ -158,27 +158,59 @@ This section defines gameplay behavior independently from the presentation of th
 
 ### 4.3 Board input and entry validation
 
-- **Cell First** is the default (configurable in Settings or via the gameplay toggle). Select an empty editable cell, then select a keypad digit to enter it; clues and valid player entries cannot be overwritten directly (erase or undo first), and after entering a digit or toggling a pencil note in Cell First, no keypad digit remains highlighted/selected. Tapping a keypad digit with no cell or a clue selected shows a `"Select an empty cell first"` tooltip without selecting a keypad digit; tapping a keypad digit while a valid player entry is selected is ignored silently without showing a tooltip.
-- **Digit First:** when Pencil is off, select a keypad digit, then tap an empty cell to enter it. With no keypad digit selected, tapping an empty cell selects it. Tapping a cell that contains a valid digit (clue or valid entry) does not overwrite it; instead it selects that cell and updates the selected keypad digit to that digit when placements remain for it (otherwise clears keypad selection). Tapping a keypad digit highlights all valid cells matching that digit without setting a selected cell.
-- Tapping a cell that contains an invalid entry removes the invalid value and selects that cell without refunding the mistake or score penalty — except in Digit First (when Pencil is off) when a different keypad digit is selected (`selectedDigit !== null` and different from the cell's invalid value), in which case tapping replaces the invalid value directly with `selectedDigit`.
-- Selecting any cell (empty or filled) highlights its row, column, and 3×3 box peers.
-- Selecting a filled cell containing a valid digit highlights every matching digit on the board, including matches outside the selected row and column.
-- Show givens in the primary text color and valid entered digits in the theme accent color. Show an incorrect or duplicate entry in an error/warning color and animate matching conflicting digits in its row, column, or 3×3 box when present. For a cell-only invalid entry, animate the entered cell.
-- An entered value is invalid if it duplicates a value in the same row, column, or 3×3 box, or if it cannot appear in that cell in any valid completion compatible with the current board.
-- A value with no duplicate that is allowed by at least one compatible valid completion is valid, even when it differs from the stored canonical solution.
-- Invalid values count as mistakes. Score effects are specified in [`scoring-streak.md`](./scoring-streak.md); mistake-limit effects are specified in Section 4.7.
+- **Cell First** (default, configurable in Settings or via the gameplay toggle):
+  - **Keypad availability:** Digits with `remaining === 0` are disabled in both Pencil off and Pencil on.
+  - **Tap cell (Pencil off or on):**
+    - Empty or notes: selects the cell and highlights its row, column, and 3×3 box peers.
+    - Valid value (clue or valid player entry): selects the cell and highlights its peers and all matching valid digits on the board without overwriting it.
+    - Invalid value: keeps the invalid value in place (does not auto-erase; use Erase, Undo, or enter a replacement digit to clear it), selects the cell with a distinct selected cue alongside the error state, highlights its peers and matching digits, and animates the selected invalid cell together with any conflicting peer(s).
+  - **Tap keypad digit (when `remaining > 0`):**
+    - No cell selected (`selectedCell === null`): shows the `"Select an empty cell first"` tooltip without selecting a keypad digit.
+    - Valid filled cell selected (clue or valid player entry): silently ignored (no tooltip, no change).
+    - Empty or notes cell selected (Pencil off): enters the digit without keeping `selectedDigit` selected.
+    - Invalid cell selected (Pencil off): replaces the invalid value with the tapped digit without keeping `selectedDigit` selected.
+    - *(When Pencil is on, see Section 4.4.)*
+- **Digit First:**
+  - **Keypad availability & Pencil toggle:** Digits with `remaining === 0` are disabled in both Pencil off and Pencil on; toggling Pencil on or off keeps any active `selectedDigit`.
+  - **Tap keypad digit (when `remaining > 0`):** Selects or deselects `selectedDigit`, clears `selectedCell`, and highlights all valid cells matching `selectedDigit` on the board when selected.
+  - **Tap cell with no digit selected (`selectedDigit === null`):**
+    - Empty or notes: selects the cell and highlights its peers (`selectedDigit` stays `null`).
+    - Valid value (clue or valid player entry): selects the cell, highlights its peers and matching valid digits, and keeps `selectedDigit` `null`.
+    - Invalid value: erases the invalid value directly without refunding the mistake or score penalty and keeps `selectedDigit` `null`.
+  - **Tap cell with a digit selected (`selectedDigit !== null`):**
+    - Empty or notes (Pencil off): enters `selectedDigit` (clears `selectedDigit` to `null` if that places the 9th valid occurrence, otherwise keeps `selectedDigit` selected).
+    - Empty or notes (Pencil on): toggles `selectedDigit` in the cell's notes (subject to Pencil duplicate rules in Section 4.4).
+    - Valid value (clue or valid player entry): never overwrites it; selects that cell (highlighting its peers and matching valid digits) and sets `selectedDigit` to `null`.
+    - Invalid value (`selectedDigit === invalidValue`): erases the invalid value directly and sets `selectedDigit` to `null`.
+    - Invalid value (`selectedDigit !== invalidValue`, Pencil off): replaces the invalid value directly with `selectedDigit` (clears `selectedDigit` to `null` only if its 9th valid occurrence was placed).
+    - Invalid value (`selectedDigit !== invalidValue`, Pencil on): runs Pencil duplicate validation first; if conflict-free, clears the invalid entry and adds `selectedDigit` as a note in one atomic undo step (see Section 4.4).
+- **Highlighting, colors, and validity rules:**
+  - Selecting any cell (empty, valid filled, or invalid) highlights its row, column, and 3×3 box peers.
+  - Selecting a filled cell (valid or invalid) highlights matching digits on the board, including matches outside the selected row and column.
+  - Show givens in the primary text color and valid entered digits in the theme accent color. Show an incorrect or duplicate entry in an error/warning color (preserving a distinct selected cue when that invalid cell is selected) and animate the entered/selected invalid cell together with any matching conflicting digits in its row, column, or 3×3 box. For a cell-only invalid entry, animate the entered/selected invalid cell.
+  - An entered value is invalid if it duplicates a value in the same row, column, or 3×3 box, or if it cannot appear in that cell in any valid completion compatible with the current board.
+  - A value with no duplicate that is allowed by at least one compatible valid completion is valid, even when it differs from the stored canonical solution.
+  - Invalid values count as mistakes. Score effects are specified in [`scoring-streak.md`](./scoring-streak.md); mistake-limit effects are specified in Section 4.7.
 
 ### 4.4 Pencil notes and candidate behavior
 
-- When Pencil is active (in either Cell First or Digit First), input uses Cell First selection: select an editable empty cell, then tap a keypad digit to add or remove that digit as a note without keeping the keypad digit selected. Adding a pencil digit checks for duplicates against givens and valid player entries in the same row, column, or box; if a duplicate exists, the note is not added and the conflicting peer cell(s) animate without counting a mistake, resetting streak, or pushing an undo step. Removing an existing note is always allowed. Tapping a keypad digit with no eligible empty/editable cell selected shows a `"Select an empty cell first"` tooltip without selecting a keypad digit.
-- Auto Notes is an in-memory toggle (default off, not persisted across app relaunches and not pushed to Undo) that overlays possible candidate notes in every empty editable cell using smaller text without modifying manual Pencil notes. Toggling Auto Notes off hides the candidate overlay and restores manual Pencil notes; toggling Pencil on turns Auto Notes off; Auto Notes and Pencil are disabled while Auto Complete is running.
-- When Pencil is turned off and a value is committed, clear notes from the selected cell.
-- After a valid entry, remove that digit from notes in peer cells in the same row, column, or box. After an invalid entry, retain the digit in peer notes.
+- **Cell First + Pencil on:** Select an editable cell (empty, notes, or invalid) and tap a keypad digit to toggle that digit as a note without keeping `selectedDigit` selected (`selectedCell === null` shows `"Select an empty cell first"`; a valid filled cell is silently ignored).
+- **Digit First + Pencil on:** Select a keypad digit (`selectedDigit`), then tap editable cells without a valid digit (empty, notes, or invalid) to toggle that digit as a note.
+- **Duplicate validation on add:**
+  - Adding a pencil digit checks for duplicates against givens and valid player entries in the same row, column, or 3×3 box.
+  - If a conflict exists: the note is not added, any existing invalid entry on that cell is left untouched, and the target cell plus conflicting peer cell(s) animate without counting a mistake, resetting streak, or pushing an undo step.
+  - If conflict-free on a cell holding an invalid entry: clearing the invalid entry and adding the note are recorded together as one single undo step.
+- **Removing an existing note:** Always allowed.
+- **Keypad disabled state:** Digits with `remaining === 0` remain disabled on the keypad even when Pencil is on.
+- **Note cleanup on value entry:**
+  - When a value is committed with Pencil off, clear notes from that cell.
+  - After a valid entry, remove that digit from notes in peer cells in the same row, column, or 3×3 box. After an invalid entry, retain the digit in peer notes.
+- **Auto Notes:** In-memory toggle (default off, not persisted across app relaunches and not pushed to Undo) that overlays possible candidate notes in every empty editable cell using smaller text without modifying manual Pencil notes. Toggling Auto Notes off hides the candidate overlay and restores manual Pencil notes; toggling Pencil on turns Auto Notes off; Auto Notes and Pencil are disabled while Auto Complete is running.
 
 ### 4.5 Erase
 
-- Erase clears the selected editable cell and its notes.
-- In Digit First (when Pencil is off), if no erasable cell is selected and at least one editable cell has an invalid entry, Erase stays enabled and removes the value from an invalid cell.
+- **Selected cell (Cell First or Digit First, Pencil off or on):** Clears any non-given selected cell — removing valid player entries, invalid entries, and manual notes. Given clues cannot be erased.
+- **Digit First fallback (Pencil off or on):** When no erasable cell is selected and at least one editable cell has an invalid entry, Erase remains enabled and clears the last invalid cell (most recently entered invalid cell, falling back to board order if entry order is unavailable).
 
 ### 4.6 Undo
 
