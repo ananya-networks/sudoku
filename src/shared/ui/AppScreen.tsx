@@ -16,6 +16,7 @@ type AppScreenProps = PropsWithChildren<{
   backgroundGradient?: LinearGradientProps['colors'];
   backgroundGradientLocations?: LinearGradientProps['locations'];
   contentGap?: number;
+  contentPaddingHorizontal?: number;
 }>;
 
 export function AppScreen({
@@ -27,13 +28,14 @@ export function AppScreen({
   backgroundGradient,
   backgroundGradientLocations = defaultPageGradientLocations,
   contentGap = spacing.md,
+  contentPaddingHorizontal = spacing.md,
 }: AppScreenProps) {
   const themeId = useGameStore((state) => state.theme);
   const activeTheme = colors ?? themes[themeId];
   const resolvedGradient = backgroundGradient ?? activeTheme.pageGradient;
   const resolvedBackgroundColor =
     backgroundColor ?? resolvedGradient[resolvedGradient.length - 1] ?? activeTheme.background;
-  const contentStyle = [styles.content, { gap: contentGap }];
+  const contentStyle = [styles.content, { gap: contentGap, paddingHorizontal: contentPaddingHorizontal }];
 
   return (
     <View style={[styles.safeArea, { backgroundColor: resolvedBackgroundColor }]}>

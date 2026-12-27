@@ -283,7 +283,7 @@ export default function GameRoute() {
     );
   }
 
-  const boardWidth = Math.max(280, Math.min(width - spacing.md * 2, 620));
+  const boardWidth = Math.max(280, Math.min(width - spacing.xs * 2, 620));
   const boardElement = (
     <SudokuBoard9x9
       session={session}
@@ -297,7 +297,7 @@ export default function GameRoute() {
 
   return (
     <View style={styles.screenRoot}>
-      <AppScreen colors={theme} contentGap={spacing.xs}>
+      <AppScreen colors={theme} contentGap={spacing.xs} contentPaddingHorizontal={spacing.xs}>
         <GameHeader
           difficulty={session.state.puzzle.difficulty}
           level={levelsByMode[session.state.puzzle.difficulty]}
@@ -309,7 +309,7 @@ export default function GameRoute() {
           <ConnectedGameStatus paused={paused} isFocused={isFocused} colors={theme} onTogglePause={handleTogglePause} />
           {paused ? (
             <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
-          ) : width < 344 ? (
+          ) : width < 288 ? (
             <ScrollView
               horizontal
               style={styles.horizontalBoardScroll}
