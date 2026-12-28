@@ -24,6 +24,8 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   { id: 'midnight', label: 'Midnight', subtitle: 'Navy & Cyan' },
   { id: 'warm-cream', label: 'Warm Cream', subtitle: 'Cream & Amber' },
   { id: 'sage', label: 'Sage', subtitle: 'Sage & Forest' },
+  { id: 'rose', label: 'Rose', subtitle: 'Blush & Berry' },
+  { id: 'lavender', label: 'Lavender', subtitle: 'Lilac & Violet' },
 ];
 
 export function SettingsIconButton({

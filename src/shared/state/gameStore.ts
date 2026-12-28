@@ -33,7 +33,7 @@ const initialProgress = Object.fromEntries(
   DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
 ) as Record<DifficultyMode, DifficultyProgress>;
 const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
-const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
+const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage', 'rose', 'lavender'];
 export const ELAPSED_PERSIST_INTERVAL_SECONDS = 15;
 
 let accumulatedTimeMs = 0;

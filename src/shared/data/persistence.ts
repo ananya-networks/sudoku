@@ -100,7 +100,7 @@ interface ActiveGameRow {
   hints_used: number;
 }
 
-const VALID_THEMES: readonly ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
+const VALID_THEMES: readonly ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage', 'rose', 'lavender'];
 
 export function toPersistedInputMode(mode: InputMode): PersistedInputMode {
   return mode === 'digit-first' ? 'number_first' : 'cell_first';
