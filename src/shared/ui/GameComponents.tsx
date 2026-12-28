@@ -113,6 +113,10 @@ export function GameStatus({
   );
 }
 
+const CELL_POSITIONS_9X9: readonly (readonly CellPosition[])[] = Array.from({ length: 9 }, (_, row) =>
+  Array.from({ length: 9 }, (_, column) => ({ row, column })),
+);
+
 export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   session,
   boardWidth,
@@ -170,7 +174,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
       {state.puzzle.givens.map((row, rowIndex) => (
         <View key={rowIndex} style={styles.boardRow}>
           {row.map((given, columnIndex) => {
-            const position = { row: rowIndex, column: columnIndex };
+            const position = CELL_POSITIONS_9X9[rowIndex]?.[columnIndex] ?? { row: rowIndex, column: columnIndex };
             const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
             const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
             const value = given ?? entry?.value ?? null;
