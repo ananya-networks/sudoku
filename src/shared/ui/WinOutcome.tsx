@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowRight, Lightbulb, Target, Timer, Trophy, X } from 'lucide-react-native';
+import { ArrowRight, Lightbulb, Star, Target, Timer, Trophy, X } from 'lucide-react-native';
 import { getSessionAccuracy, type GameSession } from '../../domain/sudoku/session';
 import type { DifficultyMode } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
@@ -92,86 +92,108 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
       </View>
 
       <View style={styles.cardsStack}>
-        <View style={[styles.primaryStatCard, cardSurfaceStyle]}>
-          <View style={styles.statTextColumn}>
-            <Text style={[styles.cardEyebrow, { color: colors.textSecondary }]}>TIME</Text>
-            <Text style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}>
-              {formatTime(state.elapsedSeconds)}
-            </Text>
+        <View style={[styles.primaryStatsCard, cardSurfaceStyle]}>
+          <View style={styles.primaryStatHalf}>
+            <View style={styles.statTextColumn}>
+              <Text style={[styles.cardEyebrow, { color: colors.textSecondary }]}>TIME</Text>
+              <Text
+                style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                {formatTime(state.elapsedSeconds)}
+              </Text>
+            </View>
+            <View style={[styles.statBadgeCircle, { backgroundColor: winColors.pillBg }]}>
+              <Timer size={22} color={winColors.headline} strokeWidth={2} />
+            </View>
           </View>
-          <View style={[styles.statBadgeCircle, { backgroundColor: winColors.pillBg }]}>
-            <Timer size={26} color={winColors.headline} strokeWidth={2} />
-          </View>
-        </View>
 
-        <View style={[styles.primaryStatCard, cardSurfaceStyle]}>
-          <View style={styles.statTextColumn}>
-            <Text style={[styles.cardEyebrow, { color: colors.textSecondary }]}>SCORE</Text>
-            <Text style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}>
-              {state.score.toLocaleString()}
-            </Text>
-          </View>
-          <View style={[styles.statBadgeCircle, { backgroundColor: `${colors.difficultyAccents.medium}22` }]}>
-            <Trophy size={24} color={colors.difficultyAccents.medium} strokeWidth={2} />
+          <View style={[styles.primaryStatDivider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.primaryStatHalf}>
+            <View style={styles.statTextColumn}>
+              <Text style={[styles.cardEyebrow, { color: colors.textSecondary }]}>SCORE</Text>
+              <Text
+                style={[styles.primaryStatValue, styles.tabularText, { color: colors.textPrimary }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                {state.score.toLocaleString()}
+              </Text>
+            </View>
+            <View style={[styles.statBadgeCircle, { backgroundColor: `${colors.difficultyAccents.medium}22` }]}>
+              <Trophy size={22} color={colors.difficultyAccents.medium} strokeWidth={2} />
+            </View>
           </View>
         </View>
 
         <View style={[styles.metricsCard, cardSurfaceStyle]}>
           <View style={styles.metricColumn}>
             <View style={[styles.metricIconCircle, { backgroundColor: winColors.pillBg }]}>
-              <Target size={16} color={winColors.headline} strokeWidth={2.2} />
+              <Target size={18} color={winColors.headline} strokeWidth={2.2} />
             </View>
-            <View style={styles.metricTextGroup}>
-              <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>{accuracy}%</Text>
-              <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                Accuracy
-              </Text>
-            </View>
+            <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>{accuracy}%</Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+              Accuracy
+            </Text>
           </View>
 
           <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
 
           <View style={styles.metricColumn}>
             <View style={[styles.metricIconCircle, { backgroundColor: `${colors.error}1A` }]}>
-              <X size={16} color={colors.error} strokeWidth={2.5} />
+              <X size={18} color={colors.error} strokeWidth={2.5} />
             </View>
-            <View style={styles.metricTextGroup}>
-              <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>
-                {state.mistakes}
-              </Text>
-              <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                Mistakes
-              </Text>
-            </View>
+            <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>
+              {state.mistakes}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+              Mistakes
+            </Text>
           </View>
 
           <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
 
           <View style={styles.metricColumn}>
             <View style={[styles.metricIconCircle, { backgroundColor: `${colors.difficultyAccents.medium}22` }]}>
-              <Lightbulb size={16} color={colors.difficultyAccents.medium} strokeWidth={2.2} />
+              <Lightbulb size={18} color={colors.difficultyAccents.medium} strokeWidth={2.2} />
             </View>
-            <View style={styles.metricTextGroup}>
-              <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>
-                {state.hintsUsed}
-              </Text>
-              <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                Hints Used
-              </Text>
-            </View>
+            <Text style={[styles.metricValue, styles.tabularText, { color: colors.textPrimary }]}>
+              {state.hintsUsed}
+            </Text>
+            <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+              Hints Used
+            </Text>
           </View>
         </View>
       </View>
 
       {state.bonusScore > 0 && (
         <View
-          style={styles.bonusCallout}
-          accessibilityLabel={`Bonus +${state.bonusScore.toLocaleString()} points added to score`}
+          style={[
+            styles.bonusBanner,
+            {
+              backgroundColor: `${colors.difficultyAccents.medium}1C`,
+              borderColor: `${colors.difficultyAccents.medium}66`,
+            },
+          ]}
+          accessibilityLabel={`Bonus: +${state.bonusScore.toLocaleString()} pts added to score`}
         >
-          <Text style={[styles.bonusPoints, styles.tabularText, { color: colors.difficultyAccents.medium }]}>
-            +{state.bonusScore.toLocaleString()} PTS
+          <Star
+            size={20}
+            color={colors.difficultyAccents.medium}
+            fill={colors.difficultyAccents.medium}
+            strokeWidth={1.8}
+          />
+          <Text style={[styles.bonusText, styles.tabularText, { color: colors.textPrimary }]}>
+            <Text style={[styles.bonusHighlight, { color: colors.difficultyAccents.medium }]}>
+              Bonus: +{state.bonusScore.toLocaleString()} pts
+            </Text>{' '}
+            added to score
           </Text>
-          <Text style={[styles.bonusSubtitle, { color: colors.textSecondary }]}>Added to Score</Text>
         </View>
       )}
 
@@ -200,7 +222,6 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
 const styles = StyleSheet.create({
   heroSection: {
     alignItems: 'center',
-    paddingTop: spacing.xs,
     gap: spacing.xs,
   },
   trophyWrap: {
@@ -234,20 +255,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cardsStack: {
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+    gap: spacing.md,
   },
-  primaryStatCard: {
+  primaryStatsCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
     borderWidth: borderWidths.thin,
     borderRadius: radii.card,
     ...shadows.card,
   },
+  primaryStatHalf: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  primaryStatDivider: {
+    width: borderWidths.thin,
+    height: 44,
+    marginHorizontal: spacing.xs,
+  },
   statTextColumn: {
     gap: spacing.xxs,
+    minWidth: 0,
+    flexShrink: 1,
   },
   cardEyebrow: {
     ...typography.eyebrow,
@@ -257,17 +293,18 @@ const styles = StyleSheet.create({
     ...typography.statValue,
   },
   statBadgeCircle: {
-    width: sizes.touchTarget,
-    height: sizes.touchTarget,
+    width: 44,
+    height: 44,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   metricsCard: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     borderWidth: borderWidths.thin,
     borderRadius: radii.card,
     ...shadows.card,
@@ -275,56 +312,50 @@ const styles = StyleSheet.create({
   metricColumn: {
     flex: 1,
     minWidth: 0,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.xxs,
   },
   metricIconCircle: {
-    width: 30,
-    height: 30,
+    width: 38,
+    height: 38,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    flexShrink: 0,
-  },
-  metricTextGroup: {
-    minWidth: 0,
-    flexShrink: 1,
+    marginBottom: spacing.xxs,
   },
   metricValue: {
     ...typography.metricValue,
+    textAlign: 'center',
   },
   metricLabel: {
-    ...typography.micro,
+    ...typography.caption,
+    textAlign: 'center',
   },
   metricDivider: {
     width: borderWidths.thin,
-    height: 30,
+    height: 64,
   },
   tabularText: {
     fontVariant: ['tabular-nums'],
   },
-  bonusCallout: {
+  bonusBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    gap: spacing.xxs,
+    borderRadius: radii.button,
+    borderWidth: borderWidths.thin,
   },
-  bonusPoints: {
-    ...typography.display,
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    textAlign: 'center',
+  bonusText: {
+    ...typography.body,
+    flexShrink: 1,
   },
-  bonusSubtitle: {
-    ...typography.bodyStrong,
-    fontSize: 15,
-    lineHeight: 20,
-    textAlign: 'center',
+  bonusHighlight: {
+    fontWeight: '700',
   },
   ctaWrap: {
     marginTop: 'auto',

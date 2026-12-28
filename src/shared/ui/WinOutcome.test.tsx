@@ -48,7 +48,7 @@ function createWonSession({
 }
 
 describe('WinOutcomeView', () => {
-  const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
+  const themeIds: ThemeId[] = Object.keys(themes) as ThemeId[];
 
   it.each(themeIds)('renders win summary, Next Puzzle, and bottom tabs for %s theme', async (themeId) => {
     const onNextPuzzle = jest.fn();
@@ -72,8 +72,8 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('01:03')).toBeTruthy();
     expect(screen.getByText('SCORE')).toBeTruthy();
     expect(screen.getByText('155')).toBeTruthy();
-    expect(screen.getByText('+50 PTS')).toBeTruthy();
-    expect(screen.getByText('Added to Score')).toBeTruthy();
+    expect(screen.getByText('Bonus: +50 pts')).toBeTruthy();
+    expect(screen.getByText(/added to score/i)).toBeTruthy();
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('Accuracy')).toBeTruthy();
     expect(screen.getByText('Mistakes')).toBeTruthy();
@@ -115,8 +115,8 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('Beginner • Lv 3')).toBeTruthy();
     expect(screen.getByText('04:05')).toBeTruthy();
     expect(screen.getByText('95')).toBeTruthy();
-    expect(screen.queryByText(/PTS/)).toBeNull();
-    expect(screen.queryByText('Added to Score')).toBeNull();
+    expect(screen.queryByText(/Bonus:/i)).toBeNull();
+    expect(screen.queryByText(/added to score/i)).toBeNull();
     expect(screen.getByText('50%')).toBeTruthy();
     expect(screen.getByText('1')).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
