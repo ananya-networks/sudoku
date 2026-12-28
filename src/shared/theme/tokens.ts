@@ -45,6 +45,11 @@ export const themes = {
       expert: '#EAE0FA',
       extreme: '#FADDF2',
     },
+    selectedKey: {
+      background: '#ADCAFD',
+      border: '#1964EB',
+      text: '#0E42B3',
+    },
     win: {
       headline: '#1A56DB',
       pillBg: '#DCE8FD',
@@ -65,9 +70,9 @@ export const themes = {
     border: '#2F3E56',
     shadow: '#000000',
     disabled: '#788598',
-    selectedCell: '#134670',
-    peerCell: '#253449',
-    matchingCell: '#173A5A',
+    selectedCell: '#1B5E8A',
+    peerCell: '#263850',
+    matchingCell: '#2B4B70',
     error: '#FF707A',
     success: '#55C792',
     gridLine: '#2F3E56',
@@ -97,6 +102,11 @@ export const themes = {
       hard: '#4B242B',
       expert: '#2E2C54',
       extreme: '#41264D',
+    },
+    selectedKey: {
+      background: '#1B4D70',
+      border: '#38BDF8',
+      text: '#FFFFFF',
     },
     win: {
       headline: '#FFFFFF',
@@ -151,6 +161,11 @@ export const themes = {
       expert: '#F6D3D1',
       extreme: '#F5CADA',
     },
+    selectedKey: {
+      background: '#F6C076',
+      border: '#9E3B00',
+      text: '#8A3200',
+    },
     win: {
       headline: '#A63E00',
       pillBg: '#F4E1C8',
@@ -203,6 +218,11 @@ export const themes = {
       hard: '#EACFBA',
       expert: '#D0DBD0',
       extreme: '#E4CFD4',
+    },
+    selectedKey: {
+      background: '#95CCA9',
+      border: '#175738',
+      text: '#144D31',
     },
     win: {
       headline: '#15462E',
@@ -257,6 +277,11 @@ export const themes = {
       expert: '#EAE0FA',
       extreme: '#FADDF2',
     },
+    selectedKey: {
+      background: '#E4C4D0',
+      border: '#9F2B56',
+      text: '#7E254A',
+    },
     win: {
       headline: '#7E254A',
       pillBg: '#F2E1E7',
@@ -309,6 +334,11 @@ export const themes = {
       hard: '#FCE0D4',
       expert: '#EAE0FA',
       extreme: '#FADDF2',
+    },
+    selectedKey: {
+      background: '#D1C9F4',
+      border: '#5B3FD9',
+      text: '#4935B0',
     },
     win: {
       headline: '#4935B0',

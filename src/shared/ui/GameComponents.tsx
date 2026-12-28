@@ -504,8 +504,8 @@ export const DigitKeypad = memo(function DigitKeypad({
             style={({ pressed }) => [
               styles.digitKey,
               {
-                backgroundColor: selected ? colors.selectedCell : colors.surface,
-                borderColor: selected ? colors.accent : colors.border,
+                backgroundColor: selected ? colors.selectedKey.background : colors.surface,
+                borderColor: selected ? colors.selectedKey.border : colors.border,
               },
               disabled && { backgroundColor: colors.background, borderColor: colors.border },
               pressed && !disabled && { opacity: 0.7 },
@@ -516,7 +516,10 @@ export const DigitKeypad = memo(function DigitKeypad({
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.75}
-                style={[styles.digitText, { color: disabled ? colors.disabled : colors.highlightText }]}
+                style={[
+                  styles.digitText,
+                  { color: disabled ? colors.disabled : selected ? colors.selectedKey.text : colors.highlightText },
+                ]}
               >
                 {digit}
               </Text>
@@ -524,7 +527,10 @@ export const DigitKeypad = memo(function DigitKeypad({
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[styles.remainingText, { color: disabled ? colors.disabled : colors.textSecondary }]}
+              style={[
+                styles.remainingText,
+                { color: disabled ? colors.disabled : selected ? colors.selectedKey.text : colors.textSecondary },
+              ]}
             >
               {remaining}
             </Text>
