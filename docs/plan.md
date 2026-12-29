@@ -293,20 +293,20 @@
 
 ## Workstream 11 — Integration
 
-**Status:** Not started  
+**Status:** Complete  
 **Depends on:** Workstreams 3–10
 
 ### Tasks
 
-- [ ] Verify offline gameplay and local catalog loading with network access unavailable across Home, Gameplay, Win/Loss outcomes, Settings, and Profile.
-- [ ] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle contents and player-entered values.
-- [ ] Verify end-to-end app integration across navigation, hydrated store/SQLite lifecycle, and phone portrait layout *(TODO later: tablet portrait/landscape)*.
+- [x] Verify offline gameplay and local catalog loading with network access unavailable across Home, Gameplay, Win/Loss outcomes, Settings, and Profile *(audited zero remote URIs/network calls; verified with `fetch` disabled in `src/shared/state/catalogLoading.test.ts` and `src/shared/state/appIntegration.test.tsx`)*.
+- [x] Integrate Sentry using the project's Expo-compatible setup; keep it best-effort and exclude puzzle contents and player-entered values *(`@sentry/react-native ~8.28.1` plugin in `app.json`, `getSentryExpoConfig` in `metro.config.js` preserving `.wasm` and COOP/COEP headers, privacy-scrubbing `src/shared/diagnostics/sentry.ts` + `DiagnosticErrorBoundary.tsx` wired into `_layout.tsx` and `gameStore.ts`, no-op when `EXPO_PUBLIC_SENTRY_DSN` is unset; verified by `src/shared/diagnostics/sentry.test.tsx`)*.
+- [x] Verify end-to-end app integration across navigation, hydrated store/SQLite lifecycle, and phone portrait layout *(TODO later: tablet portrait/landscape)* *(verified portrait lock in `app.json` and end-to-end SQLite-hydrated routes at 390×844 and narrow 320×568 portrait widths in `src/shared/state/appIntegration.test.tsx`)*.
 
 ### Exit criteria
 
-- [ ] Offline gameplay, bundled catalog loading, and hydrated end-to-end navigation flows work without network access.
-- [ ] Sentry failure cannot block gameplay and telemetry excludes puzzle contents and player values.
-- [ ] Phone portrait layout is verified across all integrated screens and outcome states.
+- [x] Offline gameplay, bundled catalog loading, and hydrated end-to-end navigation flows work without network access.
+- [x] Sentry failure cannot block gameplay and telemetry excludes puzzle contents and player values.
+- [x] Phone portrait layout is verified across all integrated screens and outcome states *(automated render/layout checks complete; visual device check remains part of Workstream 12 release verification / dev build)*.
 
 ---
 
@@ -350,7 +350,7 @@
 ## TODO (design and implement later)
 
 - [ ] **Auto Complete UI:** Specify and implement the Auto Complete activation path and running feedback/animation in the game board UI (without adding a standalone game-control button), connected to the existing engine and session-domain Auto Complete transitions.
-- [ ] **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the hint explanation banner placement/dismissal in the game board UI.
+- [ ] **Smart Hint explanation detail & banner placement:** Compute the applied solving technique dynamically at runtime (do not pre-bake step hints into the bundled catalog) by extracting the single-step technique finder from `tools/puzzle-generator/src/techniques.ts` into `src/domain/sudoku/` so the generator and app share one solver; keep `findCompatibleCompletion` as fallback for stalled `logicSolved === false` Extreme puzzles or directly selected cells without a single-step deduction; specify UX for elimination techniques (step-by-step tutor vs. run-until-placement chain), already-selected cell behavior, and the explanation banner placement/dismissal in the game board UI.
 - [ ] **Game status cell count:** Add filled/remaining editable-cell progress display back to `GameStatus` when needed.
 - [ ] **Tablet layouts:** Design phone-to-tablet breakpoints, content width/gutters, and tablet portrait/landscape placement (including tablet landscape split board/control layout) across Default, Midnight, Warm Cream, and Sage.
 - [ ] **Achievements:** Define and implement difficulty-specific achievements (wins/completions, best times, mistake-free solves, hint-free solves; Auto Complete wins count toward completion stats and achievements; using a Smart Hint disqualifies hint-free achievements; no currency or rank rewards), Profile achievement display, `v1_achievements` persistence, and newly earned achievements on the Win congrats screen.

@@ -26,6 +26,6 @@
     "experiments": {
       "typedRoutes": true
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-asset"]
+    "plugins": ["expo-router", "expo-sqlite", "expo-asset", "@sentry/react-native"]
   }
 }

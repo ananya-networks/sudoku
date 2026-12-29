@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getModePool } from '../data/catalog';
 import type { InputMode, SudokuPersistenceRepository } from '../data/persistence';
+import { captureDiagnosticError } from '../diagnostics/sentry';
 import {
   canEraseSelectedCell,
   createGameSession,
@@ -122,6 +123,7 @@ function enqueuePersist(task: (repo: SudokuPersistenceRepository) => Promise<voi
   void repo
     .enqueue(() => task(repo))
     .catch((error) => {
+      captureDiagnosticError(error, { area: 'persistence' });
       console.warn('Local persistence write failed:', error);
     });
 }
