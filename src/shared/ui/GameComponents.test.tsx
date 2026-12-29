@@ -401,7 +401,8 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
 
     const flattenStyle = (styleProp: unknown) => {
       const resolved = typeof styleProp === 'function' ? styleProp({ pressed: false }) : styleProp;
-      return Object.assign({}, ...(Array.isArray(resolved) ? resolved : [resolved]));
+      const list = Array.isArray(resolved) ? resolved.flat(Infinity) : [resolved];
+      return Object.assign({}, ...list);
     };
 
     expect(flattenStyle(peerCell.props.style).backgroundColor).toBe(themes.default.peerCell);
@@ -482,7 +483,8 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
 
     const flattenStyle = (styleProp: unknown) => {
       const resolved = typeof styleProp === 'function' ? styleProp({ pressed: false }) : styleProp;
-      return Object.assign({}, ...(Array.isArray(resolved) ? resolved : [resolved]));
+      const list = Array.isArray(resolved) ? resolved.flat(Infinity) : [resolved];
+      return Object.assign({}, ...list);
     };
 
     const selectedGivenText = within(screen.getByLabelText('Row 5 Column 1, given 4')).getByText('4');
@@ -502,5 +504,57 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     );
     const selectedNoteText = within(screen.getByLabelText('Row 1 Column 4, notes 2')).getByText('2');
     expect(flattenStyle(selectedNoteText.props.style).color).toBe(themes.midnight.onSelectedCell.note);
+  });
+
+  it('highlights matching note digits with a badge background in both Cell First and Digit First modes', async () => {
+    let session = createGameSession(puzzle9);
+    // Add notes 2 and 6 at empty (0, 3). Cell (0, 4) is given 7, cell (1, 0) is given 6.
+    session = togglePencilNote(session, { row: 0, column: 3 }, 2);
+    session = togglePencilNote(session, { row: 0, column: 3 }, 6);
+
+    const flattenStyle = (styleProp: unknown) => {
+      const resolved = typeof styleProp === 'function' ? styleProp({ pressed: false }) : styleProp;
+      const list = Array.isArray(resolved) ? resolved.flat(Infinity) : [resolved];
+      return Object.assign({}, ...list);
+    };
+
+    // Digit First: selectedDigit={6}, no cell selected.
+    const { rerender } = await render(
+      <SudokuBoard9x9
+        session={session}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={6}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    const noteCell = screen.getByLabelText('Row 1 Column 4, notes 2 6');
+    const matchedNote6 = within(noteCell).getByText('6');
+    const unmatchedNote2 = within(noteCell).getByText('2');
+    expect(flattenStyle(matchedNote6.props.style).color).toBe(themes.default.onAccent);
+    expect(flattenStyle(matchedNote6.parent?.props.style).backgroundColor).toBe(themes.default.accent);
+    expect(flattenStyle(unmatchedNote2.props.style).color).toBe(themes.default.textSecondary);
+    expect(flattenStyle(unmatchedNote2.parent?.props.style).backgroundColor).toBeUndefined();
+
+    // Cell First: selectedDigit={null}, select filled cell (1, 0) containing given 6.
+    await rerender(
+      <SudokuBoard9x9
+        session={selectCell(session, { row: 1, column: 0 })}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.midnight}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    const noteCellFirst = screen.getByLabelText('Row 1 Column 4, notes 2 6');
+    const matchedNote6CellFirst = within(noteCellFirst).getByText('6');
+    const validGiven6 = screen.getByLabelText('Row 3 Column 8, given 6');
+    expect(flattenStyle(validGiven6.props.style).backgroundColor).toBe(themes.midnight.matchingCell);
+    expect(flattenStyle(matchedNote6CellFirst.props.style).color).toBe(themes.midnight.onAccent);
+    expect(flattenStyle(matchedNote6CellFirst.parent?.props.style).backgroundColor).toBe(themes.midnight.accent);
   });
 });

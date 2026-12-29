@@ -192,6 +192,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
                 entry={entry}
                 notes={displayNotes[rowIndex]?.[columnIndex] ?? EMPTY_NOTES}
                 value={value}
+                matchingDigit={matchingDigit}
                 isSelected={isSelected}
                 isPeer={isPeer}
                 isMatching={isMatching}
@@ -294,6 +295,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
   entry,
   notes,
   value,
+  matchingDigit,
   isSelected,
   isPeer,
   isMatching,
@@ -311,6 +313,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
   entry: PlayerEntry | null;
   notes: readonly number[];
   value: number | null;
+  matchingDigit: number | null;
   isSelected: boolean;
   isPeer: boolean;
   isMatching: boolean;
@@ -408,14 +411,38 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
       ) : hasNote ? (
         <View style={styles.notesGrid}>
           {Array.from({ length: 9 }, (_, noteIndex) => {
-            const note = notes.includes(noteIndex + 1);
+            const noteDigit = noteIndex + 1;
+            const note = notes.includes(noteDigit);
+            const isMatchedNote = note && matchingDigit !== null && noteDigit === matchingDigit;
             return (
-              <Text
-                key={noteIndex}
-                style={[styles.note, { color: noteColor, fontSize: noteSize, lineHeight: noteLineHeight }]}
-              >
-                {note ? noteIndex + 1 : ''}
-              </Text>
+              <View key={noteIndex} style={styles.noteSlot}>
+                {note ? (
+                  <View
+                    style={
+                      isMatchedNote
+                        ? [
+                            styles.noteHighlight,
+                            { backgroundColor: colors.accent, minWidth: noteLineHeight, height: noteLineHeight },
+                          ]
+                        : undefined
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.note,
+                        isMatchedNote && styles.noteMatched,
+                        {
+                          color: isMatchedNote ? colors.onAccent : noteColor,
+                          fontSize: noteSize,
+                          lineHeight: noteLineHeight,
+                        },
+                      ]}
+                    >
+                      {noteDigit}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             );
           })}
         </View>
@@ -818,14 +845,27 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignContent: 'stretch',
   },
-  note: {
+  noteSlot: {
     width: '33.333%',
     height: '33.333%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noteHighlight: {
+    borderRadius: spacing.xxs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 1,
+  },
+  note: {
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+  },
+  noteMatched: {
+    fontWeight: '700',
   },
   modeRow: {
     flexDirection: 'row',
