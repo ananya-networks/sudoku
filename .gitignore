@@ -40,6 +40,9 @@ yarn-error.*
 /ios
 /android
 
+# puzzle generator output (split catalog lives in src/shared/data/catalog/)
+tools/puzzle-generator/output/
+
 
 #
 video
