@@ -26,6 +26,24 @@
     "experiments": {
       "typedRoutes": true
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-asset", "@sentry/react-native"]
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-asset",
+      [
+        "@sentry/react-native",
+        {
+          "disableAutoUpload": true
+        }
+      ]
+    ]
   }
 }

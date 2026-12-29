@@ -169,7 +169,12 @@ describe('offline end-to-end app integration', () => {
   it('locks Version 1 app orientation to portrait', () => {
     expect(appConfig.expo.orientation).toBe('portrait');
     expect(appConfig.expo.ios.requireFullScreen).toBe(true);
-    expect(appConfig.expo.plugins).toContain('@sentry/react-native');
+    expect(
+      appConfig.expo.plugins.some(
+        (plugin) =>
+          plugin === '@sentry/react-native' || (Array.isArray(plugin) && plugin[0] === '@sentry/react-native'),
+      ),
+    ).toBe(true);
   });
 
   it('runs hydrated offline flow across Home, Gameplay, Win outcome, Settings, and Profile', async () => {

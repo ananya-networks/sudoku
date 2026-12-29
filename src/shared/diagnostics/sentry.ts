@@ -13,8 +13,11 @@ const SENSITIVE_KEY_PATTERN =
 
 const BLOCKED_BREADCRUMB_CATEGORIES = new Set(['ui', 'touch', 'console', 'http', 'xhr', 'fetch', 'user']);
 
+const SENSITIVE_JSON_OBJECT_PATTERN =
+  /\{[^{}]*"(?:value|validity|entries|notes|givens|referenceSolution|puzzle|board|grid)"\s*:[^{}]*\}/gi;
+const REDACTED_ARRAY_PATTERN = /\[\s*\[redacted\](?:\s*,\s*\[redacted\])*\s*\]/gi;
 const GRID_OR_ARRAY_PAYLOAD_PATTERN = /\[\s*(?:\[[\d,\snull"]*\](?:\s*,\s*\[[\d,\snull"]*\])*|[\d,\snull"]{5,})\s*\]/gi;
-const DIGIT_RUN_PATTERN = /\b[0-9.]{9,}\b/g;
+const DIGIT_RUN_PATTERN = /(?<![0-9.])[0-9.]{9,}(?![0-9.])/g;
 const QUERY_STRING_PATTERN = /(\/[a-zA-Z0-9/_-]*)\?[^\s"']*/g;
 
 const SAFE_CONTEXT_KEYS = new Set(['app', 'device', 'os', 'runtime', 'culture', 'trace']);
@@ -38,10 +41,12 @@ export function isSentryInitialized(): boolean {
   return initialized;
 }
 
-/** Redact puzzle-like payloads, long digit runs, and route query parameters from diagnostic text. */
+/** Redact puzzle-like payloads, JSON entries, long digit runs, and route query parameters from diagnostic text. */
 export function sanitizeDiagnosticText(input: string): string {
   return input
     .replace(QUERY_STRING_PATTERN, '$1')
+    .replace(SENSITIVE_JSON_OBJECT_PATTERN, '[redacted]')
+    .replace(REDACTED_ARRAY_PATTERN, '[redacted]')
     .replace(GRID_OR_ARRAY_PAYLOAD_PATTERN, '[redacted]')
     .replace(DIGIT_RUN_PATTERN, '[redacted]');
 }
@@ -195,6 +200,9 @@ export function initializeSentry(dsnOverride?: string): boolean {
 
   try {
     const inExpoGo = safeIsRunningInExpoGo();
+    const tracesSampleRate = 0;
+    const integrations =
+      tracesSampleRate > 0 ? [Sentry.expoRouterIntegration({ enableTimeToInitialDisplay: !inExpoGo })] : [];
     Sentry.init({
       dsn,
       enabled: true,
@@ -212,12 +220,8 @@ export function initializeSentry(dsnOverride?: string): boolean {
       enableCaptureFailedRequests: false,
       enableAutoSessionTracking: false,
       enableNativeFramesTracking: !inExpoGo,
-      tracesSampleRate: 0,
-      integrations: [
-        Sentry.expoRouterIntegration({
-          enableTimeToInitialDisplay: !inExpoGo,
-        }),
-      ],
+      tracesSampleRate,
+      integrations,
       beforeSend: (event) => sanitizeTelemetryEvent(event),
       beforeBreadcrumb: (breadcrumb) => sanitizeTelemetryBreadcrumb(breadcrumb),
     });

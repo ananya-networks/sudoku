@@ -82,7 +82,8 @@ describe('Sentry best-effort diagnostics', () => {
     expect(options?.enableAutoSessionTracking).toBe(false);
     expect(options?.enableNativeFramesTracking).toBe(false);
     expect(options?.tracesSampleRate).toBe(0);
-    expect(Sentry.expoRouterIntegration).toHaveBeenCalledWith({ enableTimeToInitialDisplay: false });
+    expect(options?.integrations).toEqual([]);
+    expect(Sentry.expoRouterIntegration).not.toHaveBeenCalled();
 
     // Calling again is idempotent.
     expect(initializeSentry('https://public@example.ingest.sentry.io/1')).toBe(true);
@@ -181,6 +182,10 @@ describe('Sentry best-effort diagnostics', () => {
     expect(sanitizeTelemetryBreadcrumb({ category: 'console', message: 'state dump' })).toBeNull();
     expect(sanitizeTelemetryBreadcrumb({ type: 'user', message: 'entered 4' })).toBeNull();
     expect(sanitizeDiagnosticText('/game?mode=medium&start=123')).toBe('/game');
+    expect(sanitizeDiagnosticText('board=53..7.... next')).toBe('board=[redacted] next');
+    expect(sanitizeDiagnosticText('entries=[{"value":5,"validity":"invalid","source":"player"}]')).toBe(
+      'entries=[redacted]',
+    );
     expect(sanitizeTelemetryBreadcrumb({ category: 'navigation', message: 'Route /game?mode=easy' })).toEqual({
       category: 'navigation',
       message: 'Route /game',
