@@ -863,4 +863,40 @@ describe('game session transitions', () => {
       expect(enterValue(session, { row: 0, column: 1 }, badDigit, 100)).toBe(session);
     }
   });
+
+  it('uses referenceSolution fast-path in useSmartHint and falls back on alternate valid solutions', () => {
+    const puzzle: SudokuPuzzle = {
+      id: 'hint-fast-path-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [null, null, 3, 4],
+        [3, 4, 1, 2],
+        [null, null, 4, 3],
+        [4, 3, 2, 1],
+      ],
+      referenceSolution: [
+        [1, 2, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+    const spy = jest.spyOn(engine, 'findCompatibleCompletion');
+    try {
+      const matchingSession = createGameSession(puzzle, { availableHints: 2 });
+      const fastHint = useSmartHint(matchingSession, { row: 0, column: 0 }, 100);
+      expect(fastHint.hint?.digit).toBe(1);
+      expect(spy).not.toHaveBeenCalled();
+
+      // Diverge onto alternate valid solution at (0, 0) = 2 (reference has 1).
+      const alternateSession = enterValue(matchingSession, { row: 0, column: 0 }, 2, 110);
+      spy.mockClear();
+      const fallbackHint = useSmartHint(alternateSession, { row: 0, column: 1 }, 120);
+      expect(spy).toHaveBeenCalled();
+      expect(fallbackHint.hint?.digit).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

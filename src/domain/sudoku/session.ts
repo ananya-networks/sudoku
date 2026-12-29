@@ -552,15 +552,17 @@ export function useSmartHint(
     return { session, hint: null };
   }
 
-  const completion = findCompatibleCompletion(
-    getBoardWithValidEntries(session.state, targetCell),
-    session.state.puzzle.geometry,
-  );
-  if (!completion.hasCompletion) {
-    return { session, hint: null };
+  const boardWithValidEntries = getBoardWithValidEntries(session.state, targetCell);
+  let digit: number | null | undefined;
+  if (matchesReferenceSolution(boardWithValidEntries, session.state.puzzle)) {
+    digit = session.state.puzzle.referenceSolution?.[targetCell.row]?.[targetCell.column];
+  } else {
+    const completion = findCompatibleCompletion(boardWithValidEntries, session.state.puzzle.geometry);
+    if (!completion.hasCompletion) {
+      return { session, hint: null };
+    }
+    digit = completion.completion[targetCell.row]?.[targetCell.column];
   }
-
-  const digit = completion.completion[targetCell.row]?.[targetCell.column];
   if (digit === null || digit === undefined) {
     return { session, hint: null };
   }
