@@ -33,6 +33,8 @@ function resetStore() {
     selectedDigit: null,
     inputTooltip: null,
     pencilEnabled: false,
+    autoNotesEnabled: false,
+    autoNotesGrid: null,
     mistakeLimitEnabled: true,
     mistakeLimit: 5,
     soundEffectsEnabled: true,
@@ -428,7 +430,20 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(state.selectedDigit).toBe(2);
   });
 
-  it('toggles autoNotesEnabled in memory without modifying undoStack or manual session notes', () => {
+  it('keeps Auto Notes and Pencil active together, toggles digits separately in memory, syncs board moves, and recomputes fresh on re-enable', () => {
+    const partialPuzzle: SudokuPuzzle = {
+      id: 'auto-notes-store-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, null],
+        [3, 4, null, null],
+        [2, 1, 4, null],
+        [4, 3, null, null],
+      ],
+    };
+    useGameStore.setState({ activeSession: createGameSession(partialPuzzle) });
+
     // Add one manual pencil note at (0, 1).
     useGameStore.getState().togglePencil();
     useGameStore.getState().tapCell({ row: 0, column: 1 });
@@ -437,31 +452,84 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
     expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
 
-    // Toggle Auto Notes ON: sets flag only, does not alter session.state.notes or undoStack.
+    // Toggle Auto Notes ON: creates separate autoNotesGrid without altering session.state.notes or undoStack.
     useGameStore.getState().autoNotes();
     expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2, 4]);
     expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
-    expect(useGameStore.getState().activeSession?.state.notes[1]?.[3]).toEqual([]);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[3]).toEqual([]);
     expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
 
-    // Toggle Auto Notes OFF: clears flag, undoStack still unchanged.
-    useGameStore.getState().autoNotes();
-    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
-    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
-
-    // Turning Pencil ON automatically turns Auto Notes OFF.
-    useGameStore.getState().autoNotes();
-    expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    // Turning Pencil ON keeps Auto Notes active.
     useGameStore.getState().togglePencil();
     expect(useGameStore.getState().pencilEnabled).toBe(true);
-    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+    expect(useGameStore.getState().autoNotesEnabled).toBe(true);
 
-    // Restart / abandon resets autoNotesEnabled.
+    // Cell First + Pencil ON + Auto Notes ON: toggle digit 2 OFF in (0, 3) -> autoNotesGrid only, excluded from Undo.
+    useGameStore.getState().tapCell({ row: 0, column: 3 });
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([4]);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[3]).toEqual([]);
+    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
+
+    // Digit First + Pencil ON + Auto Notes ON: toggle digit 2 back ON, then OFF again at (0, 3).
+    useGameStore.getState().setInputMode('digit-first');
+    useGameStore.getState().tapDigit(2);
+    useGameStore.getState().tapCell({ row: 0, column: 3 });
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2, 4]);
+    useGameStore.getState().tapCell({ row: 0, column: 3 });
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([4]);
+    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(1);
+
+    // Valid entry clears placed cell and removes only placed digit from peers in autoNotesGrid.
+    useGameStore.getState().togglePencil(); // Pencil OFF
+    useGameStore.getState().setInputMode('cell-first');
+    useGameStore.getState().tapCell({ row: 1, column: 3 });
+    // Before placing 2 at (1, 3), ensure peer (0, 3) stays [4] (does not re-add 2) and (1, 2) loses 2 only.
+    const beforePeer = useGameStore.getState().autoNotesGrid?.[1]?.[2];
+    expect(beforePeer).toEqual([1, 2]);
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[3]).toEqual([]);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[2]).toEqual([1]);
+
+    // Invalid entry clears only target cell in autoNotesGrid; peer auto notes remain untouched.
+    useGameStore.getState().tapCell({ row: 3, column: 2 });
+    const peerBeforeInvalid = [...(useGameStore.getState().autoNotesGrid?.[3]?.[3] ?? [])];
+    useGameStore.getState().tapDigit(4); // invalid (duplicate 4 in row 4)
+    expect(useGameStore.getState().autoNotesGrid?.[3]?.[2]).toEqual([]);
+    expect(useGameStore.getState().autoNotesGrid?.[3]?.[3]).toEqual(peerBeforeInvalid);
+
+    // Invalid cell + Pencil ON + Auto Notes ON: conflict-free note clears invalid entry and adds to autoNotesGrid (no undo frame).
+    const undoBeforeInvalidNote = useGameStore.getState().activeSession?.undoStack.length ?? 0;
     useGameStore.getState().togglePencil();
+    useGameStore.getState().tapCell({ row: 3, column: 2 });
+    useGameStore.getState().tapDigit(1);
+    expect(useGameStore.getState().activeSession?.state.entries[3]?.[2]).toBeNull();
+    expect(useGameStore.getState().autoNotesGrid?.[3]?.[2]).toEqual([1]);
+    expect(useGameStore.getState().activeSession?.state.notes[3]?.[2]).toEqual([]);
+    expect(useGameStore.getState().activeSession?.undoStack.length).toBe(undoBeforeInvalidNote);
+
+    // Erase on an empty cell with Auto Notes clears that cell's autoNotesGrid without touching manual notes.
+    useGameStore.getState().tapCell({ row: 0, column: 1 });
+    useGameStore.getState().eraseSelected();
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[1]).toEqual([]);
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
+
+    // Turning Auto Notes OFF restores manual notes; turning back ON recomputes fresh candidates.
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+    expect(useGameStore.getState().autoNotesGrid).toBeNull();
+    expect(useGameStore.getState().activeSession?.state.notes[0]?.[1]).toEqual([2]);
+
     useGameStore.getState().autoNotes();
     expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[1]).toEqual([2]);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([4]);
+
+    // Restart resets autoNotesEnabled and autoNotesGrid.
     useGameStore.getState().restartActiveGame();
     expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+    expect(useGameStore.getState().autoNotesGrid).toBeNull();
   });
 
   it('clears own/peer notes and decrements remaining on valid entry while retaining peer notes on invalid duplicate in Cell First (CF-03, CF-04, CF-05)', () => {

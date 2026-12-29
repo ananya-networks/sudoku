@@ -4,15 +4,19 @@ import type { InputMode, SudokuPersistenceRepository } from '../data/persistence
 import { captureDiagnosticError } from '../diagnostics/sentry';
 import {
   canEraseSelectedCell,
+  clearAutoNotesForCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
   enterValue,
   eraseCell,
   findLastInvalidEntryCell,
+  getAutoNotesGrid,
   getRemainingDigitCounts,
   isInProgress,
   selectCell,
   setMistakeLimit as applyMistakeLimit,
+  syncAutoNotesAfterValidEntry,
+  toggleAutoNote,
   togglePencilNote,
   triggerInvalidCellConflict,
   undoLastAction,
@@ -28,6 +32,7 @@ import {
   type DifficultyMode,
   type DifficultyProgress,
   type ModeGameStatus,
+  type NotesGrid,
 } from '../../domain/sudoku/types';
 import type { ThemeId } from '../theme/tokens';
 
@@ -103,6 +108,7 @@ export async function hydrateFromPersistence(repository: SudokuPersistenceReposi
     inputTooltip: null,
     pencilEnabled: snapshot.pencilEnabled,
     autoNotesEnabled: false,
+    autoNotesGrid: null,
     mistakeLimitEnabled: snapshot.settings.mistakeLimitEnabled,
     mistakeLimit: snapshot.settings.mistakeLimit,
     soundEffectsEnabled: snapshot.settings.soundEffectsEnabled,
@@ -144,6 +150,7 @@ interface GameStore {
   inputTooltip: InputTooltip | null;
   pencilEnabled: boolean;
   autoNotesEnabled: boolean;
+  autoNotesGrid: NotesGrid | null;
   mistakeLimitEnabled: boolean;
   mistakeLimit: number;
   soundEffectsEnabled: boolean;
@@ -295,6 +302,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   inputTooltip: null,
   pencilEnabled: false,
   autoNotesEnabled: false,
+  autoNotesGrid: null,
   mistakeLimitEnabled: true,
   mistakeLimit: DEFAULT_MISTAKE_LIMIT,
   soundEffectsEnabled: true,
@@ -331,6 +339,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       inputTooltip: null,
       pencilEnabled: false,
       autoNotesEnabled: false,
+      autoNotesGrid: null,
     });
 
     const previousMode =
@@ -368,6 +377,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       inputTooltip: null,
       pencilEnabled: false,
       autoNotesEnabled: false,
+      autoNotesGrid: null,
     });
     enqueuePersist((repo) => repo.saveActiveGame(nextSession, false));
   },
@@ -382,6 +392,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       inputTooltip: null,
       pencilEnabled: false,
       autoNotesEnabled: false,
+      autoNotesGrid: null,
       progressByMode: nextProgress,
     });
 
@@ -459,15 +470,27 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   setSelectedDigit: (selectedDigit) => set({ selectedDigit }),
 
+  /**
+   * Handle tapping a board cell.
+   * - Cell First (any Pencil / Auto Notes): select cell and clear selectedDigit.
+   * - Digit First, given or valid entry: select cell; set selectedDigit if remaining > 0 (else null).
+   * - Digit First, selectedDigit === null: empty/notes selects cell; invalid erases entry (clears cell autoNotesGrid if ON).
+   * - Digit First, selectedDigit !== null, Pencil OFF: same invalid value erases it; otherwise enterValue
+   *   (syncs peers on valid, clears cell only on invalid, clears auto notes on finish, clears selectedDigit at 9/9).
+   * - Digit First, selectedDigit !== null, Pencil ON: keeps selectedDigit; toggles in autoNotesGrid when Auto Notes ON
+   *   (no Undo/SQLite for note toggle; conflict-free note on invalid clears invalid entry + persists) or in manual notes.
+   */
   tapCell: (cell) => {
     const now = Date.now();
     const session = getTimedSession(get, now);
+    // Guard: ignore taps when there is no playable session (or Auto Complete is running).
     if (!session || !isInProgress(session)) return;
-    const { inputMode, selectedDigit, pencilEnabled } = get();
+    const { inputMode, selectedDigit, pencilEnabled, autoNotesEnabled, autoNotesGrid } = get();
     const given = session.state.puzzle.givens[cell.row]?.[cell.column] ?? null;
     const entry = session.state.entries[cell.row]?.[cell.column] ?? null;
     const editable = given === null;
 
+    // Cell First (any Pencil / Auto Notes): select cell and clear selectedDigit.
     if (inputMode === 'cell-first') {
       const nextSession = selectCell(session, cell);
       set({
@@ -478,6 +501,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    // Digit First, given or valid entry: never overwrite; select cell and keep its digit if remaining > 0.
     if (given !== null || entry?.validity === 'valid') {
       const validDigit = given ?? entry!.value;
       const nextSession = selectCell(session, cell);
@@ -489,11 +513,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    // Digit First, no keypad digit selected.
     if (selectedDigit === null) {
+      // Invalid cell: erase the invalid entry directly (clear cell autoNotesGrid if ON).
       if (editable && entry?.validity === 'invalid') {
         const nextSession = eraseCell(session, cell);
         set({
           activeSession: nextSession,
+          autoNotesGrid: autoNotesEnabled && autoNotesGrid ? clearAutoNotesForCell(autoNotesGrid, cell) : autoNotesGrid,
           selectedDigit: null,
           inputTooltip: null,
         });
@@ -501,6 +528,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         return;
       }
 
+      // Empty/notes cell: select cell and keep selectedDigit null.
       const nextSession = selectCell(session, cell);
       set({
         activeSession: nextSession,
@@ -510,11 +538,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    // Digit First, keypad digit selected, Pencil OFF.
     if (!pencilEnabled) {
+      // Same invalid value: erase it directly and clear selectedDigit.
       if (editable && entry?.validity === 'invalid' && entry.value === selectedDigit) {
         const nextSession = eraseCell(session, cell);
         set({
           activeSession: nextSession,
+          autoNotesGrid: autoNotesEnabled && autoNotesGrid ? clearAutoNotesForCell(autoNotesGrid, cell) : autoNotesGrid,
           selectedDigit: null,
           inputTooltip: null,
         });
@@ -522,13 +553,36 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         return;
       }
 
+      // Empty/notes or different invalid value: enter digit, update autoNotesGrid (peers on valid, cell only on invalid, null on finish), and clear selectedDigit at 9/9.
       const nextSession = enterValue(session, cell, selectedDigit, now);
       const nextSelectedDigit = clearDigitIfCompleted(nextSession, selectedDigit);
-      if (nextSession.state.completion.status !== 'in-progress') {
+      const isFinished = nextSession.state.completion.status !== 'in-progress';
+      if (isFinished) {
         stopTimerTracking(now);
+      }
+      const enteredValid = nextSession.state.entries[cell.row]?.[cell.column]?.validity === 'valid';
+      let nextAutoNotesGrid = autoNotesGrid;
+      if (isFinished) {
+        // Game is won or lost -> discard auto notes.
+        nextAutoNotesGrid = null;
+      } else if (autoNotesEnabled && autoNotesGrid) {
+        if (enteredValid) {
+          // Valid digit -> clear this cell and remove that digit from row/col/box peers.
+          nextAutoNotesGrid = syncAutoNotesAfterValidEntry(
+            autoNotesGrid,
+            nextSession.state.puzzle.geometry,
+            cell,
+            selectedDigit,
+          );
+        } else {
+          // Invalid digit -> clear only this cell; peer auto notes stay untouched.
+          nextAutoNotesGrid = clearAutoNotesForCell(autoNotesGrid, cell);
+        }
       }
       set((state) => ({
         activeSession: nextSession,
+        autoNotesEnabled: isFinished ? false : state.autoNotesEnabled,
+        autoNotesGrid: nextAutoNotesGrid,
         selectedDigit: nextSelectedDigit,
         inputTooltip: null,
         ...updateWinOutcome(
@@ -543,8 +597,28 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    // Digit First, Pencil ON, Auto Notes ON: toggle in autoNotesGrid (no Undo/SQLite for note toggle; conflict-free note on invalid clears invalid entry and persists).
+    if (autoNotesEnabled && autoNotesGrid) {
+      const result = toggleAutoNote(session, autoNotesGrid, cell, selectedDigit);
+      const didMutate = result.sessionMutated || result.autoNotesMutated;
+      // Only re-select when mutated so duplicate-conflict animation is preserved.
+      const nextSession = didMutate ? selectCell(result.session, cell) : result.session;
+      set({
+        activeSession: nextSession,
+        autoNotesGrid: result.autoNotesGrid,
+        selectedDigit,
+        inputTooltip: null,
+      });
+      if (result.sessionMutated) {
+        persistSessionTransition(get());
+      }
+      return;
+    }
+
+    // Digit First, Pencil ON, Auto Notes OFF: toggle in manual state.notes (keep selectedDigit).
     const toggledSession = togglePencilNote(session, cell, selectedDigit);
     const didMutate = toggledSession.state !== session.state;
+    // Only re-select when mutated so duplicate-conflict animation is preserved.
     const nextSession = didMutate ? selectCell(toggledSession, cell) : toggledSession;
     set({
       activeSession: nextSession,
@@ -556,14 +630,27 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
   },
 
+  /**
+   * Handle tapping a keypad digit.
+   * - Cell First, no selectedCell: show "Select an empty cell first" tooltip and clear selectedDigit.
+   * - Cell First, given or valid entry selected: silently ignored; clear selectedDigit.
+   * - Cell First, Pencil ON: toggles in autoNotesGrid when Auto Notes ON (no Undo/SQLite for note toggle;
+   *   conflict-free note on invalid clears invalid entry + persists) or in manual state.notes.
+   * - Cell First, Pencil OFF: same invalid value re-triggers conflict animation (no mistake/penalty);
+   *   otherwise enterValue (syncs peers on valid, clears cell only on invalid, clears auto notes on finish).
+   * - Digit First: ignored if remaining === 0; otherwise clears selectedCell and sets selectedDigit.
+   */
   tapDigit: (digit) => {
     const now = Date.now();
     const session = getTimedSession(get, now);
+    // Guard: ignore keypad taps when there is no playable session (or Auto Complete is running).
     if (!session || !isInProgress(session)) return;
-    const { inputMode, pencilEnabled } = get();
+    const { inputMode, pencilEnabled, autoNotesEnabled, autoNotesGrid } = get();
     const selectedCell = session.state.selectedCell;
 
+    // Cell First input mode.
     if (inputMode === 'cell-first') {
+      // No cell selected: prompt player and keep selectedDigit null.
       if (!selectedCell) {
         set((state) => ({
           selectedDigit: null,
@@ -578,12 +665,30 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       const isGiven = session.state.puzzle.givens[selectedCell.row]?.[selectedCell.column] !== null;
       const existingEntry = session.state.entries[selectedCell.row]?.[selectedCell.column] ?? null;
 
+      // Given or valid entry selected: silently ignore without overwriting.
       if (isGiven || existingEntry?.validity === 'valid') {
         set({ selectedDigit: null, inputTooltip: null });
         return;
       }
 
+      // Cell First, Pencil ON.
       if (pencilEnabled) {
+        // Auto Notes ON: toggle in autoNotesGrid (no Undo/SQLite for note toggle; conflict-free note on invalid clears invalid entry and persists).
+        if (autoNotesEnabled && autoNotesGrid) {
+          const result = toggleAutoNote(session, autoNotesGrid, selectedCell, digit);
+          set({
+            activeSession: result.session,
+            autoNotesGrid: result.autoNotesGrid,
+            selectedDigit: null,
+            inputTooltip: null,
+          });
+          if (result.sessionMutated) {
+            persistSessionTransition(get());
+          }
+          return;
+        }
+
+        // Auto Notes OFF: toggle in manual state.notes and persist if mutated.
         const nextSession = togglePencilNote(session, selectedCell, digit);
         set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
         if (nextSession.state !== session.state) {
@@ -592,18 +697,42 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         return;
       }
 
+      // Cell First, Pencil OFF, same invalid value: re-trigger conflict animation with no new mistake/penalty.
       if (existingEntry?.validity === 'invalid' && existingEntry.value === digit) {
         const nextSession = triggerInvalidCellConflict(session, selectedCell);
         set({ activeSession: nextSession, selectedDigit: null, inputTooltip: null });
         return;
       }
 
+      // Cell First, Pencil OFF, empty/notes or different invalid value: enter digit and update autoNotesGrid (peers on valid, cell only on invalid, null on finish).
       const nextSession = enterValue(session, selectedCell, digit, now);
-      if (nextSession.state.completion.status !== 'in-progress') {
+      const isFinished = nextSession.state.completion.status !== 'in-progress';
+      if (isFinished) {
         stopTimerTracking(now);
+      }
+      const enteredValid = nextSession.state.entries[selectedCell.row]?.[selectedCell.column]?.validity === 'valid';
+      let nextAutoNotesGrid = autoNotesGrid;
+      if (isFinished) {
+        // Game is won or lost -> discard auto notes.
+        nextAutoNotesGrid = null;
+      } else if (autoNotesEnabled && autoNotesGrid) {
+        if (enteredValid) {
+          // Valid digit -> clear this cell and remove that digit from row/col/box peers.
+          nextAutoNotesGrid = syncAutoNotesAfterValidEntry(
+            autoNotesGrid,
+            nextSession.state.puzzle.geometry,
+            selectedCell,
+            digit,
+          );
+        } else {
+          // Invalid digit -> clear only this cell; peer auto notes stay untouched.
+          nextAutoNotesGrid = clearAutoNotesForCell(autoNotesGrid, selectedCell);
+        }
       }
       set((state) => ({
         activeSession: nextSession,
+        autoNotesEnabled: isFinished ? false : state.autoNotesEnabled,
+        autoNotesGrid: nextAutoNotesGrid,
         selectedDigit: null,
         inputTooltip: null,
         ...updateWinOutcome(
@@ -618,6 +747,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    // Digit First, completed digit (remaining === 0): ignore tap and clear any tooltip.
     if (clearDigitIfCompleted(session, digit) === null) {
       if (get().inputTooltip) {
         set({ inputTooltip: null });
@@ -625,6 +755,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
+    // Digit First, remaining > 0: clear selectedCell and select tapped digit.
     const nextSession = selectCell(session, null);
     set({
       activeSession: nextSession,
@@ -642,7 +773,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         state.inputMode === 'digit-first' ? clearDigitIfCompleted(timedSession, state.selectedDigit) : null;
       return {
         pencilEnabled: nextPencilEnabled,
-        autoNotesEnabled: nextPencilEnabled ? false : state.autoNotesEnabled,
         selectedDigit: nextSelectedDigit,
         inputTooltip: null,
         activeSession: timedSession,
@@ -657,27 +787,63 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       if (get().inputTooltip) set({ inputTooltip: null });
       return;
     }
-    set((state) => ({
-      autoNotesEnabled: !state.autoNotesEnabled,
-      inputTooltip: null,
-    }));
+    set((state) => {
+      const nextEnabled = !state.autoNotesEnabled;
+      return {
+        autoNotesEnabled: nextEnabled,
+        autoNotesGrid: nextEnabled ? getAutoNotesGrid(session.state.puzzle, session.state.entries) : null,
+        inputTooltip: null,
+      };
+    });
   },
 
+  /**
+   * Erase the active target cell.
+   * - Target: selectedCell if editable and erasable via canEraseSelectedCell(state, activeAutoNotes);
+   *   otherwise in Digit First, falls back to findLastInvalidEntryCell(session).
+   * - Auto Notes ON + empty cell (entry === null): clears cell in autoNotesGrid only (manual notes untouched, no Undo/SQLite).
+   * - Cell with entry (Auto Notes ON or OFF) or Auto Notes OFF with manual notes: calls eraseCell (clears entry + manual notes,
+   *   pushes Undo, persists) and clears cell in autoNotesGrid when Auto Notes is ON.
+   * - Empty cell with empty autoNotesGrid protects hidden manual notes from accidental erase.
+   */
   eraseSelected: () => {
     const session = getTimedSession(get);
+    // Guard: ignore erase when there is no playable session (or Auto Complete is running).
     if (!session || !isInProgress(session)) return;
-    const { inputMode } = get();
-    const targetCell = canEraseSelectedCell(session.state)
+    const { inputMode, autoNotesEnabled, autoNotesGrid } = get();
+    const activeAutoNotes = autoNotesEnabled ? autoNotesGrid : null;
+    // Prefer the selected editable cell (checking activeAutoNotes when ON so hidden manual notes stay protected);
+    // otherwise in Digit First fall back to the most recently entered invalid cell.
+    const targetCell = canEraseSelectedCell(session.state, activeAutoNotes)
       ? session.state.selectedCell
       : inputMode === 'digit-first'
         ? findLastInvalidEntryCell(session)
         : null;
-    if (targetCell) {
-      set({ activeSession: eraseCell(session, targetCell), inputTooltip: null });
-      persistSessionTransition(get());
-    } else if (get().inputTooltip) {
-      set({ inputTooltip: null });
+    // No erasable target cell: no-op (clear any active tooltip).
+    if (!targetCell) {
+      if (get().inputTooltip) {
+        set({ inputTooltip: null });
+      }
+      return;
     }
+
+    const entry = session.state.entries[targetCell.row]?.[targetCell.column] ?? null;
+    // Auto Notes ON + empty cell: clear that cell's autoNotesGrid only (manual notes untouched, no Undo/SQLite).
+    if (activeAutoNotes && entry === null) {
+      set({
+        autoNotesGrid: clearAutoNotesForCell(activeAutoNotes, targetCell),
+        inputTooltip: null,
+      });
+      return;
+    }
+
+    // Cell has an entry (Auto Notes ON or OFF) or Auto Notes OFF with manual notes: erase entry/manual notes (Undo + SQLite) and clear cell autoNotesGrid if ON.
+    set({
+      activeSession: eraseCell(session, targetCell),
+      autoNotesGrid: activeAutoNotes ? clearAutoNotesForCell(activeAutoNotes, targetCell) : autoNotesGrid,
+      inputTooltip: null,
+    });
+    persistSessionTransition(get());
   },
 
   undo: () => {
@@ -713,8 +879,22 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const spentInventory = spendHint(state.hintInventory);
     const nextSession = result.session;
     const nextSelectedDigit = clearDigitIfCompleted(nextSession, state.selectedDigit);
-    if (nextSession.state.completion.status !== 'in-progress') {
+    const isFinished = nextSession.state.completion.status !== 'in-progress';
+    if (isFinished) {
       stopTimerTracking(now);
+    }
+    let nextAutoNotesGrid = state.autoNotesGrid;
+    if (isFinished) {
+      // Game is won or lost -> discard auto notes.
+      nextAutoNotesGrid = null;
+    } else if (state.autoNotesEnabled && state.autoNotesGrid) {
+      // Smart Hint always places a valid digit -> clear this cell and remove it from row/col/box peers.
+      nextAutoNotesGrid = syncAutoNotesAfterValidEntry(
+        state.autoNotesGrid,
+        nextSession.state.puzzle.geometry,
+        result.hint.cell,
+        result.hint.digit,
+      );
     }
     set((current) => {
       const outcomeUpdate = updateWinOutcome(
@@ -729,6 +909,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           nextSession.availableHints === outcomeUpdate.availableHints
             ? nextSession
             : { ...nextSession, availableHints: outcomeUpdate.availableHints },
+        autoNotesEnabled: isFinished ? false : current.autoNotesEnabled,
+        autoNotesGrid: nextAutoNotesGrid,
         selectedDigit: nextSelectedDigit,
         inputTooltip: null,
         ...outcomeUpdate,

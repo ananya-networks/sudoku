@@ -1,10 +1,10 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw } from 'lucide-react-native';
 import { SettingsIconButton } from './SettingsComponents';
-import { getAutoNotesGrid, getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
-import type { CellPosition, DifficultyMode, PlayerEntry } from '../../domain/sudoku/types';
+import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
+import type { CellPosition, DifficultyMode, NotesGrid, PlayerEntry } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 
@@ -122,7 +122,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   boardWidth,
   numberScale,
   selectedDigit,
-  autoNotesEnabled = false,
+  autoNotesGrid = null,
   colors,
   onCellPress,
 }: {
@@ -130,7 +130,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   boardWidth: number;
   numberScale: number;
   selectedDigit: number | null;
-  autoNotesEnabled?: boolean;
+  autoNotesGrid?: NotesGrid | null;
   colors: ThemeColors;
   onCellPress: (cell: CellPosition) => void;
 }) {
@@ -139,10 +139,7 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const selectedGiven = selectedCell ? state.puzzle.givens[selectedCell.row]?.[selectedCell.column] : null;
   const selectedEntry = selectedCell ? state.entries[selectedCell.row]?.[selectedCell.column] : null;
   const selectedValue = selectedGiven ?? selectedEntry?.value ?? null;
-  const displayNotes = useMemo(
-    () => (autoNotesEnabled ? getAutoNotesGrid(state.puzzle, state.entries) : state.notes),
-    [autoNotesEnabled, state.puzzle, state.entries, state.notes],
-  );
+  const displayNotes = autoNotesGrid ?? state.notes;
   const innerCellSize = (boardWidth - 14) / 9;
   const numberSize = Math.min(40, Math.ceil(innerCellSize * 0.7 * numberScale));
   const noteSlotSize = (innerCellSize - NOTE_GRID_INSET * 2) / 3;

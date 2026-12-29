@@ -64,6 +64,8 @@ function resetInMemoryStore() {
     inputMode: 'cell-first',
     selectedDigit: null,
     pencilEnabled: false,
+    autoNotesEnabled: false,
+    autoNotesGrid: null,
     mistakeLimitEnabled: true,
     mistakeLimit: 5,
     soundEffectsEnabled: true,
@@ -484,14 +486,32 @@ describe('SQLite local persistence and store hydration', () => {
     await flushPersistence();
     expect(saveActiveGameSpy).not.toHaveBeenCalled();
 
-    // Toggling Auto Notes ON stays in memory only: does not write to SQLite and resets to false on relaunch.
+    // Toggling Auto Notes ON and editing a candidate digit stays in memory only: does not write to SQLite and resets on relaunch.
     useGameStore.getState().autoNotes();
     expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+    expect(useGameStore.getState().autoNotesGrid).not.toBeNull();
+    const activePuzzle = useGameStore.getState().activeSession?.state.puzzle;
+    const autoNotesCell = activePuzzle ? findFirstEditableEmptyCell(activePuzzle.givens) : null;
+    if (autoNotesCell) {
+      const candidate = useGameStore.getState().autoNotesGrid?.[autoNotesCell.row]?.[autoNotesCell.column]?.[0];
+      if (candidate !== undefined) {
+        useGameStore.getState().togglePencil();
+        await flushPersistence();
+        saveActiveGameSpy.mockClear();
+        // Currently in digit-first mode: tap digit first, then tap cell.
+        useGameStore.getState().tapDigit(candidate);
+        useGameStore.getState().tapCell(autoNotesCell);
+        expect(useGameStore.getState().autoNotesGrid?.[autoNotesCell.row]?.[autoNotesCell.column]).not.toContain(
+          candidate,
+        );
+      }
+    }
     await flushPersistence();
     expect(saveActiveGameSpy).not.toHaveBeenCalled();
 
     resetInMemoryStore();
     await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
     expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+    expect(useGameStore.getState().autoNotesGrid).toBeNull();
   });
 });

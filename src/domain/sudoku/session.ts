@@ -50,6 +50,13 @@ export interface SmartHintResult {
   readonly hint: SmartHint | null;
 }
 
+export interface AutoNoteToggleResult {
+  readonly session: GameSession;
+  readonly autoNotesGrid: NotesGrid;
+  readonly sessionMutated: boolean;
+  readonly autoNotesMutated: boolean;
+}
+
 export const DEFAULT_MISTAKE_LIMIT = 5;
 export const MAX_UNDO_STEPS = 10;
 export const COMBO_STEP_BONUS = 20;
@@ -308,13 +315,113 @@ export function getAutoNotesGrid(puzzle: SudokuPuzzle, entries: EntriesGrid): No
   );
 }
 
+/**
+ * Toggle a digit inside the separate in-memory Auto Notes grid without modifying manual `session.state.notes`.
+ * Auto Notes changes are never pushed to the undo stack.
+ * Rejects adding a digit that duplicates a given or valid player entry in the same row, column, or box.
+ * When a conflict-free note is added on an invalid cell, clears the invalid entry and adds the note
+ * to the returned Auto Notes grid without pushing an undo frame.
+ */
+export function toggleAutoNote(
+  session: GameSession,
+  autoNotesGrid: NotesGrid,
+  cell: CellPosition,
+  digit: number,
+): AutoNoteToggleResult {
+  const geometry = session.state.puzzle.geometry;
+  // Guard: ignore when game is not playable, cell is a given/out of bounds, or digit is invalid.
+  if (!isInProgress(session) || !isEditable(session.state, cell) || !isValidDigit(digit, geometry)) {
+    return { session, autoNotesGrid, sessionMutated: false, autoNotesMutated: false };
+  }
+  const existingEntry = session.state.entries[cell.row]?.[cell.column] ?? null;
+  // Valid player entry: never overwrite or attach auto notes to a solved cell.
+  if (existingEntry?.validity === 'valid') {
+    return { session, autoNotesGrid, sessionMutated: false, autoNotesMutated: false };
+  }
+
+  const nextGrid: number[][][] = autoNotesGrid.map((row) => row.map((cellNotes) => [...cellNotes]));
+  const cellNotes = [...(nextGrid[cell.row]?.[cell.column] ?? [])];
+  const noteIndex = cellNotes.indexOf(digit);
+
+  // Invalid cell: validate conflicts first; if conflict-free, clear the invalid entry and add the auto note (no undo frame).
+  if (existingEntry?.validity === 'invalid') {
+    const conflictingPeers = getConflictingPeerCells(session.state, cell, digit, true);
+    // Conflict against a given or valid peer: leave the invalid entry and auto notes untouched and animate conflict.
+    if (conflictingPeers.length > 0) {
+      return {
+        session: {
+          ...session,
+          lastConflict: createDuplicateConflictFeedback(session, cell, conflictingPeers),
+        },
+        autoNotesGrid,
+        sessionMutated: false,
+        autoNotesMutated: false,
+      };
+    }
+    // Conflict-free: add digit if missing (sorted) and clear the invalid entry without modifying manual notes or undoStack.
+    if (noteIndex < 0) {
+      cellNotes.push(digit);
+      cellNotes.sort((a, b) => a - b);
+    }
+    nextGrid[cell.row]![cell.column] = cellNotes;
+    const entries = setEntry(session.state.entries, cell, null);
+    const nextSession: GameSession = {
+      ...session,
+      lastConflict: null,
+      state: { ...session.state, entries, selectedCell: cell },
+    };
+    return { session: nextSession, autoNotesGrid: nextGrid, sessionMutated: true, autoNotesMutated: true };
+  }
+
+  // Empty cell: removing an existing auto note is always allowed.
+  if (noteIndex >= 0) {
+    cellNotes.splice(noteIndex, 1);
+  } else {
+    // Empty cell, adding a new auto note: reject duplicates against givens or valid peer entries.
+    const conflictingPeers = getConflictingPeerCells(session.state, cell, digit, true);
+    if (conflictingPeers.length > 0) {
+      return {
+        session: {
+          ...session,
+          lastConflict: createDuplicateConflictFeedback(session, cell, conflictingPeers),
+        },
+        autoNotesGrid,
+        sessionMutated: false,
+        autoNotesMutated: false,
+      };
+    }
+    cellNotes.push(digit);
+    cellNotes.sort((a, b) => a - b);
+  }
+
+  // Return updated Auto Notes grid only; session.state and undoStack remain unchanged.
+  nextGrid[cell.row]![cell.column] = cellNotes;
+  return { session, autoNotesGrid: nextGrid, sessionMutated: false, autoNotesMutated: true };
+}
+
+/** Clear auto notes on the placed cell and remove only the placed digit from row, column, and box peers. */
+export function syncAutoNotesAfterValidEntry(
+  autoNotesGrid: NotesGrid,
+  geometry: GridGeometry,
+  cell: CellPosition,
+  digit: number,
+): NotesGrid {
+  return removeDigitFromPeerNotes(clearCellNotes(autoNotesGrid, cell), geometry, cell, digit);
+}
+
+/** Clear auto notes on a single cell while leaving all other cells untouched. */
+export function clearAutoNotesForCell(autoNotesGrid: NotesGrid, cell: CellPosition): NotesGrid {
+  return clearCellNotes(autoNotesGrid, cell);
+}
+
 /** Return true when the currently selected cell can be erased. */
-export function canEraseSelectedCell(state: SudokuSessionState): boolean {
+export function canEraseSelectedCell(state: SudokuSessionState, autoNotesGrid: NotesGrid | null = null): boolean {
   const cell = state.selectedCell;
   if (!isSessionStateInProgress(state) || !cell || !isEditable(state, cell)) {
     return false;
   }
-  return state.entries[cell.row]?.[cell.column] !== null || (state.notes[cell.row]?.[cell.column]?.length ?? 0) > 0;
+  const activeNotes = autoNotesGrid ?? state.notes;
+  return state.entries[cell.row]?.[cell.column] !== null || (activeNotes[cell.row]?.[cell.column]?.length ?? 0) > 0;
 }
 
 /** Return the last editable cell containing an invalid entry in board order, if any. */
@@ -367,11 +474,15 @@ export function findLastInvalidEntryCell(session: GameSession): CellPosition | n
 }
 
 /** Return true when Erase can clear the selected cell or (when enabled) an invalid board cell. */
-export function canEraseAction(state: SudokuSessionState, allowInvalidFallback = false): boolean {
+export function canEraseAction(
+  state: SudokuSessionState,
+  allowInvalidFallback = false,
+  autoNotesGrid: NotesGrid | null = null,
+): boolean {
   if (!isSessionStateInProgress(state)) {
     return false;
   }
-  if (canEraseSelectedCell(state)) {
+  if (canEraseSelectedCell(state, autoNotesGrid)) {
     return true;
   }
   return allowInvalidFallback && findInvalidEntryCell(state) !== null;

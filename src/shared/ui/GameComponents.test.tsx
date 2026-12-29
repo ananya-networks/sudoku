@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
-import { createGameSession, enterValue, selectCell, togglePencilNote } from '../../domain/sudoku/session';
+import {
+  createGameSession,
+  enterValue,
+  getAutoNotesGrid,
+  selectCell,
+  togglePencilNote,
+} from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
 import { useGameStore } from '../state/gameStore';
 import { themes } from '../theme/tokens';
@@ -433,20 +439,30 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
 
     // Manual note [1] at (0, 2); candidate overlay computes [1, 2, 4] for (0, 2) in puzzle9.
     const manualSession = togglePencilNote(createGameSession(puzzle9), { row: 0, column: 2 }, 1);
+    const autoNotesGrid = getAutoNotesGrid(manualSession.state.puzzle, manualSession.state.entries);
     await rerender(
       <SudokuBoard9x9
         session={manualSession}
         boardWidth={360}
         numberScale={1}
-        selectedDigit={null}
-        autoNotesEnabled={true}
+        selectedDigit={4}
+        autoNotesGrid={autoNotesGrid}
         colors={themes.default}
         onCellPress={jest.fn()}
       />,
     );
 
-    expect(screen.getByLabelText('Row 1 Column 3, notes 1 2 4')).toBeTruthy();
+    const autoNoteCell = screen.getByLabelText('Row 1 Column 3, notes 1 2 4');
+    expect(autoNoteCell).toBeTruthy();
     expect(manualSession.state.notes[0]?.[2]).toEqual([1]);
+
+    // Matching digit 4 inside Auto Notes is highlighted with the accent background.
+    const matchedNoteText = within(autoNoteCell).getByText('4');
+    const matchedNoteWrapper = matchedNoteText.parent;
+    const flatWrapperStyle = Array.isArray(matchedNoteWrapper?.props.style)
+      ? Object.assign({}, ...matchedNoteWrapper.props.style)
+      : matchedNoteWrapper?.props.style;
+    expect(flatWrapperStyle?.backgroundColor).toBe(themes.default.accent);
 
     await rerender(
       <SudokuBoard9x9
@@ -454,7 +470,7 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
         boardWidth={360}
         numberScale={1}
         selectedDigit={null}
-        autoNotesEnabled={false}
+        autoNotesGrid={null}
         colors={themes.default}
         onCellPress={jest.fn()}
       />,

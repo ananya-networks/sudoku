@@ -114,6 +114,7 @@ function resetStore() {
     inputTooltip: null,
     pencilEnabled: false,
     autoNotesEnabled: false,
+    autoNotesGrid: null,
     mistakeLimitEnabled: true,
     mistakeLimit: 5,
     soundEffectsEnabled: true,

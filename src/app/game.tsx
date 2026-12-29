@@ -128,6 +128,7 @@ export default function GameRoute() {
   const inputTooltip = useGameStore((state) => state.inputTooltip);
   const pencilEnabled = useGameStore((state) => state.pencilEnabled);
   const autoNotesEnabled = useGameStore((state) => state.autoNotesEnabled);
+  const autoNotesGrid = useGameStore((state) => state.autoNotesGrid);
   const availableHints = useGameStore((state) => state.availableHints);
   const startNewGame = useGameStore((state) => state.startNewGame);
   const tapCell = useGameStore((state) => state.tapCell);
@@ -213,7 +214,8 @@ export default function GameRoute() {
   }
 
   const hasUndo = session.undoStack.length > 0 && !controlsLocked;
-  const hasErase = canEraseAction(session.state, inputMode === 'digit-first');
+  const activeAutoNotesGrid = autoNotesEnabled ? autoNotesGrid : null;
+  const hasErase = canEraseAction(session.state, inputMode === 'digit-first', activeAutoNotesGrid);
   const gameControl = (action: GameControlAction) => {
     if (controlsLocked) return;
     switch (action) {
@@ -289,7 +291,7 @@ export default function GameRoute() {
       boardWidth={boardWidth}
       numberScale={1}
       selectedDigit={selectedDigit}
-      autoNotesEnabled={autoNotesEnabled}
+      autoNotesGrid={activeAutoNotesGrid}
       colors={theme}
       onCellPress={handleCellPress}
     />

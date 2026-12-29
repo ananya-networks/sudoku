@@ -3,6 +3,7 @@ import {
   BASE_SCORE,
   canEraseAction,
   canEraseSelectedCell,
+  clearAutoNotesForCell,
   createGameSession,
   DEFAULT_MISTAKE_LIMIT,
   eraseCell,
@@ -10,6 +11,7 @@ import {
   findLastInvalidEntryCell,
   enterValue,
   finishAutoComplete,
+  getAutoNotesGrid,
   getPerfectWinBonus,
   getSessionAccuracy,
   getSessionProgressPercent,
@@ -20,6 +22,8 @@ import {
   setMistakeLimit,
   startAutoComplete,
   STREAK_WINDOW_SECONDS,
+  syncAutoNotesAfterValidEntry,
+  toggleAutoNote,
   togglePencilNote,
   undoLastAction,
   useSmartHint,
@@ -766,5 +770,79 @@ describe('game session transitions', () => {
     expect(findLastInvalidEntryCell(multiInvalid)).toEqual({ row: 0, column: 1 });
     const withoutUndo: typeof multiInvalid = { ...multiInvalid, undoStack: [] };
     expect(findLastInvalidEntryCell(withoutUndo)).toEqual({ row: 1, column: 3 });
+  });
+
+  it('toggles, syncs, and clears editable Auto Notes without mutating manual notes', () => {
+    const partialPuzzle: SudokuPuzzle = {
+      id: 'auto-notes-helpers-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, null],
+        [3, 4, null, null],
+        [2, 1, 4, null],
+        [4, 3, null, null],
+      ],
+    };
+    let session = createGameSession(partialPuzzle);
+    session = togglePencilNote(session, { row: 0, column: 1 }, 2);
+    const initialUndoDepth = session.undoStack.length;
+    const autoGrid = getAutoNotesGrid(session.state.puzzle, session.state.entries);
+    expect(autoGrid[0]?.[1]).toEqual([2]);
+    expect(autoGrid[0]?.[3]).toEqual([2, 4]);
+
+    // Remove existing candidate 2 from (0, 3) -> no session/undo mutation, manual notes untouched.
+    const removed = toggleAutoNote(session, autoGrid, { row: 0, column: 3 }, 2);
+    expect(removed.autoNotesMutated).toBe(true);
+    expect(removed.sessionMutated).toBe(false);
+    expect(removed.autoNotesGrid[0]?.[3]).toEqual([4]);
+    expect(removed.session.undoStack).toHaveLength(initialUndoDepth);
+    expect(removed.session.state.notes[0]?.[1]).toEqual([2]);
+
+    // Adding conflicting peer digit 1 to (0, 3) is blocked with conflict feedback.
+    const blocked = toggleAutoNote(removed.session, removed.autoNotesGrid, { row: 0, column: 3 }, 1);
+    expect(blocked.autoNotesMutated).toBe(false);
+    expect(blocked.sessionMutated).toBe(false);
+    expect(blocked.autoNotesGrid[0]?.[3]).toEqual([4]);
+    expect(blocked.session.lastConflict?.kind).toBe('duplicate-conflict');
+
+    // Syncing valid entry 4 at (0, 3) clears (0, 3) and removes only 4 from peers.
+    const synced = syncAutoNotesAfterValidEntry(
+      [
+        [[], [2, 4], [], [2, 4]],
+        [[], [], [1, 2], [2, 4]],
+        [[], [], [], [1, 4]],
+        [[], [], [1, 2], [2]],
+      ],
+      geometry4,
+      { row: 0, column: 3 },
+      4,
+    );
+    expect(synced[0]?.[3]).toEqual([]);
+    expect(synced[0]?.[1]).toEqual([2]);
+    expect(synced[1]?.[3]).toEqual([2]);
+    expect(synced[2]?.[3]).toEqual([1]);
+
+    // clearAutoNotesForCell clears only the target cell.
+    const cleared = clearAutoNotesForCell(synced, { row: 0, column: 1 });
+    expect(cleared[0]?.[1]).toEqual([]);
+    expect(cleared[1]?.[3]).toEqual([2]);
+
+    // canEraseSelectedCell / canEraseAction recognize active Auto Notes on an empty cell.
+    const emptySelected = selectCell(session, { row: 0, column: 3 });
+    expect(canEraseSelectedCell(emptySelected.state)).toBe(false);
+    expect(canEraseSelectedCell(emptySelected.state, autoGrid)).toBe(true);
+    expect(canEraseAction(emptySelected.state, false, autoGrid)).toBe(true);
+
+    // Invalid cell + conflict-free note clears the invalid entry and adds to Auto Notes only (no undo frame).
+    const invalidSession = enterValue(session, { row: 0, column: 1 }, 4, 100);
+    const invalidAutoGrid = getAutoNotesGrid(invalidSession.state.puzzle, invalidSession.state.entries);
+    expect(invalidAutoGrid[0]?.[1]).toEqual([]);
+    const clearedInvalidWithNote = toggleAutoNote(invalidSession, invalidAutoGrid, { row: 0, column: 1 }, 2);
+    expect(clearedInvalidWithNote.sessionMutated).toBe(true);
+    expect(clearedInvalidWithNote.autoNotesMutated).toBe(true);
+    expect(clearedInvalidWithNote.session.state.entries[0]?.[1]).toBeNull();
+    expect(clearedInvalidWithNote.autoNotesGrid[0]?.[1]).toEqual([2]);
+    expect(clearedInvalidWithNote.session.undoStack).toHaveLength(invalidSession.undoStack.length);
   });
 });
