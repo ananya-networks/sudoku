@@ -10,7 +10,7 @@ This document defines the Version 1 visual foundations, semantic theme tokens, t
 
 ## 1. Visual Foundations
 
-Version 1 supports four themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (deep navy and cyan), **Warm Cream** (`warm-cream`, warm cream and amber-orange), and **Sage** (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
+Version 1 supports four themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (matte charcoal and cobalt blue), **Warm Cream** (`warm-cream`, warm cream and amber-orange), and **Sage** (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
 
 Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shared/theme/tokens.ts`) rather than repeating raw colors in screen or component styles. Keep game rules, scoring, and puzzle assignment outside presentation components.
 
@@ -40,7 +40,7 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 
 | Theme | `background` | `surface` | `textPrimary` | `textSecondary` | `accent` / `highlightText` | `border` | `disabled` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Midnight | `#0F1829` | `#1D2939` | `#E8EAED` | `#B8C0CC` | `#2DB8F3` / `#7CE0FF` | `#2F3E56` | `#788598` |
+| Midnight | `#14181B` | `#1D2124` | `#E2E7EC` | `#9AA4B0` | `#1D74DF` / `#5AA4FA` | `#32383F` | `#69727C` |
 | Warm Cream (`warm-cream`) | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#544338` | `#9E3B00` / `#8A3200` | `#E9D6C5` | `#A6958A` |
 | Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#36493F` | `#175738` / `#144D31` | `#D5E1D5` | `#95A69A` |
 
@@ -49,11 +49,11 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | Theme | `selectedCell` | `peerCell` | `matchingCell` |
 | --- | --- | --- | --- |
 | Default | `#ADCAFD` | `#F4F7FC` | `#C4D9FE` |
-| Midnight | `#134670` | `#253449` | `#173A5A` |
+| Midnight | `#1E62B0` | `#2F343A` | `#184A84` |
 | Warm Cream (`warm-cream`) | `#F6C076` | `#FEF8F0` | `#FAD7A3` |
 | Sage | `#95CCA9` | `#F5F9F6` | `#B7DEC6` |
 
-Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `error`, `success`, `gridLine`, `boxLine`, `pageGradient` (4-stop screen gradient rendered by `AppScreen` across all routes), `primaryGradient` (shared gradient for primary CTA actions), per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, `difficultyCardGradients`, per-theme `win` outcome tokens (`headline`, `pillBg`), and per-theme `lost` popup tokens (`backdrop`, `message`). Distinguish errors and selection with more than color alone.
+Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `selectedKey`, `onSelectedCell` (`given`, `entered`, `note`), `error`, `success`, `gridLine`, `boxLine`, `pageGradient` (4-stop screen gradient rendered by `AppScreen` across all routes), `primaryGradient` (shared gradient for primary CTA actions), per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, `difficultyCardGradients`, per-theme `win` outcome tokens (`headline`, `pillBg`), and per-theme `lost` popup tokens (`backdrop`, `message`). Distinguish errors and selection with more than color alone.
 
 ### 1.3 Typography
 

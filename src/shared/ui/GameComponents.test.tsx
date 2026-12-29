@@ -461,4 +461,46 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
 
     expect(screen.getByLabelText('Row 1 Column 3, notes 1')).toBeTruthy();
   });
+
+  it('uses onSelectedCell foreground tokens for digits and notes on highlighted Midnight cells', async () => {
+    let session = createGameSession(puzzle9);
+    // Enter valid 4 at (0,2), select matching given 4 at (4,0), and add note 2 at empty (0,3).
+    session = enterValue(session, { row: 0, column: 2 }, 4, 100);
+    session = togglePencilNote(session, { row: 0, column: 3 }, 2);
+    session = selectCell(session, { row: 4, column: 0 });
+
+    const { rerender } = await render(
+      <SudokuBoard9x9
+        session={session}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.midnight}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    const flattenStyle = (styleProp: unknown) => {
+      const resolved = typeof styleProp === 'function' ? styleProp({ pressed: false }) : styleProp;
+      return Object.assign({}, ...(Array.isArray(resolved) ? resolved : [resolved]));
+    };
+
+    const selectedGivenText = within(screen.getByLabelText('Row 5 Column 1, given 4')).getByText('4');
+    const matchingEnteredText = within(screen.getByLabelText('Row 1 Column 3, 4')).getByText('4');
+    expect(flattenStyle(selectedGivenText.props.style).color).toBe(themes.midnight.onSelectedCell.given);
+    expect(flattenStyle(matchingEnteredText.props.style).color).toBe(themes.midnight.onSelectedCell.entered);
+
+    await rerender(
+      <SudokuBoard9x9
+        session={selectCell(session, { row: 0, column: 3 })}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.midnight}
+        onCellPress={jest.fn()}
+      />,
+    );
+    const selectedNoteText = within(screen.getByLabelText('Row 1 Column 4, notes 2')).getByText('2');
+    expect(flattenStyle(selectedNoteText.props.style).color).toBe(themes.midnight.onSelectedCell.note);
+  });
 });

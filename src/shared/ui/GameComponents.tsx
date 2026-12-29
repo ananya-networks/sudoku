@@ -345,6 +345,17 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
     cellLabel = `${cellCoords}, notes ${notes.join(' ')}`;
   }
 
+  const digitColor = isInvalid
+    ? colors.error
+    : isSelected || isMatching
+      ? given !== null
+        ? colors.onSelectedCell.given
+        : colors.onSelectedCell.entered
+      : given !== null
+        ? colors.textPrimary
+        : colors.highlightText;
+  const noteColor = isSelected ? colors.onSelectedCell.note : colors.textSecondary;
+
   const digitText =
     value !== null ? (
       <Text
@@ -352,7 +363,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
           styles.cellValue,
           {
             fontSize: numberSize,
-            color: isInvalid ? colors.error : given !== null ? colors.textPrimary : colors.highlightText,
+            color: digitColor,
             textDecorationLine: isInvalid ? 'underline' : 'none',
           },
         ]}
@@ -401,7 +412,7 @@ const SudokuBoardCell = memo(function SudokuBoardCell({
             return (
               <Text
                 key={noteIndex}
-                style={[styles.note, { color: colors.textSecondary, fontSize: noteSize, lineHeight: noteLineHeight }]}
+                style={[styles.note, { color: noteColor, fontSize: noteSize, lineHeight: noteLineHeight }]}
               >
                 {note ? noteIndex + 1 : ''}
               </Text>
@@ -605,7 +616,12 @@ export function GameControls({
         const selected = Boolean(control.selected);
         const disabled = Boolean(control.disabled);
         const iconCircleBg = selected ? colors.selectedCell : colors.surface;
-        const tintColor = disabled ? colors.disabled : selected ? colors.highlightText : colors.textPrimary;
+        const iconTintColor = disabled
+          ? colors.disabled
+          : selected
+            ? colors.onSelectedCell.entered
+            : colors.textPrimary;
+        const labelTintColor = disabled ? colors.disabled : selected ? colors.highlightText : colors.textPrimary;
         const isSmartHint = control.action === 'smart-hint';
 
         return (
@@ -631,7 +647,7 @@ export function GameControls({
                 },
               ]}
             >
-              <ControlIcon action={control.action} color={tintColor} />
+              <ControlIcon action={control.action} color={iconTintColor} />
               {isSmartHint && (
                 <View
                   style={[
@@ -650,7 +666,7 @@ export function GameControls({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              style={[styles.controlText, selected && styles.controlTextSelected, { color: tintColor }]}
+              style={[styles.controlText, selected && styles.controlTextSelected, { color: labelTintColor }]}
             >
               {control.label}
             </Text>
@@ -707,7 +723,7 @@ export function GamePausedOverlay({
           },
         ]}
       >
-        <Pause size={24} color={colors.highlightText} strokeWidth={2} />
+        <Pause size={24} color={colors.onSelectedCell.entered} strokeWidth={2} />
       </View>
       <Text style={[styles.pausedTitle, { color: colors.textPrimary }]}>Game Paused</Text>
       <Text style={[styles.pausedSubtitle, { color: colors.textSecondary }]}>

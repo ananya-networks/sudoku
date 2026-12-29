@@ -125,7 +125,7 @@ export function ClassicModeStats({
         />
         <StatCardRow
           icon={Timer}
-          iconColor={colors.highlightText}
+          iconColor={colors.onSelectedCell.entered}
           iconBackgroundColor={colors.selectedCell}
           label="Best Time"
           value={bestTimeText}

@@ -21,7 +21,7 @@ interface ThemeOption {
 
 export const THEME_OPTIONS: readonly ThemeOption[] = [
   { id: 'default', label: 'Default', subtitle: 'Light & Blue' },
-  { id: 'midnight', label: 'Midnight', subtitle: 'Navy & Cyan' },
+  { id: 'midnight', label: 'Midnight', subtitle: 'Charcoal & Blue' },
   { id: 'warm-cream', label: 'Warm Cream', subtitle: 'Cream & Amber' },
   { id: 'sage', label: 'Sage', subtitle: 'Sage & Forest' },
   { id: 'rose', label: 'Rose', subtitle: 'Blush & Berry' },
