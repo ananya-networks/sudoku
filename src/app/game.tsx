@@ -57,7 +57,7 @@ function ConnectedGameStatus({
     const syncTick = () => {
       const nextSeconds = getElapsedSeconds();
       setTimerDisplay({ puzzleId: activePuzzleId, seconds: nextSeconds });
-      if (nextSeconds > lastPersistedCheckpoint && nextSeconds % ELAPSED_PERSIST_INTERVAL_SECONDS === 0) {
+      if (nextSeconds - lastPersistedCheckpoint >= ELAPSED_PERSIST_INTERVAL_SECONDS) {
         lastPersistedCheckpoint = nextSeconds;
         persistElapsedTime();
       }
@@ -146,6 +146,8 @@ export default function GameRoute() {
   const completion = session?.state.completion.status ?? 'in-progress';
   const activePuzzleId = session?.state.puzzle.id;
   const paused = Boolean(activePuzzleId && pausedPuzzleId === activePuzzleId);
+  const isAutoCompleteRunning = session?.state.autoComplete === 'running';
+  const controlsLocked = paused || isAutoCompleteRunning;
   const outcomePuzzleId = activePuzzleId && (completion === 'won' || completion === 'lost') ? activePuzzleId : null;
 
   useLayoutEffect(() => {
@@ -186,16 +188,16 @@ export default function GameRoute() {
 
   const handleCellPress = useCallback(
     (cell: CellPosition) => {
-      if (!paused) tapCell(cell);
+      if (!controlsLocked) tapCell(cell);
     },
-    [paused, tapCell],
+    [controlsLocked, tapCell],
   );
 
   const handleDigitPress = useCallback(
     (digit: number) => {
-      if (!paused) tapDigit(digit);
+      if (!controlsLocked) tapDigit(digit);
     },
-    [paused, tapDigit],
+    [controlsLocked, tapDigit],
   );
 
   const handleTogglePause = useCallback(() => {
@@ -210,12 +212,10 @@ export default function GameRoute() {
     );
   }
 
-  const isAutoCompleteRunning = session.state.autoComplete === 'running';
-  const controlsLocked = paused || isAutoCompleteRunning;
   const hasUndo = session.undoStack.length > 0 && !controlsLocked;
   const hasErase = canEraseAction(session.state, inputMode === 'digit-first');
   const gameControl = (action: GameControlAction) => {
-    if (paused) return;
+    if (controlsLocked) return;
     switch (action) {
       case 'pencil':
         togglePencil();
@@ -327,7 +327,7 @@ export default function GameRoute() {
             colors={theme}
             pencilEnabled={pencilEnabled}
             pencilDisabled={controlsLocked}
-            eraseEnabled={hasErase && !paused}
+            eraseEnabled={hasErase && !controlsLocked}
             undoEnabled={hasUndo}
             autoNotesSelected={autoNotesEnabled}
             autoNotesEnabled={!controlsLocked}
@@ -340,7 +340,7 @@ export default function GameRoute() {
             colors={theme}
             disabled={controlsLocked}
             onChange={(nextMode) => {
-              if (!paused) setInputMode(nextMode);
+              if (!controlsLocked) setInputMode(nextMode);
             }}
           />
           <View style={styles.keypadWrap}>

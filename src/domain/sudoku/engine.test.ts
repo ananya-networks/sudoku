@@ -22,7 +22,9 @@ function printGridWithFastFill(label: string, board: (number | null)[][], geomet
       )
       .join(' '),
   );
-  console.log(`${label}\n${rows.join('\n')}`);
+  if (process.env.DEBUG_SUDOKU === '1') {
+    console.log(`${label}\n${rows.join('\n')}`);
+  }
 }
 
 function getCellCandidates(board: (number | null)[][], geometry: GridGeometry, cell: CellPosition): number[] {

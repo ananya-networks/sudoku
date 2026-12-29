@@ -355,12 +355,7 @@ function areNotesEqual(left: NotesGrid, right: NotesGrid): boolean {
 /** Return true when the currently selected cell can be erased. */
 export function canEraseSelectedCell(state: SudokuSessionState): boolean {
   const cell = state.selectedCell;
-  if (
-    state.completion.status !== 'in-progress' ||
-    state.autoComplete === 'running' ||
-    !cell ||
-    !isEditable(state, cell)
-  ) {
+  if (!isSessionStateInProgress(state) || !cell || !isEditable(state, cell)) {
     return false;
   }
   return state.entries[cell.row]?.[cell.column] !== null || (state.notes[cell.row]?.[cell.column]?.length ?? 0) > 0;
@@ -417,7 +412,7 @@ export function findLastInvalidEntryCell(session: GameSession): CellPosition | n
 
 /** Return true when Erase can clear the selected cell or (when enabled) an invalid board cell. */
 export function canEraseAction(state: SudokuSessionState, allowInvalidFallback = false): boolean {
-  if (state.completion.status !== 'in-progress' || state.autoComplete === 'running') {
+  if (!isSessionStateInProgress(state)) {
     return false;
   }
   if (canEraseSelectedCell(state)) {
@@ -896,8 +891,14 @@ function isValidDigit(digit: number, geometry: GridGeometry): boolean {
   return Number.isInteger(digit) && digit >= 1 && digit <= geometry.size;
 }
 
-function isInProgress(session: GameSession): boolean {
-  return session.state.completion.status === 'in-progress' && session.state.autoComplete === 'idle';
+/** Return true when the session is actively playable and Auto Complete is not running. */
+export function isInProgress(session: GameSession): boolean {
+  return isSessionStateInProgress(session.state);
+}
+
+/** Return true when a session state is actively playable and Auto Complete is not running. */
+export function isSessionStateInProgress(state: SudokuSessionState): boolean {
+  return state.completion.status === 'in-progress' && state.autoComplete === 'idle';
 }
 
 function normalizeMistakeLimit(limit: number | null | undefined): number | null {

@@ -9,6 +9,7 @@ import {
   eraseCell,
   findLastInvalidEntryCell,
   getRemainingDigitCounts,
+  isInProgress,
   selectCell,
   setMistakeLimit as applyMistakeLimit,
   togglePencilNote,
@@ -471,7 +472,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   tapCell: (cell) => {
     const now = Date.now();
     const session = getTimedSession(get, now);
-    if (!session) return;
+    if (!session || !isInProgress(session)) return;
     const { inputMode, selectedDigit, pencilEnabled } = get();
     const given = session.state.puzzle.givens[cell.row]?.[cell.column] ?? null;
     const entry = session.state.entries[cell.row]?.[cell.column] ?? null;
@@ -568,7 +569,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   tapDigit: (digit) => {
     const now = Date.now();
     const session = getTimedSession(get, now);
-    if (!session) return;
+    if (!session || !isInProgress(session)) return;
     const { inputMode, pencilEnabled } = get();
     const selectedCell = session.state.selectedCell;
 
@@ -644,13 +645,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   togglePencil: () => {
     const timedSession = getTimedSession(get);
+    if (!timedSession || !isInProgress(timedSession)) return;
     set((state) => {
       const nextPencilEnabled = !state.pencilEnabled;
-      const sessionForDigit = timedSession ?? state.activeSession;
       const nextSelectedDigit =
-        state.inputMode === 'digit-first' && sessionForDigit
-          ? clearDigitIfCompleted(sessionForDigit, state.selectedDigit)
-          : null;
+        state.inputMode === 'digit-first' ? clearDigitIfCompleted(timedSession, state.selectedDigit) : null;
       return {
         pencilEnabled: nextPencilEnabled,
         autoNotesEnabled: nextPencilEnabled ? false : state.autoNotesEnabled,
@@ -663,7 +662,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   autoNotes: () => {
-    if (!get().activeSession) {
+    const session = get().activeSession;
+    if (!session || !isInProgress(session)) {
       if (get().inputTooltip) set({ inputTooltip: null });
       return;
     }
@@ -675,7 +675,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   eraseSelected: () => {
     const session = getTimedSession(get);
-    if (!session) return;
+    if (!session || !isInProgress(session)) return;
     const { inputMode } = get();
     const targetCell = canEraseSelectedCell(session.state)
       ? session.state.selectedCell
@@ -692,18 +692,23 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   undo: () => {
     const session = getTimedSession(get);
-    if (session) {
-      set({ activeSession: undoLastAction(session), inputTooltip: null });
-      persistSessionTransition(get());
-    } else if (get().inputTooltip) {
-      set({ inputTooltip: null });
+    if (!session || !isInProgress(session)) {
+      if (get().inputTooltip) set({ inputTooltip: null });
+      return;
     }
+    const nextSession = undoLastAction(session);
+    if (nextSession === session) {
+      if (get().inputTooltip) set({ inputTooltip: null });
+      return;
+    }
+    set({ activeSession: nextSession, inputTooltip: null });
+    persistSessionTransition(get());
   },
 
   smartHint: () => {
     const now = Date.now();
     const session = getTimedSession(get, now);
-    if (!session) return;
+    if (!session || !isInProgress(session)) return;
     const state = get();
     const result = applySmartHint(
       { ...session, availableHints: state.hintInventory.balance },
@@ -721,18 +726,24 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (nextSession.state.completion.status !== 'in-progress') {
       stopTimerTracking(now);
     }
-    set((current) => ({
-      activeSession: nextSession,
-      selectedDigit: nextSelectedDigit,
-      inputTooltip: null,
-      ...updateWinOutcome(
+    set((current) => {
+      const outcomeUpdate = updateWinOutcome(
         nextSession,
         current.progressByMode,
         current.levelsByMode,
         spentInventory,
         current.gameStatusByMode,
-      ),
-    }));
+      );
+      return {
+        activeSession:
+          nextSession.availableHints === outcomeUpdate.availableHints
+            ? nextSession
+            : { ...nextSession, availableHints: outcomeUpdate.availableHints },
+        selectedDigit: nextSelectedDigit,
+        inputTooltip: null,
+        ...outcomeUpdate,
+      };
+    });
     persistSessionTransition(get(), { hintInventoryChanged: true });
   },
 
@@ -781,7 +792,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   persistElapsedTime: () => {
     const session = get().activeSession;
-    if (!session || session.state.completion.status !== 'in-progress') return;
+    if (!session || !isInProgress(session)) return;
     const elapsedSeconds = Math.max(session.state.elapsedSeconds, getElapsedSecondsNow());
     enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(session.state.puzzle.id, elapsedSeconds));
   },

@@ -51,35 +51,38 @@ describe('SettingsComponents', () => {
     expect(onChange).toHaveBeenCalledWith('digit-first');
   });
 
-  it.each(Object.keys(themes) as ThemeId[])('renders all themes and highlights %s when selected', async (selectedTheme) => {
-    const onSelectTheme = jest.fn();
-    await render(
-      <ThemeSelector selectedTheme={selectedTheme} colors={themes[selectedTheme]} onSelectTheme={onSelectTheme} />,
-    );
+  it.each(Object.keys(themes) as ThemeId[])(
+    'renders all themes and highlights %s when selected',
+    async (selectedTheme) => {
+      const onSelectTheme = jest.fn();
+      await render(
+        <ThemeSelector selectedTheme={selectedTheme} colors={themes[selectedTheme]} onSelectTheme={onSelectTheme} />,
+      );
 
-    const allRadios = screen.getAllByRole('radio');
-    expect(allRadios).toHaveLength(Object.keys(themes).length);
+      const allRadios = screen.getAllByRole('radio');
+      expect(allRadios).toHaveLength(Object.keys(themes).length);
 
-    expect(screen.getByLabelText('Default theme').props.accessibilityState).toEqual({
-      selected: selectedTheme === 'default',
-    });
-    expect(screen.getByLabelText('Midnight theme').props.accessibilityState).toEqual({
-      selected: selectedTheme === 'midnight',
-    });
-    expect(screen.getByLabelText('Warm Cream theme').props.accessibilityState).toEqual({
-      selected: selectedTheme === 'warm-cream',
-    });
-    expect(screen.getByLabelText('Sage theme').props.accessibilityState).toEqual({
-      selected: selectedTheme === 'sage',
-    });
-    expect(screen.getByLabelText('Rose theme').props.accessibilityState).toEqual({
-      selected: selectedTheme === 'rose',
-    });
-    expect(screen.getByLabelText('Lavender theme').props.accessibilityState).toEqual({
-      selected: selectedTheme === 'lavender',
-    });
+      expect(screen.getByLabelText('Default theme').props.accessibilityState).toEqual({
+        selected: selectedTheme === 'default',
+      });
+      expect(screen.getByLabelText('Midnight theme').props.accessibilityState).toEqual({
+        selected: selectedTheme === 'midnight',
+      });
+      expect(screen.getByLabelText('Warm Cream theme').props.accessibilityState).toEqual({
+        selected: selectedTheme === 'warm-cream',
+      });
+      expect(screen.getByLabelText('Sage theme').props.accessibilityState).toEqual({
+        selected: selectedTheme === 'sage',
+      });
+      expect(screen.getByLabelText('Rose theme').props.accessibilityState).toEqual({
+        selected: selectedTheme === 'rose',
+      });
+      expect(screen.getByLabelText('Lavender theme').props.accessibilityState).toEqual({
+        selected: selectedTheme === 'lavender',
+      });
 
-    await fireEvent.press(screen.getByLabelText('Sage theme'));
-    expect(onSelectTheme).toHaveBeenCalledWith('sage');
-  });
+      await fireEvent.press(screen.getByLabelText('Sage theme'));
+      expect(onSelectTheme).toHaveBeenCalledWith('sage');
+    },
+  );
 });

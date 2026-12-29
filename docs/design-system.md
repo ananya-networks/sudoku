@@ -10,7 +10,7 @@ This document defines the Version 1 visual foundations, semantic theme tokens, t
 
 ## 1. Visual Foundations
 
-Version 1 supports four themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (matte charcoal and cobalt blue), **Warm Cream** (`warm-cream`, warm cream and amber-orange), and **Sage** (pale sage and forest green). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
+Version 1 supports six themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (matte charcoal and cobalt blue), **Warm Cream** (`warm-cream`, warm cream and amber-orange), **Sage** (pale sage and forest green), **Rose** (blush and berry), and **Lavender** (lilac and violet). Use the default Home and Game Board compositions as the visual starting point, applying each theme's palette consistently.
 
 Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shared/theme/tokens.ts`) rather than repeating raw colors in screen or component styles. Keep game rules, scoring, and puzzle assignment outside presentation components.
 
@@ -43,6 +43,8 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | Midnight | `#14181B` | `#1D2124` | `#E2E7EC` | `#9AA4B0` | `#1D74DF` / `#5AA4FA` | `#32383F` | `#69727C` |
 | Warm Cream (`warm-cream`) | `#FEF4E8` | `#FFFFFF` | `#1E2738` | `#544338` | `#9E3B00` / `#8A3200` | `#E9D6C5` | `#A6958A` |
 | Sage | `#F3F4EE` | `#FFFFFF` | `#182A1F` | `#36493F` | `#175738` / `#144D31` | `#D5E1D5` | `#95A69A` |
+| Rose | `#FDF2F5` | `#FFFFFF` | `#331D26` | `#604F56` | `#9F2B56` / `#7E254A` | `#DEDBDC` | `#A59CA0` |
+| Lavender | `#F5F3FF` | `#FFFFFF` | `#231D38` | `#534F64` | `#5B3FD9` / `#4935B0` | `#DCDBDF` | `#9E9CA7` |
 
 #### Board and selection highlight tokens
 
@@ -52,6 +54,8 @@ Use React Native `StyleSheet` with shared typed semantic theme tokens (`src/shar
 | Midnight | `#1E62B0` | `#2F343A` | `#184A84` |
 | Warm Cream (`warm-cream`) | `#F6C076` | `#FEF8F0` | `#FAD7A3` |
 | Sage | `#95CCA9` | `#F5F9F6` | `#B7DEC6` |
+| Rose | `#E4C4D0` | `#F9F2F5` | `#EED9E1` |
+| Lavender | `#D1C9F4` | `#F5F3FD` | `#E1DCF8` |
 
 Additional semantic roles in `src/shared/theme/tokens.ts` cover `onAccent`, `highlightText`, `shadow`, `selectedCell`, `peerCell`, `matchingCell`, `selectedKey`, `onSelectedCell` (`given`, `entered`, `note`), `error`, `success`, `gridLine`, `boxLine`, `pageGradient` (4-stop screen gradient rendered by `AppScreen` across all routes), `primaryGradient` (shared gradient for primary CTA actions), per-mode `difficultyAccents`, `difficultyBadgeBackgrounds`, `difficultyCardGradients`, per-theme `win` outcome tokens (`headline`, `pillBg`), and per-theme `lost` popup tokens (`backdrop`, `message`). Distinguish errors and selection with more than color alone.
 
@@ -133,7 +137,7 @@ This pass defines component contracts for phone-portrait Home, Game Board, Win/L
 | Settings icon button (`SettingsIconButton`) | `onPress` navigation action to `/settings`, `colors` | Shared circular Settings entry point used on Home, `GameHeader`, and `ProfileRoute` top-right header | `48×48` touch target wrapping a `38×38` circular `surface`/`border` badge with `20pt` Lucide `Settings` icon |
 | Settings toggle row (`SettingToggleRow`) | `title`, `description`, `value`, `onValueChange`, `showDivider` | Used in Settings `Gameplay & Audio` card for Mistake Limit (default on at 5; prompts confirmation if re-enabling mid-game when `mistakes >= mistakeLimit`) and Sound Effects (default on) | `minHeight: 48` row with `bodyStrong`/`caption` labels and themed `Switch` (`accent` active track, `border` inactive track, `surface` thumb) |
 | Settings segmented row (`SettingSegmentedRow`) | `title`, `description`, `mode`, `onChange`, `colors`, `showDivider` | Used in Settings `Gameplay & Audio` card for Input Mode (`Cell First` default or `Digit First`), synchronized with `gameStore` and `v1_settings` | `minHeight: 48` row with `bodyStrong`/`caption` labels and compact `999` pill toggle (`accent` / `onAccent` selected state; `hitSlop` for `≥48pt` targets) |
-| Theme selector (`ThemeSelector`) | `selectedTheme`, `colors`, `onSelectTheme` | 2-column grid of `Default`, `Midnight`, `Warm Cream`, and `Sage` preview cards inside Settings `Theme` card; updates active `gameStore` theme immediately | Each card previews its theme's `surface`, `textPrimary`, `textSecondary`, and 3-dot swatch (`pageGradient[0]`, `background`, `accent`), with `1.5pt` `accent` border and checkmark badge when selected; `≥48pt` target |
+| Theme selector (`ThemeSelector`) | `selectedTheme`, `colors`, `onSelectTheme` | 2-column grid of `Default`, `Midnight`, `Warm Cream`, `Sage`, `Rose`, and `Lavender` preview cards inside Settings `Theme` card; updates active `gameStore` theme immediately | Each card previews its theme's `surface`, `textPrimary`, `textSecondary`, and 3-dot swatch (`pageGradient[0]`, `background`, `accent`), with `1.5pt` `accent` border and checkmark badge when selected; `≥48pt` target |
 | Classic mode stats (`ClassicModeStats`) | `selectedMode`, `onSelectMode`, `statusByMode`, `colors` | `Classic Mode` underlined header, horizontal row of six Version 1 difficulty pills (`Beginner`–`Extreme`), and three stacked cards (`Games Won`, `Perfect Wins`, `Best Time`) with `--:--` and empty-state copy when `gamesWon === 0`. Excludes sign-in/sync, profile avatar, total time, `Daily Challenge`, and `Daily League` from `docs/layout/*/stats.png`. | Uses `surface`, `border`, `shadow`, `textPrimary`, `textSecondary`, `accent`, `onAccent`, `highlightText`, `selectedCell`, `win.pillBg`, and `difficultyAccents.medium` across Default, Midnight, Warm Cream, and Sage; `36pt` visual pills with `hitSlop` for `48pt` targets; `tabular-nums` stat values |
 
 ---
@@ -153,7 +157,7 @@ These areas remain in Version 1 scope in [`design-document.md`](./design-documen
 - **Auto Complete UI:** Specify and implement the UI activation path and running feedback/animation on top of the existing engine and session-domain Auto Complete support without adding a standalone game-control button.
 - **Smart Hint explanation detail & banner placement:** Specify and implement rule-based hint explanations and the explanation banner placement/dismissal in the game board UI.
 - **Tablet layouts (portrait & landscape):** Breakpoints, content width/gutters, and side-by-side board/control placement in tablet landscape across all four themes.
-- **Audio (`expo-audio`):** Short local congratulatory win sound asset, playback trigger when sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the Settings sound-effects toggle.
+- **Audio (`expo-audio`):** Re-install and configure `expo-audio` plugin in `app.json` (`npx expo install expo-audio`), add the short local congratulatory win sound asset, playback trigger when sound effects are enabled, duplicate-trigger handling, failure/background behavior, and integration with the Settings sound-effects toggle.
 
 ---
 
@@ -163,14 +167,14 @@ The following table records the Version 1 stack requirements and current reposit
 
 | Area | Baseline / plan | Current repository evidence |
 | --- | --- | --- |
-| Mobile framework | Expo SDK with React Native; iOS and Android mobile targets, plus web preview support. | `expo ~58.1.2`, `react-native 0.88.2`, `react-native-web ^0.21.4`, `react-dom 19.3.0`, and `expo-status-bar ~58.0.6` are declared. `app.json` enables iPad support, configures `web.favicon`, and leaves orientation unlocked for responsive layouts. |
+| Mobile framework | Expo SDK with React Native; iOS and Android mobile targets, plus web preview support. | `expo ~58.1.5`, `react-native 0.88.2`, `react-native-web ^0.21.4`, `react-dom 19.3.0`, and `expo-status-bar ~58.0.6` are declared. `app.json` enables iPad support (`requireFullScreen: true`), configures `web.favicon`, and locks orientation to `portrait`. |
 | UI runtime | React Native with React. | `react 19.3.0` is declared. |
 | Icons and gradients | Lucide icons (`lucide-react-native` with `react-native-svg`) and `expo-linear-gradient`. | `lucide-react-native ^1.94.0`, `react-native-svg 15.16.0`, and `expo-linear-gradient ~58.0.4` are installed and used in Home and Game Board UI. |
 | Language | TypeScript for app, UI, and domain code. | `typescript ~6.0.3`, `@types/react ~19.3.0`, and a strict `tsconfig.json` are declared. |
 | Navigation | Expo Router with its Expo SDK-compatible peers: `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants`, and `expo-status-bar`. Install with `npx expo install`. | Dependencies are installed; `package.json` uses `expo-router/entry`, `app.json` configures the Router plugin and typed routes, and route files live in `src/app/`. |
 | Styling and themes | React Native `StyleSheet` plus shared typed semantic theme tokens. No external styling library is planned. | Shared tokens are in `src/shared/theme/tokens.ts`; reusable UI is outside the route directory. |
 | Animation | React Native built-in `Animated` API for board feedback, transitions, and celebration motion; no external animation library (`react-native-reanimated` removed). | Uses React Native `Animated` API. |
-| Sound effects | *(TODO)* `expo-audio` for the local congratulatory win sound. | Expo Audio `~58.0.12` is declared in `package.json` and `app.json` (microphone/background disabled); sound asset and playback are moved to TODO. |
+| Sound effects | *(TODO)* `expo-audio` for the local congratulatory win sound. | Removed from `package.json` and `app.json` until the Audio TODO is implemented; the persisted `sound_effects_enabled` Settings toggle remains ready in `v1_settings`. |
 | Linting | ESLint with Expo's config; run `npx expo lint` and `npx tsc --noEmit` before implementation is considered complete. | `npm run lint` runs Expo lint and `npm run typecheck` runs TypeScript. ESLint 9 and Expo's config are installed. |
 | Formatting | Prettier with a shared config and format/check scripts. | Prettier `3.10.2` is installed with `.prettierrc.json`, `npm run format`, and `npm run format:check`. |
 | Package manager | npm / `npx` unless the repository adopts Bun. | `package-lock.json` exists; no Bun lockfile was found. |
@@ -181,4 +185,4 @@ The following table records the Version 1 stack requirements and current reposit
 | Builds and distribution | Use EAS Build/Submit/Update for cloud builds, signing, submission, and OTA updates where applicable. | `eas.json` / EAS project profile configuration is pending in Workstream 11. |
 | Automated tests | Use Jest 30 with `jest-expo` for unit tests and React Native Testing Library 14 or later for component tests. Use Maestro for critical device flows if E2E coverage is implemented. | Jest `~30.5.2`, `jest-expo ~58.0.16`, React Native Testing Library `^14.1.1`, and `@react-native/jest-preset ^0.88.2` are installed; domain and catalog unit tests exist (`src/domain/sudoku/*.test.ts`, `src/shared/state/catalogLoading.test.ts`). |
 
-Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in this Continuous Native Generation project. The `ios/` and `android/` directories are absent and generated by Expo; do not create or edit them manually. Configure native behavior in `app.json` or config plugins. Installed runtime dependencies for this release include Expo Router, Expo SQLite, Zustand, Expo Audio *(playback moved to TODO)*, Expo Linear Gradient, Lucide React Native, React Native SVG, and React Native Web (`react-dom`). Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with npm and verify peer compatibility before adding them. Primary product targets remain iOS and Android phones/tablets, with web configured for browser development preview.
+Use the Expo version declared in `package.json` to consult matching Expo documentation before adding packages or using Expo, EAS, or React Native APIs. Prefer Expo-compatible modules, install them through `npx expo install`, and use config plugins for native configuration in this Continuous Native Generation project. The `ios/` and `android/` directories are absent and generated by Expo; do not create or edit them manually. Configure native behavior in `app.json` or config plugins. Installed runtime dependencies for this release include Expo Router, Expo SQLite, Zustand, Expo Linear Gradient, Lucide React Native, React Native SVG, and React Native Web (`react-dom`). Use React Native `StyleSheet` for styling; game rules and puzzle generation remain project-owned TypeScript. Install non-Expo packages with npm and verify peer compatibility before adding them. Primary product targets remain iOS and Android phones/tablets, with web configured for browser development preview.

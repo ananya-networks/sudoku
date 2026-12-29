@@ -44,12 +44,12 @@
 - [x] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
 - [x] Keep domain modules and reusable UI outside route files.
 - [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
-- *(Moved to TODO)* Configure `expo-audio` playback when the Audio TODO is implemented (`react-native-reanimated` and `react-native-worklets` removed).
+- *(Moved to TODO)* Install and configure `expo-audio` (`app.json` plugin and playback) when the Audio TODO is implemented (`expo-audio`, `react-native-reanimated`, and `react-native-worklets` removed).
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
 - [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
 - [x] Configure ESLint and the repository's lint/typecheck commands. Adopt the formatting tooling specified by the design document.
-- [x] Confirm phone portrait layout and add `react-native-web` / `react-dom` for browser development preview *(tablet portrait/landscape layout moved to TODO)*.
+- [x] Confirm phone portrait layout, lock app orientation to portrait (`"orientation": "portrait"` and `"ios.requireFullScreen": true` in `app.json`), and add `react-native-web` / `react-dom` for browser development preview *(tablet portrait/landscape layout moved to TODO)*.
 
 ### Exit criteria
 
@@ -216,7 +216,7 @@
 - [x] Add the mistake-limit on/off setting, enabled by default at five mistakes.
 - [x] Add the sound-effects on/off setting, enabled by default.
 - [x] Add the input-mode (`Cell First` / `Digit First`) setting in Settings, defaulting to `Cell First` and synchronized with Gameplay and `v1_settings`.
-- [x] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, and Sage *(connected to `gameStore` theme state)*.
+- [x] Add theme-selector UI in Settings across Default, Midnight, Warm Cream, Sage, Rose, and Lavender *(connected to `gameStore` theme state)*.
 - [x] Provide Settings entry points on Home, Gameplay, and Profile.
 
 ### Exit criteria
@@ -330,10 +330,10 @@
 - [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
 - [ ] **Undo persistence:** Store the last 10 undo steps in the database (`v1_active_game`) so undo history survives app relaunch.
 - [ ] **Combo `bonusScore` persistence:** Persist `bonusScore` in `v1_active_game` alongside `score` so combo bonus points earned before an app relaunch are retained in the Win screen `+N PTS` / `Added to Score` breakdown rather than resetting to `0` on hydration.
-- [ ] **Win sound effect (`expo-audio`):** Specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and `expo-audio` integration with the enabled-by-default Settings toggle.
-- [ ] **Auto Complete board tap guard:** Update `SudokuBoard9x9` `onCellPress` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused` so cell taps do not trigger store side effects while Auto Complete is running.
-- [ ] **Win screen bottom navigation active state:** Review whether `WinOutcomeView` should omit `activeHref="/"` on `BottomNavigation` so the `Home` tab does not display a selected indicator while viewing `/game` win results.
-- [ ] **Uniform `isInProgress` / `autoComplete === 'running'` guard:** Unify domain and store in-progress guards (`isInProgress(session)` in `src/domain/sudoku/session.ts` plus `canEraseSelectedCell`, `canEraseAction`, and `persistElapsedTime` in `gameStore.ts`) so `autoComplete === 'running'` is blocked uniformly through one shared helper without duplicate or missing checks.
+- [ ] **Win sound effect (`expo-audio`):** Re-install and configure the `expo-audio` plugin in `app.json`, specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and integration with the enabled-by-default Settings toggle.
+- [x] **Auto Complete board tap guard:** Updated `SudokuBoard9x9` `onCellPress`, `gameControl`, and `InputModeGroup` `onChange` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused`.
+- [x] **Win screen bottom navigation active state:** Omitted `activeHref="/"` on `BottomNavigation` in `WinOutcomeView` so the `Home` tab does not display a selected indicator while viewing `/game` win results.
+- [x] **Uniform `isInProgress` / `autoComplete === 'running'` guard:** Exported `isInProgress` and `isSessionStateInProgress` in `src/domain/sudoku/session.ts` and applied them uniformly across `canEraseSelectedCell`, `canEraseAction`, and `gameStore.ts` (`tapCell`, `tapDigit`, `togglePencil`, `autoNotes`, `eraseSelected`, `undo`, `smartHint`, and `persistElapsedTime`).
 
 ---
 

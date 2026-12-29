@@ -70,7 +70,7 @@ export function WinOutcomeView({ session, level, colors, onNextPuzzle, onNavigat
     <AppScreen
       colors={colors}
       contentGap={spacing.md}
-      footer={<BottomNavigation colors={colors} activeHref="/" onTabPress={onNavigateTab} />}
+      footer={<BottomNavigation colors={colors} onTabPress={onNavigateTab} />}
     >
       <View style={styles.heroSection}>
         <View style={styles.trophyWrap}>

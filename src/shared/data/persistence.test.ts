@@ -343,6 +343,50 @@ describe('SQLite local persistence and store hydration', () => {
     }
   });
 
+  it('loads only the active mode catalog pool during hydration when multiple modes have used progress', async () => {
+    const isolatedDb = new DatabaseSync(':memory:');
+    const isolatedAdapter = createNodeSqliteAdapter(isolatedDb);
+    await initializeDatabase(isolatedAdapter as unknown as SQLiteDatabase);
+
+    const fs = jest.requireActual<{ readFileSync(path: string, encoding: string): string }>('node:fs');
+    const easyPool = JSON.parse(fs.readFileSync('src/shared/data/catalog/easy.json', 'utf8')) as {
+      id: string;
+      difficulty: string;
+    }[];
+    const sampleEasyId = easyPool[0]!.id;
+
+    isolatedDb.exec(`
+      UPDATE v1_mode_progress SET used_puzzle_ids_json = '["some-hard-id"]' WHERE mode = 'hard';
+      UPDATE v1_mode_progress SET used_puzzle_ids_json = '["some-expert-id"]' WHERE mode = 'expert';
+      UPDATE v1_mode_progress SET used_puzzle_ids_json = '["${sampleEasyId}"]', assigned_puzzle_id = '${sampleEasyId}' WHERE mode = 'easy';
+      INSERT INTO v1_active_game VALUES (1, '${sampleEasyId}', 'easy', '${JSON.stringify(Array.from({ length: 9 }, () => Array(9).fill(null)))}', '${JSON.stringify(Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])))}', NULL, 'cell_first', 0, 5, 350, 0, 0, '2026-12-24T00:00:00.000Z');
+    `);
+
+    try {
+      await jest.isolateModulesAsync(async () => {
+        /* eslint-disable @typescript-eslint/no-require-imports */
+        const { getLoadedCatalogModes } = require('./catalog') as typeof import('./catalog');
+        const {
+          hydrateFromPersistence: hydrateIsolated,
+          setPersistenceRepository: setIsolatedRepo,
+          useGameStore: isolatedStore,
+        } = require('../state/gameStore') as typeof import('../state/gameStore');
+        const { createSqlitePersistenceRepository: createIsolatedRepo } =
+          require('./persistence') as typeof import('./persistence');
+        /* eslint-enable @typescript-eslint/no-require-imports */
+
+        await hydrateIsolated(createIsolatedRepo(isolatedAdapter));
+        expect(getLoadedCatalogModes()).toEqual(['easy']);
+        expect(isolatedStore.getState().activeSession?.state.puzzle.id).toBe(sampleEasyId);
+        expect(isolatedStore.getState().progressByMode.hard.usedPuzzleIds).toEqual(['some-hard-id']);
+        expect(isolatedStore.getState().progressByMode.expert.usedPuzzleIds).toEqual(['some-expert-id']);
+        setIsolatedRepo(null);
+      });
+    } finally {
+      isolatedDb.close();
+    }
+  });
+
   it('syncs elapsedSeconds on non-entry saveActiveGame actions and mistake-limit loss toggle', async () => {
     const repo = createSqlitePersistenceRepository(dbAdapter);
     await hydrateFromPersistence(repo);

@@ -88,7 +88,9 @@ describe('WinOutcomeView', () => {
     await fireEvent.press(screen.getByLabelText('Next Puzzle'));
     expect(onNextPuzzle).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(screen.getByLabelText('Home'));
+    const homeTab = screen.getByLabelText('Home');
+    expect(homeTab.props.accessibilityState?.selected).toBe(false);
+    await fireEvent.press(homeTab);
     expect(onNavigateTab).toHaveBeenCalledWith('/');
 
     await fireEvent.press(screen.getByLabelText('Personal'));

@@ -285,6 +285,21 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
         }
       : defaults;
 
+    const activeRow = await database.getFirstAsync<ActiveGameRow>(
+      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, input_mode, pencil_enabled, elapsed_seconds, score, mistakes, hints_used
+       FROM v1_active_game WHERE id = 1`,
+    );
+
+    const activeMode = activeRow && isDifficultyMode(activeRow.mode) ? activeRow.mode : null;
+    const loadedActivePool = activeMode ? resolveModePool(poolSource, activeMode) : null;
+    const activeSession = activeRow
+      ? restoreActiveSession(activeRow, poolSource, settings, hintInventory.balance, loadedActivePool)
+      : null;
+
+    if (activeRow && !activeSession) {
+      await clearActiveGame();
+    }
+
     const progressRows = await database.getAllAsync<ModeProgressRow>(
       'SELECT mode, used_puzzle_ids_json, assigned_puzzle_id FROM v1_mode_progress',
     );
@@ -303,10 +318,13 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
         continue;
       }
 
-      const validIds = new Set(resolveModePool(poolSource, row.mode).map((puzzle) => puzzle.id));
+      // Only validate against the catalog when that mode's pool is already loaded
+      // for the active game; assignNextPuzzle prunes stale IDs lazily for other modes.
+      const validIds =
+        activeMode === row.mode && loadedActivePool ? new Set(loadedActivePool.map((puzzle) => puzzle.id)) : null;
       const usedPuzzleIds = parseUsedPuzzleIds(row.used_puzzle_ids_json, validIds);
       const assignedPuzzleId =
-        typeof row.assigned_puzzle_id === 'string' && validIds.has(row.assigned_puzzle_id)
+        typeof row.assigned_puzzle_id === 'string' && (validIds === null || validIds.has(row.assigned_puzzle_id))
           ? row.assigned_puzzle_id
           : null;
       progressByMode[row.mode] = {
@@ -341,19 +359,6 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
         bestTimeSeconds,
       };
       levelsByMode[row.mode] = gamesWon + 1;
-    }
-
-    const activeRow = await database.getFirstAsync<ActiveGameRow>(
-      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, input_mode, pencil_enabled, elapsed_seconds, score, mistakes, hints_used
-       FROM v1_active_game WHERE id = 1`,
-    );
-
-    const activeSession = activeRow
-      ? restoreActiveSession(activeRow, poolSource, settings, hintInventory.balance)
-      : null;
-
-    if (activeRow && !activeSession) {
-      await clearActiveGame();
     }
 
     // Keep v1_mode_progress.assigned_puzzle_id consistent with the restored in-progress game.
@@ -407,12 +412,14 @@ function restoreActiveSession(
   poolSource: CatalogPoolSource,
   settings: PersistedSettings,
   availableHints: number,
+  preloadedPool?: readonly SudokuPuzzle[] | null,
 ): GameSession | null {
   if (!isDifficultyMode(row.mode)) {
     return null;
   }
 
-  const puzzle = resolveModePool(poolSource, row.mode).find((candidate) => candidate.id === row.puzzle_id);
+  const modePool = preloadedPool ?? resolveModePool(poolSource, row.mode);
+  const puzzle = modePool.find((candidate) => candidate.id === row.puzzle_id);
   if (!puzzle) {
     return null;
   }
@@ -482,7 +489,7 @@ function restoreActiveSession(
   };
 }
 
-function parseUsedPuzzleIds(raw: string, validIds: Set<string>): string[] {
+function parseUsedPuzzleIds(raw: string, validIds: Set<string> | null): string[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
@@ -491,7 +498,7 @@ function parseUsedPuzzleIds(raw: string, validIds: Set<string>): string[] {
     const seen = new Set<string>();
     const result: string[] = [];
     for (const item of parsed) {
-      if (typeof item === 'string' && validIds.has(item) && !seen.has(item)) {
+      if (typeof item === 'string' && item.length > 0 && (validIds === null || validIds.has(item)) && !seen.has(item)) {
         seen.add(item);
         result.push(item);
       }

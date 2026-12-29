@@ -4,7 +4,7 @@
 **Design system & stack:** [`design-system.md`](./design-system.md)  
 **Implementation plan:** [`plan.md`](./plan.md)
 **Product:** Offline-first Sudoku for iOS and Android  
-**Platforms:** Phones (portrait), tablets (portrait and landscape)
+**Platforms:** Phones and tablets (portrait-only in Version 1; tablet landscape layout tracked in TODO)
 
 ## 1. Purpose
 
@@ -25,7 +25,7 @@ This document defines the Version 1 product behavior, Sudoku rules, game-board e
 - Six named difficulty modes: Beginner, Easy, Medium, Hard, Expert, and Extreme.
 - A bundled, offline puzzle catalog; its allocation is defined in Section 3.5.2.
 - Player-facing scope is grouped into the four page requirements in Section 3.
-- A short congratulatory sound effect on puzzle wins, with a player setting to turn sound effects on or off *(moved to TODO in [`plan.md`](./plan.md))*.
+- A short congratulatory sound effect on puzzle wins, with a player setting to turn sound effects on or off *(`expo-audio` package/plugin and playback moved to TODO in [`plan.md`](./plan.md))*.
 - Optional Sentry error/crash reporting. Telemetry must be best-effort, limited to diagnostics, and must not include puzzle contents or player-entered values.
 
 ### 2.2 Out of scope
@@ -132,7 +132,7 @@ Use canonical technique IDs for puzzle metadata, with player-friendly descriptio
 
 ### 3.6 Design system and themes
 
-Version 1 supports four visual themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (matte charcoal and cobalt blue), **Warm Cream** (`warm-cream`, warm cream and amber-orange), and **Sage** (pale sage and forest green). Use [`docs/layout/`](./layout/README.md) as visual inspiration; this document takes precedence where reference content conflicts with Version 1 requirements.
+Version 1 supports six visual themes across all in-scope screens and outcome states: **Default** (light gray and blue), **Midnight** (matte charcoal and cobalt blue), **Warm Cream** (`warm-cream`, warm cream and amber-orange), **Sage** (pale sage and forest green), **Rose** (blush and berry), and **Lavender** (lilac and violet). Use [`docs/layout/`](./layout/README.md) as visual inspiration; this document takes precedence where reference content conflicts with Version 1 requirements.
 
 Detailed semantic color tokens, typography and spacing scales, reusable UI component inventory/contracts, and stack/tooling notes live in [`design-system.md`](./design-system.md), with remaining open UI/TODO work tracked in [`plan.md`](./plan.md). Keep the Explore navigation item visible but disabled.
 
