@@ -1,3 +1,4 @@
+import * as engine from './engine';
 import {
   BASE_SCORE,
   canEraseAction,
@@ -339,6 +340,42 @@ describe('game session transitions', () => {
     // 1 of 4 editable cells validly filled = 25%.
     const withValid = enterValue(withMistake, { row: 0, column: 1 }, 2, 101);
     expect(getSessionProgressPercent(withValid.state)).toBe(25);
+  });
+
+  it('uses referenceSolution fast-path for matching valid entries and falls back for alternate solutions', () => {
+    const referenceSolution: SudokuBoard = [
+      [1, 2, 3, 4],
+      [3, 4, 1, 2],
+      [2, 1, 4, 3],
+      [4, 3, 2, 1],
+    ];
+    const puzzleWithRef: SudokuPuzzle = {
+      id: 'ref-fast-path-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [null, null, 3, 4],
+        [3, 4, 1, 2],
+        [null, null, 4, 3],
+        [4, 3, 2, 1],
+      ],
+      referenceSolution,
+    };
+
+    const completionSpy = jest.spyOn(engine, 'findCompatibleCompletion');
+    try {
+      // Entry matching referenceSolution skips backtracking completely.
+      const afterRefMove = enterValue(createGameSession(puzzleWithRef), { row: 0, column: 0 }, 1, 100);
+      expect(afterRefMove.state.entries[0]?.[0]?.validity).toBe('valid');
+      expect(completionSpy).not.toHaveBeenCalled();
+
+      // Alternate valid solution (swap 1 and 2 in rows 0 and 2) falls back and is still accepted.
+      const afterAltMove = enterValue(createGameSession(puzzleWithRef), { row: 0, column: 0 }, 2, 101);
+      expect(afterAltMove.state.entries[0]?.[0]?.validity).toBe('valid');
+      expect(completionSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      completionSpy.mockRestore();
+    }
   });
 
   it('finds an invalid cell and allows erase fallback when enabled', () => {

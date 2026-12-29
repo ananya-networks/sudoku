@@ -203,7 +203,9 @@ export function enterValue(
 
   const boardWithAttempt = getBoardWithValidEntries(session.state, cell);
   boardWithAttempt[cell.row]![cell.column] = digit;
-  const isValidEntry = findCompatibleCompletion(boardWithAttempt, session.state.puzzle.geometry).hasCompletion;
+  const isValidEntry =
+    matchesReferenceSolution(boardWithAttempt, session.state.puzzle) ||
+    findCompatibleCompletion(boardWithAttempt, session.state.puzzle.geometry).hasCompletion;
   const entry: PlayerEntry = {
     value: digit,
     validity: isValidEntry ? 'valid' : 'invalid',
@@ -684,6 +686,29 @@ function markWinIfComplete(state: SudokuSessionState, completedAt: number): Sudo
     return finalizeWinState(state, completedAt);
   }
   return state;
+}
+
+function matchesReferenceSolution(board: (number | null)[][], puzzle: SudokuPuzzle): boolean {
+  const reference = puzzle.referenceSolution;
+  if (!reference || reference.length !== puzzle.geometry.size) {
+    return false;
+  }
+
+  for (let row = 0; row < puzzle.geometry.size; row += 1) {
+    const referenceRow = reference[row];
+    const boardRow = board[row];
+    if (!referenceRow || referenceRow.length !== puzzle.geometry.size || !boardRow) {
+      return false;
+    }
+    for (let column = 0; column < puzzle.geometry.size; column += 1) {
+      const value = boardRow[column];
+      if (value !== null && value !== referenceRow[column]) {
+        return false;
+      }
+    }
+  }
+
+  return isWinningBoard(reference, puzzle.geometry);
 }
 
 function getBoardWithValidEntries(state: SudokuSessionState, omitCell?: CellPosition): (number | null)[][] {
