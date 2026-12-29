@@ -97,16 +97,13 @@ export function GameStatus({
         <Pressable
           onPress={onTogglePause}
           disabled={!onTogglePause}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityRole="button"
           accessibilityLabel={paused ? 'Resume timer' : 'Pause timer'}
-          style={({ pressed }) => [
-            styles.pauseButton,
-            { backgroundColor: colors.peerCell, borderColor: colors.border },
-            pressed && onTogglePause && { opacity: 0.7 },
-          ]}
+          style={({ pressed }) => [styles.pauseTouchTarget, pressed && onTogglePause && { opacity: 0.7 }]}
         >
-          <PauseIcon size={12} color={colors.textSecondary} strokeWidth={2} fill={colors.textSecondary} />
+          <View style={[styles.pauseButton, { backgroundColor: colors.peerCell, borderColor: colors.border }]}>
+            <PauseIcon size={12} color={colors.textSecondary} strokeWidth={2} fill={colors.textSecondary} />
+          </View>
         </Pressable>
       </View>
     </View>
@@ -470,13 +467,7 @@ export function InputModeGroup({
   return (
     <View style={styles.modeRow}>
       <Text style={[styles.remainingLabel, { color: colors.textSecondary }]}>Remaining</Text>
-      <View
-        style={[
-          styles.modeGroup,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-          disabled && styles.controlDisabled,
-        ]}
-      >
+      <View style={[styles.modeGroup, disabled && styles.controlDisabled]}>
         {(['cell-first', 'digit-first'] as const).map((choice) => {
           const selected = mode === choice;
           const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
@@ -485,25 +476,30 @@ export function InputModeGroup({
               key={choice}
               disabled={disabled}
               onPress={() => onChange(choice)}
-              hitSlop={{ top: 13, bottom: 13 }}
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityState={{ selected, disabled }}
-              style={({ pressed }) => [
-                styles.modeButton,
-                selected && { backgroundColor: colors.accent },
-                pressed && !selected && !disabled && { backgroundColor: colors.selectedCell },
-              ]}
+              style={styles.modeButton}
             >
-              <Text
-                style={[
-                  styles.modeButtonText,
-                  selected && styles.modeButtonTextSelected,
-                  { color: selected ? colors.onAccent : colors.textSecondary },
-                ]}
-              >
-                {label}
-              </Text>
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.modeButtonVisual,
+                    selected && { backgroundColor: colors.accent },
+                    pressed && !selected && !disabled && { backgroundColor: colors.selectedCell },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.modeButtonText,
+                      selected && styles.modeButtonTextSelected,
+                      { color: selected ? colors.onAccent : colors.textSecondary },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -792,6 +788,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   statusBar: {
+    minHeight: sizes.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -806,11 +803,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: spacing.xs,
+    gap: spacing.xxs,
   },
   statusMistakes: { ...typography.meta },
   statusScore: { ...typography.controlLabel, fontWeight: '500' },
   statusSubtle: { ...typography.meta },
+  pauseTouchTarget: {
+    width: sizes.touchTarget,
+    height: sizes.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pauseButton: {
     width: 24,
     height: 24,
@@ -868,24 +871,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     paddingHorizontal: spacing.xxs,
   },
   remainingLabel: { ...typography.caption },
   modeGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xxs,
-    padding: spacing.xxs,
-    borderWidth: borderWidths.hairline,
-    borderRadius: radii.pill,
+    gap: spacing.xs,
   },
   modeButton: {
+    minHeight: sizes.touchTarget,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modeButtonVisual: {
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.sm + spacing.xs,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + spacing.xxs,
     borderRadius: radii.pill,
+    overflow: 'hidden',
   },
   modeButtonText: { ...typography.meta, lineHeight: 15 },
   modeButtonTextSelected: { fontWeight: '600' },

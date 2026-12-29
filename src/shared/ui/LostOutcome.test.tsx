@@ -50,6 +50,7 @@ describe('LostOutcomeModal', () => {
       expect(screen.getByText('Game Over')).toBeTruthy();
       expect(screen.getByText('Current Progress')).toBeTruthy();
       expect(screen.getByText('25%')).toBeTruthy();
+      expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('Current Progress');
       expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({
         min: 0,
         max: 100,

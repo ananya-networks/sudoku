@@ -845,4 +845,22 @@ describe('game session transitions', () => {
     expect(clearedInvalidWithNote.autoNotesGrid[0]?.[1]).toEqual([2]);
     expect(clearedInvalidWithNote.session.undoStack).toHaveLength(invalidSession.undoStack.length);
   });
+
+  it('rejects out-of-range, non-integer, and NaN digits in enterValue without mutating session state', () => {
+    const puzzle: SudokuPuzzle = {
+      id: 'enter-value-guard-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+    const session = createGameSession(puzzle);
+    for (const badDigit of [0, -1, 5, 1.5, Number.NaN]) {
+      expect(enterValue(session, { row: 0, column: 1 }, badDigit, 100)).toBe(session);
+    }
+  });
 });

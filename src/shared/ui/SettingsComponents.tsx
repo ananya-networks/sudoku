@@ -114,11 +114,7 @@ export function SettingSegmentedRow({
         <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[styles.toggleDescription, { color: colors.textSecondary }]}>{description}</Text>
       </View>
-      <View
-        style={[styles.modeGroup, { backgroundColor: colors.background, borderColor: colors.border }]}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={title}
-      >
+      <View style={styles.modeGroup} accessibilityRole="radiogroup" accessibilityLabel={title}>
         {(['cell-first', 'digit-first'] as const).map((choice) => {
           const selected = mode === choice;
           const label = choice === 'cell-first' ? 'Cell First' : 'Digit First';
@@ -126,25 +122,30 @@ export function SettingSegmentedRow({
             <Pressable
               key={choice}
               onPress={() => onChange(choice)}
-              hitSlop={{ top: 13, bottom: 13 }}
               accessibilityRole="radio"
               accessibilityLabel={label}
               accessibilityState={{ selected }}
-              style={({ pressed }) => [
-                styles.modeButton,
-                selected && { backgroundColor: colors.accent },
-                pressed && !selected && { backgroundColor: colors.selectedCell },
-              ]}
+              style={styles.modeButton}
             >
-              <Text
-                style={[
-                  styles.modeButtonText,
-                  selected && styles.modeButtonTextSelected,
-                  { color: selected ? colors.onAccent : colors.textSecondary },
-                ]}
-              >
-                {label}
-              </Text>
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.modeButtonVisual,
+                    selected && { backgroundColor: colors.accent },
+                    pressed && !selected && { backgroundColor: colors.selectedCell },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.modeButtonText,
+                      selected && styles.modeButtonTextSelected,
+                      { color: selected ? colors.onAccent : colors.textSecondary },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -266,14 +267,21 @@ const styles = StyleSheet.create({
   },
   modeGroup: {
     flexDirection: 'row',
-    borderRadius: radii.pill,
-    borderWidth: borderWidths.thin,
-    padding: spacing.xxs,
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   modeButton: {
+    minHeight: sizes.touchTarget,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modeButtonVisual: {
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + spacing.xxs,
     borderRadius: radii.pill,
+    overflow: 'hidden',
   },
   modeButtonText: {
     fontSize: 12,

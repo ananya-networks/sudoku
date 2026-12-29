@@ -80,27 +80,32 @@ export function ClassicModeStats({
             <Pressable
               key={mode}
               onPress={() => onSelectMode(mode)}
-              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
               accessibilityRole="tab"
               accessibilityLabel={label}
               accessibilityState={{ selected }}
-              style={({ pressed }) => [
-                styles.difficultyPill,
-                selected
-                  ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                  : { backgroundColor: colors.surface, borderColor: colors.border },
-                pressed && { opacity: 0.78 },
-              ]}
+              style={styles.difficultyPill}
             >
-              <Text
-                style={[
-                  styles.difficultyPillText,
-                  { color: selected ? colors.onAccent : colors.textPrimary },
-                  selected && styles.difficultyPillTextSelected,
-                ]}
-              >
-                {label}
-              </Text>
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.difficultyPillVisual,
+                    selected
+                      ? { backgroundColor: colors.accent, borderColor: colors.accent }
+                      : { backgroundColor: colors.surface, borderColor: colors.border },
+                    pressed && { opacity: 0.78 },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.difficultyPillText,
+                      { color: selected ? colors.onAccent : colors.textPrimary },
+                      selected && styles.difficultyPillTextSelected,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -170,12 +175,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.xxs,
+    paddingTop: 0,
+    paddingBottom: spacing.xxs,
   },
   difficultyPill: {
-    minHeight: 36,
+    minHeight: sizes.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  difficultyPillVisual: {
+    minHeight: 34,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + spacing.xxs,
+    paddingVertical: spacing.xs,
     borderRadius: radii.pill,
     borderWidth: borderWidths.thin,
     alignItems: 'center',

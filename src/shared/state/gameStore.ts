@@ -95,8 +95,8 @@ export function setPersistenceRepository(repository: SudokuPersistenceRepository
 }
 
 export async function hydrateFromPersistence(repository: SudokuPersistenceRepository): Promise<void> {
-  persistenceRepository = repository;
   const snapshot = await repository.loadSnapshot(getModePool);
+  persistenceRepository = repository;
   resetTimerTracking(snapshot.activeSession?.state.elapsedSeconds ?? 0, false);
   useGameStore.setState({
     activeSession: snapshot.activeSession,
@@ -175,7 +175,7 @@ interface GameStore {
   undo: () => void;
   smartHint: () => void;
   resumeTimer: () => void;
-  pauseTimer: () => void;
+  pauseTimer: (expectedPuzzleId?: string) => void;
   getElapsedSeconds: () => number;
   persistElapsedTime: () => void;
   setTheme: (theme: ThemeId) => void;
@@ -931,10 +931,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
   },
 
-  pauseTimer: () => {
+  pauseTimer: (expectedPuzzleId) => {
     const session = get().activeSession;
     if (!session || session.state.completion.status !== 'in-progress') {
-      sessionStartTimeMs = 0;
+      if (!expectedPuzzleId) {
+        sessionStartTimeMs = 0;
+      }
+      return;
+    }
+    if (expectedPuzzleId && session.state.puzzle.id !== expectedPuzzleId) {
       return;
     }
     const wasRunning = sessionStartTimeMs > 0;

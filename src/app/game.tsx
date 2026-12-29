@@ -47,7 +47,7 @@ function ConnectedGameStatus({
 
   useEffect(() => {
     if (!isTimerRunning) {
-      pauseTimer();
+      pauseTimer(activePuzzleId ?? undefined);
       return;
     }
 
@@ -65,6 +65,7 @@ function ConnectedGameStatus({
 
     const startInterval = () => {
       resumeTimer();
+      setTimerDisplay({ puzzleId: activePuzzleId, seconds: getElapsedSeconds() });
       if (!interval) {
         interval = setInterval(syncTick, 1000);
       }
@@ -75,7 +76,7 @@ function ConnectedGameStatus({
         clearInterval(interval);
         interval = undefined;
       }
-      pauseTimer();
+      pauseTimer(activePuzzleId ?? undefined);
     };
 
     if (AppState.currentState === 'active') {
@@ -299,64 +300,75 @@ export default function GameRoute() {
 
   return (
     <View style={styles.screenRoot}>
-      <AppScreen colors={theme} contentGap={spacing.xs} contentPaddingHorizontal={spacing.xs}>
-        <GameHeader
-          difficulty={session.state.puzzle.difficulty}
-          level={levelsByMode[session.state.puzzle.difficulty]}
-          colors={theme}
-          onHome={() => router.dismissTo('/')}
-          onSettings={() => router.push('/settings')}
-        />
-        <View style={styles.boardArea}>
-          <ConnectedGameStatus paused={paused} isFocused={isFocused} colors={theme} onTogglePause={handleTogglePause} />
-          {paused ? (
-            <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
-          ) : width < 288 ? (
-            <ScrollView
-              horizontal
-              style={styles.horizontalBoardScroll}
-              contentContainerStyle={styles.horizontalBoardContent}
-              showsHorizontalScrollIndicator={false}
-            >
-              {boardElement}
-            </ScrollView>
-          ) : (
-            boardElement
-          )}
-        </View>
-        <View style={styles.bottomControls}>
-          <GameControls
+      <View
+        style={styles.screenRoot}
+        accessibilityElementsHidden={completion === 'lost'}
+        importantForAccessibility={completion === 'lost' ? 'no-hide-descendants' : 'auto'}
+      >
+        <AppScreen colors={theme} contentGap={spacing.xs} contentPaddingHorizontal={spacing.xs}>
+          <GameHeader
+            difficulty={session.state.puzzle.difficulty}
+            level={levelsByMode[session.state.puzzle.difficulty]}
             colors={theme}
-            pencilEnabled={pencilEnabled}
-            pencilDisabled={controlsLocked}
-            eraseEnabled={hasErase && !controlsLocked}
-            undoEnabled={hasUndo}
-            autoNotesSelected={autoNotesEnabled}
-            autoNotesEnabled={!controlsLocked}
-            hintEnabled={availableHints > 0 && !controlsLocked}
-            hintCount={availableHints}
-            onAction={gameControl}
+            onHome={() => router.dismissTo('/')}
+            onSettings={() => router.push('/settings')}
           />
-          <InputModeGroup
-            mode={inputMode}
-            colors={theme}
-            disabled={controlsLocked}
-            onChange={(nextMode) => {
-              if (!controlsLocked) setInputMode(nextMode);
-            }}
-          />
-          <View style={styles.keypadWrap}>
-            {inputTooltip && <InputTooltipBanner message={inputTooltip.message} colors={theme} />}
-            <DigitKeypad
-              session={session}
-              selectedDigit={selectedDigit}
+          <View style={styles.boardArea}>
+            <ConnectedGameStatus
+              paused={paused}
+              isFocused={isFocused}
+              colors={theme}
+              onTogglePause={handleTogglePause}
+            />
+            {paused ? (
+              <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
+            ) : width < 288 ? (
+              <ScrollView
+                horizontal
+                style={styles.horizontalBoardScroll}
+                contentContainerStyle={styles.horizontalBoardContent}
+                showsHorizontalScrollIndicator={false}
+              >
+                {boardElement}
+              </ScrollView>
+            ) : (
+              boardElement
+            )}
+          </View>
+          <View style={styles.bottomControls}>
+            <GameControls
+              colors={theme}
+              pencilEnabled={pencilEnabled}
+              pencilDisabled={controlsLocked}
+              eraseEnabled={hasErase && !controlsLocked}
+              undoEnabled={hasUndo}
+              autoNotesSelected={autoNotesEnabled}
+              autoNotesEnabled={!controlsLocked}
+              hintEnabled={availableHints > 0 && !controlsLocked}
+              hintCount={availableHints}
+              onAction={gameControl}
+            />
+            <InputModeGroup
+              mode={inputMode}
               colors={theme}
               disabled={controlsLocked}
-              onDigitPress={handleDigitPress}
+              onChange={(nextMode) => {
+                if (!controlsLocked) setInputMode(nextMode);
+              }}
             />
+            <View style={styles.keypadWrap}>
+              {inputTooltip && <InputTooltipBanner message={inputTooltip.message} colors={theme} />}
+              <DigitKeypad
+                session={session}
+                selectedDigit={selectedDigit}
+                colors={theme}
+                disabled={controlsLocked}
+                onDigitPress={handleDigitPress}
+              />
+            </View>
           </View>
-        </View>
-      </AppScreen>
+        </AppScreen>
+      </View>
       {completion === 'lost' && (
         <LostOutcomeModal
           session={session}

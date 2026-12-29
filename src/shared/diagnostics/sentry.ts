@@ -198,6 +198,13 @@ export function initializeSentry(dsnOverride?: string): boolean {
     Sentry.init({
       dsn,
       enabled: true,
+      enableNative: !inExpoGo,
+      // Keep crash/event capture inside the JS pipeline so beforeSend/beforeBreadcrumb
+      // privacy scrubbing always runs before any telemetry leaves the device.
+      enableNativeCrashHandling: false,
+      autoInitializeNativeSdk: false,
+      enableNdk: false,
+      enableWatchdogTerminationTracking: false,
       sendDefaultPii: false,
       attachScreenshot: false,
       attachViewHierarchy: false,
@@ -240,7 +247,7 @@ export function captureDiagnosticError(error: unknown, context: DiagnosticContex
         : new Error(sanitizeDiagnosticText(String(error)));
     if (error instanceof Error) {
       normalized.name = error.name;
-      normalized.stack = error.stack;
+      normalized.stack = error.stack ? sanitizeDiagnosticText(error.stack) : undefined;
     }
 
     Sentry.captureException(normalized, { tags });

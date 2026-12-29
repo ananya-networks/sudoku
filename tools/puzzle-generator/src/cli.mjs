@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,6 +150,18 @@ if (options.flatCount !== null) {
   if (options.append) {
     throw new Error('--append cannot be combined with --flat-count.');
   }
+  if (!options.output || !outputPath.toLowerCase().endsWith('.json')) {
+    throw new Error('--flat-count requires --output pointing to a .json file.');
+  }
+  try {
+    if ((await stat(outputPath)).isDirectory()) {
+      throw new Error(`--flat-count output path is a directory: ${outputPath}`);
+    }
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      throw error;
+    }
+  }
   // Distribute flat count evenly across modes (remainder goes to medium/hard/expert/extreme/easy/beginner).
   const targetCounts = {};
   const base = Math.floor(options.flatCount / DIFFICULTY_MODES.length);
@@ -206,8 +218,10 @@ if (options.flatCount !== null) {
   process.exit(0);
 }
 
-const loadedExisting =
-  options.append && !outputPath.endsWith('.json') ? await loadExistingCatalogPools(outputPath, options.idPrefix ?? undefined) : null;
+if (options.append && outputPath.toLowerCase().endsWith('.json')) {
+  throw new Error('--append is only supported for split catalog directories, not .json output files.');
+}
+const loadedExisting = options.append ? await loadExistingCatalogPools(outputPath, options.idPrefix ?? undefined) : null;
 const initialPools = loadedExisting?.initialPools;
 const manifestSeeds = loadedExisting ? [...new Set([...loadedExisting.existingSeeds, options.seed])] : [options.seed];
 if (initialPools) {

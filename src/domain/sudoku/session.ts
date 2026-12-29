@@ -199,7 +199,11 @@ export function enterValue(
   digit: number,
   completedAt = Date.now(),
 ): GameSession {
-  if (!isInProgress(session) || !isEditable(session.state, cell)) {
+  if (
+    !isInProgress(session) ||
+    !isEditable(session.state, cell) ||
+    !isValidDigit(digit, session.state.puzzle.geometry)
+  ) {
     return session;
   }
 

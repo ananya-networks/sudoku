@@ -514,4 +514,20 @@ describe('SQLite local persistence and store hydration', () => {
     expect(useGameStore.getState().autoNotesEnabled).toBe(false);
     expect(useGameStore.getState().autoNotesGrid).toBeNull();
   });
+
+  it('does not bind persistenceRepository when loadSnapshot fails during hydration', async () => {
+    const saveSettingsSpy = jest.fn(async () => undefined);
+    const failingRepo = {
+      ...createSqlitePersistenceRepository(dbAdapter),
+      loadSnapshot: jest.fn(async () => {
+        throw new Error('Transient SQLite read error');
+      }),
+      saveSettings: saveSettingsSpy,
+    };
+
+    await expect(hydrateFromPersistence(failingRepo)).rejects.toThrow('Transient SQLite read error');
+    useGameStore.getState().setTheme('midnight');
+    await flushPersistence();
+    expect(saveSettingsSpy).not.toHaveBeenCalled();
+  });
 });

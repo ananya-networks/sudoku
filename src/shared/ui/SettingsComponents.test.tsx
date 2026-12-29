@@ -44,8 +44,9 @@ describe('SettingsComponents', () => {
 
     expect(screen.getByLabelText('Cell First').props.accessibilityState).toEqual({ selected: true });
     expect(screen.getByLabelText('Digit First').props.accessibilityState).toEqual({ selected: false });
-    expect(screen.getByLabelText('Cell First').props.hitSlop).toEqual({ top: 13, bottom: 13 });
-    expect(screen.getByLabelText('Digit First').props.hitSlop).toEqual({ top: 13, bottom: 13 });
+    const flattenStyle = (style: unknown) => (Array.isArray(style) ? Object.assign({}, ...style) : style);
+    expect(flattenStyle(screen.getByLabelText('Cell First').props.style).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flattenStyle(screen.getByLabelText('Digit First').props.style).minHeight).toBeGreaterThanOrEqual(48);
 
     await fireEvent.press(screen.getByLabelText('Digit First'));
     expect(onChange).toHaveBeenCalledWith('digit-first');

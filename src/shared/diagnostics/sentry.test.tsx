@@ -70,6 +70,11 @@ describe('Sentry best-effort diagnostics', () => {
 
     const options = mockInit.mock.calls[0]?.[0];
     expect(options).toBeDefined();
+    expect(options?.enableNative).toBe(false);
+    expect(options?.enableNativeCrashHandling).toBe(false);
+    expect(options?.autoInitializeNativeSdk).toBe(false);
+    expect(options?.enableNdk).toBe(false);
+    expect(options?.enableWatchdogTerminationTracking).toBe(false);
     expect(options?.sendDefaultPii).toBe(false);
     expect(options?.attachScreenshot).toBe(false);
     expect(options?.attachViewHierarchy).toBe(false);
@@ -107,6 +112,8 @@ describe('Sentry best-effort diagnostics', () => {
     expect(mockCaptureException).toHaveBeenCalledTimes(1);
     const [capturedError, captureContext] = mockCaptureException.mock.calls[0] ?? [];
     expect((capturedError as Error).message).toBe('Failed loading /game');
+    expect((capturedError as Error).stack).not.toContain('mode=hard');
+    expect((capturedError as Error).stack).not.toContain('123456789');
     expect(captureContext).toEqual({ tags: { area: 'persistence', code: 'SQLITE_BUSY' } });
   });
 
