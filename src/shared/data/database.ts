@@ -52,7 +52,6 @@ const initialSchemaSql = `
     entries_json TEXT NOT NULL,
     notes_json TEXT NOT NULL,
     selected_cell_index INTEGER CHECK (selected_cell_index BETWEEN 0 AND 80),
-    input_mode TEXT NOT NULL DEFAULT 'cell_first' CHECK (input_mode IN ('cell_first', 'number_first')),
     pencil_enabled INTEGER NOT NULL DEFAULT 0 CHECK (pencil_enabled IN (0, 1)),
     elapsed_seconds INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_seconds >= 0),
     score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0),

@@ -306,52 +306,6 @@ export function getAutoNotesGrid(puzzle: SudokuPuzzle, entries: EntriesGrid): No
   );
 }
 
-function buildAutoNotesGrid(state: SudokuSessionState): NotesGrid {
-  return getAutoNotesGrid(state.puzzle, state.entries);
-}
-
-/** Return true when Auto Notes can update at least one cell note. */
-export function canApplyAutoNotes(session: GameSession): boolean {
-  if (!isInProgress(session)) {
-    return false;
-  }
-  return !areNotesEqual(session.state.notes, buildAutoNotesGrid(session.state));
-}
-
-/** Fill possible candidate notes in every empty editable cell. */
-export function applyFastPencil(session: GameSession): GameSession {
-  if (!isInProgress(session)) {
-    return session;
-  }
-
-  const notes = buildAutoNotesGrid(session.state);
-  if (areNotesEqual(session.state.notes, notes)) {
-    return session;
-  }
-
-  return pushUndoFrame(session, { ...session.state, notes });
-}
-
-function areNotesEqual(left: NotesGrid, right: NotesGrid): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  return left.every((row, rowIndex) => {
-    const rightRow = right[rowIndex];
-    if (!rightRow || row.length !== rightRow.length) {
-      return false;
-    }
-    return row.every((cellNotes, columnIndex) => {
-      const rightCellNotes = rightRow[columnIndex];
-      return (
-        rightCellNotes !== undefined &&
-        cellNotes.length === rightCellNotes.length &&
-        cellNotes.every((digit, noteIndex) => digit === rightCellNotes[noteIndex])
-      );
-    });
-  });
-}
-
 /** Return true when the currently selected cell can be erased. */
 export function canEraseSelectedCell(state: SudokuSessionState): boolean {
   const cell = state.selectedCell;

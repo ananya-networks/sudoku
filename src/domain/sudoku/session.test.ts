@@ -1,7 +1,5 @@
 import {
-  applyFastPencil,
   BASE_SCORE,
-  canApplyAutoNotes,
   canEraseAction,
   canEraseSelectedCell,
   createGameSession,
@@ -184,19 +182,6 @@ describe('game session transitions', () => {
     expect(session.state.entries[0]?.[1]?.validity).toBe('valid');
   });
 
-  it('fills Fast Pencil notes only in empty cells and skips duplicate undo frames', () => {
-    const session = applyFastPencil(createGameSession(twoBlankPuzzle));
-
-    expect(session.state.notes[0]?.[1]).toEqual([2]);
-    expect(session.state.notes[1]?.[3]).toEqual([2]);
-    expect(session.state.notes[0]?.[0]).toEqual([]);
-    expect(session.state.undoDepth).toBe(1);
-
-    const repeated = applyFastPencil(session);
-    expect(repeated).toBe(session);
-    expect(repeated.state.undoDepth).toBe(1);
-  });
-
   it('erases an editable cell and its notes, with undo restoring the notes', () => {
     const withNote = togglePencilNote(createGameSession(twoBlankPuzzle), { row: 0, column: 1 }, 2);
     expect(canEraseSelectedCell(withNote.state)).toBe(false); // no selectedCell yet
@@ -354,29 +339,6 @@ describe('game session transitions', () => {
     // 1 of 4 editable cells validly filled = 25%.
     const withValid = enterValue(withMistake, { row: 0, column: 1 }, 2, 101);
     expect(getSessionProgressPercent(withValid.state)).toBe(25);
-  });
-
-  it('reports canApplyAutoNotes before/after applying notes and during auto-complete', () => {
-    const initial = createGameSession(twoBlankPuzzle);
-    expect(canApplyAutoNotes(initial)).toBe(true);
-
-    const applied = applyFastPencil(initial);
-    expect(canApplyAutoNotes(applied)).toBe(false);
-
-    // Entering a valid digit on one blank still leaves the other blank matching its candidate note.
-    const oneFilled = enterValue(applied, { row: 0, column: 1 }, 2, 100);
-    expect(canApplyAutoNotes(oneFilled)).toBe(false);
-
-    // Clearing the remaining blank's note re-enables Auto Notes.
-    const clearedNote = togglePencilNote(oneFilled, { row: 1, column: 3 }, 2);
-    expect(canApplyAutoNotes(clearedNote)).toBe(true);
-
-    // Auto Complete running disables Auto Notes.
-    const autoCompleting = {
-      ...clearedNote,
-      state: { ...clearedNote.state, autoComplete: 'running' as const },
-    };
-    expect(canApplyAutoNotes(autoCompleting)).toBe(false);
   });
 
   it('finds an invalid cell and allows erase fallback when enabled', () => {

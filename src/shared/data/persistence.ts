@@ -92,7 +92,6 @@ interface ActiveGameRow {
   entries_json: string;
   notes_json: string;
   selected_cell_index: number | null;
-  input_mode: string;
   pencil_enabled: number;
   elapsed_seconds: number;
   score: number;
@@ -123,7 +122,7 @@ export interface SudokuPersistenceRepository {
   saveHintInventory(inventory: HintInventory): Promise<void>;
   saveModeProgress(progress: DifficultyProgress): Promise<void>;
   saveGameStatus(status: ModeGameStatus): Promise<void>;
-  saveActiveGame(session: GameSession, inputMode: InputMode, pencilEnabled: boolean): Promise<void>;
+  saveActiveGame(session: GameSession, pencilEnabled: boolean): Promise<void>;
   saveActiveGameElapsedSeconds(puzzleId: string, elapsedSeconds: number): Promise<void>;
   clearActiveGame(): Promise<void>;
   runInTransaction(task: () => Promise<void>): Promise<void>;
@@ -203,7 +202,7 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
     );
   };
 
-  const saveActiveGame = async (session: GameSession, inputMode: InputMode, pencilEnabled: boolean): Promise<void> => {
+  const saveActiveGame = async (session: GameSession, pencilEnabled: boolean): Promise<void> => {
     if (session.state.completion.status !== 'in-progress') {
       return;
     }
@@ -221,20 +220,18 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
          entries_json,
          notes_json,
          selected_cell_index,
-         input_mode,
          pencil_enabled,
          elapsed_seconds,
          score,
          mistakes,
          hints_used,
          updated_at
-       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       session.state.puzzle.id,
       session.state.puzzle.difficulty,
       JSON.stringify(session.state.entries),
       JSON.stringify(session.state.notes),
       selectedCellIndex,
-      toPersistedInputMode(inputMode),
       pencilEnabled ? 1 : 0,
       clampNonNegativeInt(session.state.elapsedSeconds),
       clampNonNegativeInt(session.state.score),
@@ -286,7 +283,7 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
       : defaults;
 
     const activeRow = await database.getFirstAsync<ActiveGameRow>(
-      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, input_mode, pencil_enabled, elapsed_seconds, score, mistakes, hints_used
+      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, mistakes, hints_used
        FROM v1_active_game WHERE id = 1`,
     );
 

@@ -34,7 +34,6 @@ const initialProgress = Object.fromEntries(
   DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
 ) as Record<DifficultyMode, DifficultyProgress>;
 const initialLevels = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<DifficultyMode, number>;
-const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage', 'rose', 'lavender'];
 export const ELAPSED_PERSIST_INTERVAL_SECONDS = 15;
 
 let accumulatedTimeMs = 0;
@@ -171,7 +170,6 @@ interface GameStore {
   getElapsedSeconds: () => number;
   persistElapsedTime: () => void;
   setTheme: (theme: ThemeId) => void;
-  cycleTheme: () => void;
 }
 
 function clearDigitIfCompleted(session: GameSession, digit: number | null): number | null {
@@ -267,20 +265,19 @@ function persistSessionTransition(nextState: GameStore, options?: { readonly hin
     return;
   }
 
-  const inputMode = nextState.inputMode;
   const pencilEnabled = nextState.pencilEnabled;
   if (options?.hintInventoryChanged) {
     const hintInventory = nextState.hintInventory;
     enqueuePersist((repo) =>
       repo.runInTransaction(async () => {
         await repo.saveHintInventory(hintInventory);
-        await repo.saveActiveGame(session, inputMode, pencilEnabled);
+        await repo.saveActiveGame(session, pencilEnabled);
       }),
     );
     return;
   }
 
-  enqueuePersist((repo) => repo.saveActiveGame(session, inputMode, pencilEnabled));
+  enqueuePersist((repo) => repo.saveActiveGame(session, pencilEnabled));
 }
 
 const initialHintInventory = createHintInventory();
@@ -340,7 +337,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         : null;
     const releasedModeProgress = previousMode && previousMode !== difficulty ? nextProgressByMode[previousMode] : null;
     const assignedModeProgress = nextProgressByMode[difficulty];
-    const inputMode = state.inputMode;
 
     enqueuePersist((repo) =>
       repo.runInTransaction(async () => {
@@ -348,7 +344,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           await repo.saveModeProgress(releasedModeProgress);
         }
         await repo.saveModeProgress(assignedModeProgress);
-        await repo.saveActiveGame(nextSession, inputMode, false);
+        await repo.saveActiveGame(nextSession, false);
       }),
     );
 
@@ -371,7 +367,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       pencilEnabled: false,
       autoNotesEnabled: false,
     });
-    enqueuePersist((repo) => repo.saveActiveGame(nextSession, state.inputMode, false));
+    enqueuePersist((repo) => repo.saveActiveGame(nextSession, false));
   },
 
   abandonActiveGame: () => {
@@ -456,15 +452,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       activeSession: getTimedSession(get),
     });
     const nextState = get();
-    const active = nextState.activeSession;
-    enqueuePersist((repo) =>
-      repo.runInTransaction(async () => {
-        await persistSettingsState(repo, nextState);
-        if (active && active.state.completion.status === 'in-progress') {
-          await repo.saveActiveGame(active, nextState.inputMode, nextState.pencilEnabled);
-        }
-      }),
-    );
+    enqueuePersist((repo) => persistSettingsState(repo, nextState));
   },
 
   setSelectedDigit: (selectedDigit) => set({ selectedDigit }),
@@ -799,13 +787,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   setTheme: (theme) => {
     set({ theme });
-    const nextState = get();
-    enqueuePersist((repo) => persistSettingsState(repo, nextState));
-  },
-
-  cycleTheme: () => {
-    const index = themeIds.indexOf(get().theme);
-    set({ theme: themeIds[(index + 1) % themeIds.length] ?? 'default' });
     const nextState = get();
     enqueuePersist((repo) => persistSettingsState(repo, nextState));
   },

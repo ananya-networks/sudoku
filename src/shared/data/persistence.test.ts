@@ -305,7 +305,7 @@ describe('SQLite local persistence and store hydration', () => {
     sqlite.exec(`
       UPDATE v1_settings SET theme_id = 'sage' WHERE id = 1;
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["nonexistent"]', assigned_puzzle_id = 'nonexistent' WHERE mode = 'hard';
-      INSERT INTO v1_active_game VALUES (1, 'missing-id', 'hard', 'bad-json', '[]', NULL, 'cell_first', 0, 12, 500, 0, 0, '2026-12-24T00:00:00.000Z');
+      INSERT INTO v1_active_game VALUES (1, 'missing-id', 'hard', 'bad-json', '[]', NULL, 0, 12, 500, 0, 0, '2026-12-24T00:00:00.000Z');
     `);
 
     await initializeDatabase(dbAdapter as unknown as SQLiteDatabase);
@@ -359,7 +359,7 @@ describe('SQLite local persistence and store hydration', () => {
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["some-hard-id"]' WHERE mode = 'hard';
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["some-expert-id"]' WHERE mode = 'expert';
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["${sampleEasyId}"]', assigned_puzzle_id = '${sampleEasyId}' WHERE mode = 'easy';
-      INSERT INTO v1_active_game VALUES (1, '${sampleEasyId}', 'easy', '${JSON.stringify(Array.from({ length: 9 }, () => Array(9).fill(null)))}', '${JSON.stringify(Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])))}', NULL, 'cell_first', 0, 5, 350, 0, 0, '2026-12-24T00:00:00.000Z');
+      INSERT INTO v1_active_game VALUES (1, '${sampleEasyId}', 'easy', '${JSON.stringify(Array.from({ length: 9 }, () => Array(9).fill(null)))}', '${JSON.stringify(Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])))}', NULL, 0, 5, 350, 0, 0, '2026-12-24T00:00:00.000Z');
     `);
 
     try {
@@ -445,6 +445,7 @@ describe('SQLite local persistence and store hydration', () => {
   it('does not queue SQLite writes on pure cell or digit-first keypad selection taps', async () => {
     const repo = createSqlitePersistenceRepository(dbAdapter);
     const saveActiveGameSpy = jest.spyOn(repo, 'saveActiveGame');
+    const saveSettingsSpy = jest.spyOn(repo, 'saveSettings');
     await hydrateFromPersistence(repo);
 
     expect(useGameStore.getState().startNewGame('easy')).toBe(true);
@@ -468,10 +469,11 @@ describe('SQLite local persistence and store hydration', () => {
     await flushPersistence();
     expect(saveActiveGameSpy).not.toHaveBeenCalled();
 
-    // Switch to digit-first (persists mode change once), then verify pure keypad/given selection taps do not write.
+    // Switch to digit-first (persists v1_settings only, not v1_active_game), then verify pure keypad/given selection taps do not write.
     useGameStore.getState().setInputMode('digit-first');
     await flushPersistence();
-    expect(saveActiveGameSpy).toHaveBeenCalledTimes(1);
+    expect(saveSettingsSpy).toHaveBeenCalledTimes(1);
+    expect(saveActiveGameSpy).not.toHaveBeenCalled();
     saveActiveGameSpy.mockClear();
 
     useGameStore.getState().tapDigit(1);
