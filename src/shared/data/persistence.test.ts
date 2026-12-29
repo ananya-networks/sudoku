@@ -428,6 +428,13 @@ describe('SQLite local persistence and store hydration', () => {
       }
       expect(useGameStore.getState().activeSession?.state.completion.status).toBe('in-progress');
 
+      // Enable Auto Notes and a temporary selectedDigit before triggering loss via setMistakeLimitEnabled(true).
+      useGameStore.getState().autoNotes();
+      useGameStore.getState().setSelectedDigit(1);
+      expect(useGameStore.getState().autoNotesEnabled).toBe(true);
+      expect(useGameStore.getState().autoNotesGrid).not.toBeNull();
+      expect(useGameStore.getState().selectedDigit).toBe(1);
+
       fakeNow += 4_000;
       useGameStore.getState().setMistakeLimitEnabled(true);
       await flushPersistence();
@@ -435,6 +442,10 @@ describe('SQLite local persistence and store hydration', () => {
       const lostSession = useGameStore.getState().activeSession;
       expect(lostSession?.state.completion.status).toBe('lost');
       expect(lostSession?.state.elapsedSeconds).toBe(22);
+      expect(useGameStore.getState().autoNotesEnabled).toBe(false);
+      expect(useGameStore.getState().autoNotesGrid).toBeNull();
+      expect(useGameStore.getState().selectedDigit).toBeNull();
+      expect(useGameStore.getState().inputTooltip).toBeNull();
 
       // Timer stops on loss.
       fakeNow += 10_000;

@@ -431,9 +431,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const timedSession = getTimedSession(get, now);
     set((state) => {
       const limit = mistakeLimitEnabled ? state.mistakeLimit : null;
+      const nextSession = timedSession ? applyMistakeLimit(timedSession, limit, now) : null;
+      const lostByToggle = nextSession?.state.completion.status === 'lost';
       return {
         mistakeLimitEnabled,
-        activeSession: timedSession ? applyMistakeLimit(timedSession, limit, now) : null,
+        activeSession: nextSession,
+        autoNotesEnabled: lostByToggle ? false : state.autoNotesEnabled,
+        autoNotesGrid: lostByToggle ? null : state.autoNotesGrid,
+        selectedDigit: lostByToggle ? null : state.selectedDigit,
+        inputTooltip: lostByToggle ? null : state.inputTooltip,
       };
     });
     const nextState = get();
