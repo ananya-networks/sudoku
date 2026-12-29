@@ -7,20 +7,33 @@ type CandidateBoard = number[][][];
 
 const DIGITS = Array.from({ length: 9 }, (_, index) => index + 1);
 const GEOMETRY = { size: 9 as const, box: { rows: 3, columns: 3 } };
-const TECHNIQUE_ORDER: readonly SolvingTechnique[] = [
+export const TECHNIQUE_ORDER: readonly SolvingTechnique[] = [
   'full-house',
   'naked-single',
   'hidden-single',
-  'hidden-pair',
-  'naked-pair',
-  'naked-triple',
-  'hidden-triple',
   'pointing',
   'claiming',
+  'naked-pair',
+  'naked-triple',
+  'hidden-pair',
+  'hidden-triple',
   'x-wing',
+  'skyscraper',
   'swordfish',
   'xy-wing',
+  'xyz-wing',
+  'unique-rectangle',
+  'jellyfish',
+  'w-wing',
 ];
+
+const ALL_UNITS: readonly Unit[] = createUnits();
+const PEER_MAP: ReadonlyMap<string, readonly Cell[]> = createPeerMap(ALL_UNITS);
+const PEER_KEY_SETS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  [...PEER_MAP.entries()].map(([key, peerCells]) => [key, new Set(peerCells.map(cellKey))]),
+);
+const BOX_UNITS: readonly Unit[] = ALL_UNITS.filter(({ kind }) => kind === 'box');
+const LINE_UNITS: readonly Unit[] = ALL_UNITS.filter(({ kind }) => kind === 'row' || kind === 'column');
 
 export interface TechniqueSolveResult {
   /** Unique tags in first-use order along the deterministic solving path. */
@@ -36,8 +49,9 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
   const usedTechniques: SolvingTechnique[] = [];
   const techniqueSet = new Set<SolvingTechnique>();
   const techniqueApplications = emptyTechniqueCounts();
-  const units = createUnits();
-  const peers = createPeerMap(units);
+  const units = ALL_UNITS;
+  const peers = PEER_MAP;
+  const peerKeySets = PEER_KEY_SETS;
 
   const place = (cell: Cell, digit: number): void => {
     board[cell.row]![cell.column] = digit;
@@ -102,10 +116,20 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
             return applyClaiming(board, candidates, units, removeCandidate);
           case 'x-wing':
             return applyXWing(board, candidates, removeCandidate);
+          case 'skyscraper':
+            return applySkyscraper(board, candidates, peerKeySets, removeCandidate);
           case 'swordfish':
             return applySwordfish(board, candidates, removeCandidate);
           case 'xy-wing':
-            return applyXYWing(board, candidates, peers, removeCandidate);
+            return applyXYWing(board, candidates, peers, peerKeySets, removeCandidate);
+          case 'xyz-wing':
+            return applyXYZWing(board, candidates, peers, peerKeySets, removeCandidate);
+          case 'unique-rectangle':
+            return applyUniqueRectangleType1(board, candidates, removeCandidate);
+          case 'jellyfish':
+            return applyJellyfish(board, candidates, removeCandidate);
+          case 'w-wing':
+            return applyWWing(board, candidates, units, peers, peerKeySets, removeCandidate);
         }
       });
       if (applied) {
@@ -129,20 +153,25 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
   };
 }
 
-function emptyTechniqueCounts(): Record<SolvingTechnique, number> {
+export function emptyTechniqueCounts(): Record<SolvingTechnique, number> {
   return {
     'full-house': 0,
     'naked-single': 0,
     'hidden-single': 0,
-    'hidden-pair': 0,
-    'naked-pair': 0,
-    'naked-triple': 0,
-    'hidden-triple': 0,
     pointing: 0,
     claiming: 0,
+    'naked-pair': 0,
+    'naked-triple': 0,
+    'hidden-pair': 0,
+    'hidden-triple': 0,
     'x-wing': 0,
+    skyscraper: 0,
     swordfish: 0,
     'xy-wing': 0,
+    'xyz-wing': 0,
+    'unique-rectangle': 0,
+    jellyfish: 0,
+    'w-wing': 0,
   };
 }
 
@@ -285,7 +314,7 @@ function applyPointing(
   units: readonly Unit[],
   remove: (cell: Cell, digit: number) => boolean,
 ): boolean {
-  for (const box of units.filter(({ kind }) => kind === 'box')) {
+  for (const box of BOX_UNITS) {
     for (const digit of DIGITS) {
       const locations = box.cells.filter((cell) => candidates[cell.row]?.[cell.column]?.includes(digit));
       if (locations.length < 2) continue;
@@ -311,7 +340,7 @@ function applyClaiming(
   units: readonly Unit[],
   remove: (cell: Cell, digit: number) => boolean,
 ): boolean {
-  for (const line of units.filter(({ kind }) => kind === 'row' || kind === 'column')) {
+  for (const line of LINE_UNITS) {
     for (const digit of DIGITS) {
       const locations = line.cells.filter((cell) => candidates[cell.row]?.[cell.column]?.includes(digit));
       if (locations.length < 2) continue;
@@ -361,22 +390,98 @@ function applySwordfish(
   candidates: CandidateBoard,
   remove: (cell: Cell, digit: number) => boolean,
 ): boolean {
+  return applyFish(board, candidates, 3, remove);
+}
+
+function applyJellyfish(
+  board: (number | null)[][],
+  candidates: CandidateBoard,
+  remove: (cell: Cell, digit: number) => boolean,
+): boolean {
+  return applyFish(board, candidates, 4, remove);
+}
+
+function applyFish(
+  board: (number | null)[][],
+  candidates: CandidateBoard,
+  fishSize: 3 | 4,
+  remove: (cell: Cell, digit: number) => boolean,
+): boolean {
   for (const digit of DIGITS) {
     for (const orientation of ['row', 'column'] as const) {
       const lines = Array.from({ length: 9 }, (_, line) => ({
         line,
-        covers: Array.from({ length: 9 }, (_, cross) => orientation === 'row' ? { row: line, column: cross } : { row: cross, column: line })
+        covers: Array.from({ length: 9 }, (_, cross) => (orientation === 'row' ? { row: line, column: cross } : { row: cross, column: line }))
           .filter((cell) => candidates[cell.row]?.[cell.column]?.includes(digit))
-          .map((cell) => orientation === 'row' ? cell.column : cell.row),
-      })).filter(({ covers }) => covers.length >= 2 && covers.length <= 3);
-      for (const triple of combinations(lines, 3)) {
-        const covers = new Set(triple.flatMap(({ covers: lineCovers }) => lineCovers));
-        if (covers.size !== 3) continue;
+          .map((cell) => (orientation === 'row' ? cell.column : cell.row)),
+      })).filter(({ covers }) => covers.length >= 2 && covers.length <= fishSize);
+      for (const tuple of combinations(lines, fishSize)) {
+        const covers = new Set(tuple.flatMap(({ covers: lineCovers }) => lineCovers));
+        if (covers.size !== fishSize) continue;
         for (const cover of covers) {
           for (let line = 0; line < 9; line += 1) {
-            if (triple.some(({ line: selected }) => selected === line)) continue;
+            if (tuple.some(({ line: selected }) => selected === line)) continue;
             const cell = orientation === 'row' ? { row: line, column: cover } : { row: cover, column: line };
             if (board[cell.row]?.[cell.column] === null && remove(cell, digit)) return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function applySkyscraper(
+  board: (number | null)[][],
+  candidates: CandidateBoard,
+  peerKeySets: ReadonlyMap<string, ReadonlySet<string>>,
+  remove: (cell: Cell, digit: number) => boolean,
+): boolean {
+  for (const digit of DIGITS) {
+    for (const orientation of ['row', 'column'] as const) {
+      const eligible = Array.from({ length: 9 }, (_, line) => {
+        const covers: number[] = [];
+        for (let cross = 0; cross < 9; cross += 1) {
+          const row = orientation === 'row' ? line : cross;
+          const column = orientation === 'row' ? cross : line;
+          if (board[row]?.[column] === null && candidates[row]?.[column]?.includes(digit)) {
+            covers.push(cross);
+          }
+        }
+        return { line, covers };
+      }).filter(({ covers }) => covers.length === 2);
+
+      for (const [first, second] of combinations(eligible, 2)) {
+        const [a1, b1] = first.covers as [number, number];
+        const [a2, b2] = second.covers as [number, number];
+        let roofFirst: number | null = null;
+        let roofSecond: number | null = null;
+        if (a1 === a2 && b1 !== b2) {
+          roofFirst = b1;
+          roofSecond = b2;
+        } else if (a1 === b2 && b1 !== a2) {
+          roofFirst = b1;
+          roofSecond = a2;
+        } else if (b1 === a2 && a1 !== b2) {
+          roofFirst = a1;
+          roofSecond = b2;
+        } else if (b1 === b2 && a1 !== a2) {
+          roofFirst = a1;
+          roofSecond = a2;
+        }
+        if (roofFirst === null || roofSecond === null) continue;
+
+        const r1: Cell = orientation === 'row' ? { row: first.line, column: roofFirst } : { row: roofFirst, column: first.line };
+        const r2: Cell = orientation === 'row' ? { row: second.line, column: roofSecond } : { row: roofSecond, column: second.line };
+        const r1Peers = peerKeySets.get(cellKey(r1));
+        const r2Peers = peerKeySets.get(cellKey(r2));
+        if (!r1Peers || !r2Peers) continue;
+
+        for (let row = 0; row < 9; row += 1) {
+          for (let column = 0; column < 9; column += 1) {
+            if (board[row]?.[column] !== null) continue;
+            const key = `${row}:${column}`;
+            if (r1Peers.has(key) && r2Peers.has(key) && remove({ row, column }, digit)) return true;
           }
         }
       }
@@ -389,6 +494,7 @@ function applyXYWing(
   board: (number | null)[][],
   candidates: CandidateBoard,
   peers: ReadonlyMap<string, readonly Cell[]>,
+  peerKeySets: ReadonlyMap<string, ReadonlySet<string>>,
   remove: (cell: Cell, digit: number) => boolean,
 ): boolean {
   const bivalue: Cell[] = [];
@@ -407,16 +513,182 @@ function applyXYWing(
       const sharedPivot = firstValues.find((digit) => digit === x || digit === y);
       if (z === undefined || sharedPivot === undefined) continue;
       const otherPivot = sharedPivot === x ? y : x;
+      const firstKey = cellKey(first);
       for (const second of wings) {
         if (sameCell(first, second)) continue;
         const secondValues = candidates[second.row]![second.column]!;
         if (!secondValues.includes(otherPivot) || !secondValues.includes(z)) continue;
-        const secondOnlyPeers = new Set((peers.get(cellKey(second)) ?? []).map(cellKey));
-        for (const target of peers.get(cellKey(first)) ?? []) {
+        const secondOnlyPeers = peerKeySets.get(cellKey(second));
+        if (!secondOnlyPeers) continue;
+        for (const target of peers.get(firstKey) ?? []) {
           if (!secondOnlyPeers.has(cellKey(target))) continue;
           if (sameCell(target, pivot) || sameCell(target, first) || sameCell(target, second)) continue;
           if (board[target.row]?.[target.column] === null && remove(target, z)) return true;
         }
+      }
+    }
+  }
+  return false;
+}
+
+function applyXYZWing(
+  board: (number | null)[][],
+  candidates: CandidateBoard,
+  peers: ReadonlyMap<string, readonly Cell[]>,
+  peerKeySets: ReadonlyMap<string, ReadonlySet<string>>,
+  remove: (cell: Cell, digit: number) => boolean,
+): boolean {
+  for (let row = 0; row < 9; row += 1) {
+    for (let column = 0; column < 9; column += 1) {
+      const pivotValues = candidates[row]?.[column];
+      if (board[row]?.[column] !== null || !pivotValues || pivotValues.length !== 3) continue;
+      const pivot: Cell = { row, column };
+      const pivotKey = cellKey(pivot);
+      const pivotPeers = peers.get(pivotKey) ?? [];
+      const pivotPeerSet = peerKeySets.get(pivotKey);
+      if (!pivotPeerSet) continue;
+
+      const wings = pivotPeers.filter((cell) => {
+        const vals = candidates[cell.row]?.[cell.column];
+        return (
+          board[cell.row]?.[cell.column] === null &&
+          vals !== undefined &&
+          vals.length === 2 &&
+          vals.every((digit) => pivotValues.includes(digit))
+        );
+      });
+
+      for (const [first, second] of combinations(wings, 2)) {
+        const firstVals = candidates[first.row]![first.column]!;
+        const secondVals = candidates[second.row]![second.column]!;
+        const union = new Set([...firstVals, ...secondVals]);
+        if (union.size !== 3) continue;
+        const shared = firstVals.find((digit) => secondVals.includes(digit));
+        if (shared === undefined) continue;
+        const firstPeerSet = peerKeySets.get(cellKey(first));
+        const secondPeerSet = peerKeySets.get(cellKey(second));
+        if (!firstPeerSet || !secondPeerSet) continue;
+
+        for (const target of pivotPeers) {
+          if (sameCell(target, first) || sameCell(target, second)) continue;
+          const targetKey = cellKey(target);
+          if (!firstPeerSet.has(targetKey) || !secondPeerSet.has(targetKey)) continue;
+          if (board[target.row]?.[target.column] === null && remove(target, shared)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function applyUniqueRectangleType1(
+  board: (number | null)[][],
+  candidates: CandidateBoard,
+  remove: (cell: Cell, digit: number) => boolean,
+): boolean {
+  for (let r1 = 0; r1 < 8; r1 += 1) {
+    for (let r2 = r1 + 1; r2 < 9; r2 += 1) {
+      for (let c1 = 0; c1 < 8; c1 += 1) {
+        for (let c2 = c1 + 1; c2 < 9; c2 += 1) {
+          const boxes = new Set([
+            Math.floor(r1 / 3) * 3 + Math.floor(c1 / 3),
+            Math.floor(r1 / 3) * 3 + Math.floor(c2 / 3),
+            Math.floor(r2 / 3) * 3 + Math.floor(c1 / 3),
+            Math.floor(r2 / 3) * 3 + Math.floor(c2 / 3),
+          ]);
+          if (boxes.size !== 2) continue;
+
+          const corners: Cell[] = [
+            { row: r1, column: c1 },
+            { row: r1, column: c2 },
+            { row: r2, column: c1 },
+            { row: r2, column: c2 },
+          ];
+          if (corners.some((cell) => board[cell.row]?.[cell.column] !== null)) continue;
+
+          const bivalueCorners = corners.filter((cell) => candidates[cell.row]?.[cell.column]?.length === 2);
+          if (bivalueCorners.length !== 3) continue;
+
+          const baseDigits = candidates[bivalueCorners[0]!.row]![bivalueCorners[0]!.column]!;
+          if (!bivalueCorners.every((cell) => sameNumbers(candidates[cell.row]![cell.column]!, baseDigits))) continue;
+
+          const target = corners.find((cell) => (candidates[cell.row]?.[cell.column]?.length ?? 0) > 2);
+          if (!target) continue;
+          const targetDigits = candidates[target.row]![target.column]!;
+          if (!baseDigits.every((digit) => targetDigits.includes(digit))) continue;
+
+          let changed = false;
+          for (const digit of baseDigits) {
+            if (remove(target, digit)) changed = true;
+          }
+          if (changed) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function applyWWing(
+  board: (number | null)[][],
+  candidates: CandidateBoard,
+  units: readonly Unit[],
+  peers: ReadonlyMap<string, readonly Cell[]>,
+  peerKeySets: ReadonlyMap<string, ReadonlySet<string>>,
+  remove: (cell: Cell, digit: number) => boolean,
+): boolean {
+  const bivalue: Cell[] = [];
+  for (let row = 0; row < 9; row += 1) {
+    for (let column = 0; column < 9; column += 1) {
+      if (board[row]?.[column] === null && candidates[row]?.[column]?.length === 2) bivalue.push({ row, column });
+    }
+  }
+
+  // Precompute strong links (exact 2 cells for a digit in any unit).
+  const strongLinksByDigit = new Map<number, [Cell, Cell][]>();
+  for (const unit of units) {
+    for (const digit of DIGITS) {
+      const cells: Cell[] = [];
+      for (const cell of unit.cells) {
+        if (board[cell.row]?.[cell.column] === null && candidates[cell.row]?.[cell.column]?.includes(digit)) {
+          cells.push(cell);
+        }
+      }
+      if (cells.length === 2) {
+        const list = strongLinksByDigit.get(digit) ?? [];
+        list.push([cells[0]!, cells[1]!]);
+        strongLinksByDigit.set(digit, list);
+      }
+    }
+  }
+
+  for (const [first, second] of combinations(bivalue, 2)) {
+    const pair = candidates[first.row]![first.column]!;
+    if (!sameNumbers(pair, candidates[second.row]![second.column]!)) continue;
+    const firstKey = cellKey(first);
+    const secondKey = cellKey(second);
+    const firstPeers = peerKeySets.get(firstKey);
+    const secondPeers = peerKeySets.get(secondKey);
+    if (!firstPeers || !secondPeers) continue;
+
+    for (const [linkDigit, elimDigit] of [
+      [pair[0]!, pair[1]!],
+      [pair[1]!, pair[0]!],
+    ] as [number, number][]) {
+      const links = strongLinksByDigit.get(linkDigit);
+      if (!links) continue;
+      const hasStrongLink = links.some(([s1, s2]) => {
+        const k1 = cellKey(s1);
+        const k2 = cellKey(s2);
+        if (k1 === firstKey || k1 === secondKey || k2 === firstKey || k2 === secondKey) return false;
+        return (firstPeers.has(k1) && secondPeers.has(k2)) || (firstPeers.has(k2) && secondPeers.has(k1));
+      });
+      if (!hasStrongLink) continue;
+
+      for (const target of peers.get(firstKey) ?? []) {
+        const targetKey = cellKey(target);
+        if (targetKey === secondKey || !secondPeers.has(targetKey)) continue;
+        if (board[target.row]?.[target.column] === null && remove(target, elimDigit)) return true;
       }
     }
   }

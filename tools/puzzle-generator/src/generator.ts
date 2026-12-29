@@ -1,15 +1,46 @@
-import type { DifficultyMode, SudokuBoard } from '../../../src/domain/sudoku/types';
+import type { DifficultyMode, SolvingTechnique, SudokuBoard } from '../../../src/domain/sudoku/types';
 import { DIFFICULTY_MODES } from '../../../src/domain/sudoku/types';
+import { solveWithTechniques, type TechniqueSolveResult } from './techniques';
 
-export const PUZZLES_PER_MODE = 1_500;
+export const PUZZLES_PER_MODE = 750;
 
-export const EMPTY_CELLS_BY_MODE: Readonly<Record<DifficultyMode, number>> = {
-  beginner: 25,
-  easy: 30,
-  medium: 35,
-  hard: 40,
-  expert: 45,
-  extreme: 50,
+export interface EmptyCellRange {
+  readonly min: number;
+  readonly max: number;
+}
+
+export const EMPTY_CELL_RANGE_BY_MODE: Readonly<Record<DifficultyMode, EmptyCellRange>> = {
+  beginner: { min: 30, max: 36 },
+  easy: { min: 36, max: 44 },
+  medium: { min: 45, max: 51 },
+  hard: { min: 52, max: 56 },
+  expert: { min: 56, max: 60 },
+  extreme: { min: 60, max: 64 },
+};
+
+export const MIN_UNIT_CLUES_BY_MODE: Partial<Readonly<Record<DifficultyMode, number>>> = {
+  beginner: 2,
+  easy: 2,
+};
+
+export const TECHNIQUE_MODE: Readonly<Record<SolvingTechnique, DifficultyMode>> = {
+  'full-house': 'beginner',
+  'naked-single': 'beginner',
+  'hidden-single': 'easy',
+  pointing: 'medium',
+  claiming: 'medium',
+  'naked-pair': 'medium',
+  'naked-triple': 'medium',
+  'hidden-pair': 'hard',
+  'hidden-triple': 'hard',
+  'x-wing': 'hard',
+  skyscraper: 'hard',
+  swordfish: 'expert',
+  'xy-wing': 'expert',
+  'xyz-wing': 'expert',
+  'unique-rectangle': 'expert',
+  jellyfish: 'extreme',
+  'w-wing': 'extreme',
 };
 
 export interface GeneratedPuzzle {
@@ -20,77 +51,232 @@ export interface GeneratedPuzzle {
 
 export interface GenerationOptions {
   readonly countPerMode?: number;
+  readonly targetCounts?: Partial<Readonly<Record<DifficultyMode, number>>>;
+  readonly modes?: readonly DifficultyMode[];
   readonly seed?: number;
-  readonly onProgress?: (completed: number, total: number, difficulty: DifficultyMode) => void;
+  readonly excludeSignatures?: ReadonlySet<string>;
+  readonly initialPools?: Partial<Readonly<Record<DifficultyMode, readonly GeneratedPuzzle[]>>>;
+  readonly onProgress?: (completed: number, total: number, difficulty: DifficultyMode, counts: Readonly<Record<DifficultyMode, number>>) => void;
+  readonly maxAttempts?: number;
+  readonly extremeMinEmpty?: number;
+  readonly relaxEmptyRanges?: boolean;
 }
 
 const GRID_SIZE = 9;
 const BOX_SIZE = 3;
 const ALL_DIGITS_MASK = (1 << GRID_SIZE) - 1;
+const SYMMETRIC_PAIRS: readonly (readonly [number] | readonly [number, number])[] = buildSymmetricPairs();
 
-/** Generate deterministic, uniquely solvable puzzles with mode-based blank counts. */
+/** Classify a solved puzzle's technique tier (logicSolved=false routes to extreme). */
+export function classifyTechniqueMode(result: TechniqueSolveResult): DifficultyMode {
+  if (!result.logicSolved) return 'extreme';
+  return TECHNIQUE_MODE[result.hardestTechnique];
+}
+
+/** Return true when the board has exact 180-degree rotational clue symmetry. */
+export function hasRotationalSymmetry(board: SudokuBoard): boolean {
+  for (let row = 0; row < GRID_SIZE; row += 1) {
+    for (let column = 0; column < GRID_SIZE; column += 1) {
+      const empty = board[row]?.[column] === null;
+      const oppositeEmpty = board[GRID_SIZE - 1 - row]?.[GRID_SIZE - 1 - column] === null;
+      if (empty !== oppositeEmpty) return false;
+    }
+  }
+  return true;
+}
+
+/** Return true when every row, column, and 3x3 box contains at least minClues givens. */
+export function hasMinCluesPerUnit(board: SudokuBoard, minClues: number): boolean {
+  for (let i = 0; i < GRID_SIZE; i += 1) {
+    let rowCount = 0;
+    let colCount = 0;
+    for (let j = 0; j < GRID_SIZE; j += 1) {
+      if (board[i]?.[j] !== null) rowCount += 1;
+      if (board[j]?.[i] !== null) colCount += 1;
+    }
+    if (rowCount < minClues || colCount < minClues) return false;
+  }
+  for (let boxRow = 0; boxRow < GRID_SIZE; boxRow += BOX_SIZE) {
+    for (let boxCol = 0; boxCol < GRID_SIZE; boxCol += BOX_SIZE) {
+      let boxCount = 0;
+      for (let dr = 0; dr < BOX_SIZE; dr += 1) {
+        for (let dc = 0; dc < BOX_SIZE; dc += 1) {
+          if (board[boxRow + dr]?.[boxCol + dc] !== null) boxCount += 1;
+        }
+      }
+      if (boxCount < minClues) return false;
+    }
+  }
+  return true;
+}
+
+export function boardSignature(board: SudokuBoard): string {
+  return board.map((row) => row.map((digit) => digit ?? '.').join('')).join('');
+}
+
+export function countEmptyCells(board: SudokuBoard): number {
+  let empty = 0;
+  for (let row = 0; row < GRID_SIZE; row += 1) {
+    for (let column = 0; column < GRID_SIZE; column += 1) {
+      if (board[row]?.[column] === null) empty += 1;
+    }
+  }
+  return empty;
+}
+
+/** Generate deterministic, 180-degree symmetric, uniquely solvable, technique-gated puzzle pools. */
 export function generatePuzzlePools(options: GenerationOptions = {}): Record<DifficultyMode, GeneratedPuzzle[]> {
-  const countPerMode = options.countPerMode ?? PUZZLES_PER_MODE;
-  if (!Number.isInteger(countPerMode) || countPerMode < 1) {
-    throw new Error('countPerMode must be a positive integer.');
+  const defaultCount = options.countPerMode ?? PUZZLES_PER_MODE;
+  const activeModes = options.modes ?? DIFFICULTY_MODES;
+  const targets: Record<DifficultyMode, number> = {
+    beginner: 0,
+    easy: 0,
+    medium: 0,
+    hard: 0,
+    expert: 0,
+    extreme: 0,
+  };
+  for (const mode of activeModes) {
+    const target = options.targetCounts?.[mode] ?? defaultCount;
+    if (!Number.isInteger(target) || target < 0) {
+      throw new Error(`Target count for ${mode} must be a non-negative integer.`);
+    }
+    targets[mode] = target;
   }
 
   const random = createRandom(options.seed ?? 20_261_217);
   const pools: Record<DifficultyMode, GeneratedPuzzle[]> = {
-    beginner: [],
-    easy: [],
-    medium: [],
-    hard: [],
-    expert: [],
-    extreme: [],
+    beginner: [...(options.initialPools?.beginner ?? [])],
+    easy: [...(options.initialPools?.easy ?? [])],
+    medium: [...(options.initialPools?.medium ?? [])],
+    hard: [...(options.initialPools?.hard ?? [])],
+    expert: [...(options.initialPools?.expert ?? [])],
+    extreme: [...(options.initialPools?.extreme ?? [])],
   };
-  const signatures = new Set<string>();
-  const total = countPerMode * DIFFICULTY_MODES.length;
-  let completed = 0;
 
-  for (const difficulty of DIFFICULTY_MODES) {
-    const pool = pools[difficulty];
-    const emptyCount = EMPTY_CELLS_BY_MODE[difficulty];
-    while (pool.length < countPerMode) {
-      const solution = createSolvedBoard(random);
-      const givens = carveUniquePuzzle(solution, emptyCount, random);
-      const signature = givens.map((row) => row.map((digit) => digit ?? '.').join('')).join('');
+  const signatures = new Set<string>(options.excludeSignatures ?? []);
+  for (const mode of DIFFICULTY_MODES) {
+    for (const puzzle of pools[mode]) {
+      signatures.add(boardSignature(puzzle.givens));
+    }
+  }
+
+  const countSnapshot = (): Record<DifficultyMode, number> => ({
+    beginner: pools.beginner.length,
+    easy: pools.easy.length,
+    medium: pools.medium.length,
+    hard: pools.hard.length,
+    expert: pools.expert.length,
+    extreme: pools.extreme.length,
+  });
+
+  const totalTarget = DIFFICULTY_MODES.reduce((sum, mode) => sum + targets[mode], 0);
+  let completed = DIFFICULTY_MODES.reduce((sum, mode) => sum + Math.min(pools[mode].length, targets[mode]), 0);
+  const stillNeeds = (mode: DifficultyMode): boolean => pools[mode].length < targets[mode];
+  const anyNeeds = (): boolean => activeModes.some(stillNeeds);
+  const maxAttempts = options.maxAttempts ?? Number.POSITIVE_INFINITY;
+  const extremeMin = options.extremeMinEmpty ?? EMPTY_CELL_RANGE_BY_MODE.extreme.min;
+  const relaxRanges = options.relaxEmptyRanges ?? false;
+
+  let attempts = 0;
+  while (anyNeeds() && attempts < maxAttempts) {
+    attempts += 1;
+    const solution = createSolvedBoard(random);
+    const board: (number | null)[][] = solution.map((row) => [...row]);
+    const pairOrder = shuffled([...SYMMETRIC_PAIRS], random);
+    let emptyCount = 0;
+
+    // Determine the deepest empty-cell count any still-needed mode requires.
+    let maxUsefulEmpty = 0;
+    for (const mode of activeModes) {
+      if (!stillNeeds(mode)) continue;
+      const rangeMax = relaxRanges ? 64 : EMPTY_CELL_RANGE_BY_MODE[mode].max;
+      if (rangeMax > maxUsefulEmpty) maxUsefulEmpty = rangeMax;
+    }
+
+    const harvestedThisBoard = new Set<DifficultyMode>();
+    for (const pair of pairOrder) {
+      if (!anyNeeds() || emptyCount >= maxUsefulEmpty) break;
+      if (emptyCount + pair.length > maxUsefulEmpty) continue;
+
+      const saved: { row: number; col: number; digit: number }[] = [];
+      let canRemove = true;
+      for (const index of pair) {
+        const row = Math.floor(index / GRID_SIZE);
+        const col = index % GRID_SIZE;
+        const digit = board[row]?.[col];
+        if (digit === null || digit === undefined) {
+          canRemove = false;
+          break;
+        }
+        saved.push({ row, col, digit });
+      }
+      if (!canRemove) continue;
+
+      for (const { row, col } of saved) {
+        board[row]![col] = null;
+      }
+
+      if (countSolutions(board) !== 1) {
+        for (const { row, col, digit } of saved) {
+          board[row]![col] = digit;
+        }
+        continue;
+      }
+
+      emptyCount += saved.length;
+      if (emptyCount < EMPTY_CELL_RANGE_BY_MODE.beginner.min) continue;
+
+      // Skip calling the technique solver if no unfilled mode can accept this empty count.
+      const candidateModes = activeModes.filter((mode) => {
+        if (!stillNeeds(mode) || harvestedThisBoard.has(mode)) return false;
+        if (relaxRanges) return true;
+        const min = mode === 'extreme' ? extremeMin : EMPTY_CELL_RANGE_BY_MODE[mode].min;
+        const max = EMPTY_CELL_RANGE_BY_MODE[mode].max;
+        return emptyCount >= min && emptyCount <= max;
+      });
+      if (candidateModes.length === 0) continue;
+
+      const solveResult = solveWithTechniques(board);
+      const mode = classifyTechniqueMode(solveResult);
+      if (!candidateModes.includes(mode)) continue;
+
+      const minUnitClues = MIN_UNIT_CLUES_BY_MODE[mode];
+      if (minUnitClues !== undefined && !hasMinCluesPerUnit(board, minUnitClues)) continue;
+
+      const signature = boardSignature(board);
       if (signatures.has(signature)) continue;
 
       signatures.add(signature);
-      pool.push({ difficulty, givens, referenceSolution: solution });
+      harvestedThisBoard.add(mode);
+      pools[mode].push({
+        difficulty: mode,
+        givens: board.map((row) => [...row]),
+        referenceSolution: solution,
+      });
       completed += 1;
-      options.onProgress?.(completed, total, difficulty);
+      options.onProgress?.(completed, totalTarget, mode, countSnapshot());
     }
+  }
+
+  if (anyNeeds()) {
+    const remaining = activeModes
+      .filter(stillNeeds)
+      .map((mode) => `${mode}: ${pools[mode].length}/${targets[mode]}`)
+      .join(', ');
+    throw new Error(`Stopped after ${attempts} attempts with incomplete pools (${remaining}).`);
   }
 
   return pools;
 }
 
-function carveUniquePuzzle(solution: SudokuBoard, emptyCount: number, random: () => number): SudokuBoard {
-  const board = solution.map((row) => [...row]);
-  const positions = shuffled(Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, index) => index), random);
-  let removed = 0;
-
-  for (const index of positions) {
-    if (removed === emptyCount) break;
-    const row = Math.floor(index / GRID_SIZE);
-    const column = index % GRID_SIZE;
-    const digit = board[row]?.[column];
-    if (digit === null || digit === undefined) continue;
-
-    board[row]![column] = null;
-    if (countSolutions(board) === 1) {
-      removed += 1;
-    } else {
-      board[row]![column] = digit;
-    }
+function buildSymmetricPairs(): (readonly [number] | readonly [number, number])[] {
+  const pairs: (readonly [number] | readonly [number, number])[] = [];
+  for (let index = 0; index <= 40; index += 1) {
+    const opposite = 80 - index;
+    pairs.push(index === opposite ? [index] : [index, opposite]);
   }
-
-  if (removed !== emptyCount) {
-    throw new Error(`Could not remove ${emptyCount} cells while preserving a unique solution.`);
-  }
-  return board;
+  return pairs;
 }
 
 function createSolvedBoard(random: () => number): SudokuBoard {
@@ -126,15 +312,13 @@ function countSolutions(board: (number | null)[][]): number {
   return count;
 }
 
-function findMostConstrainedCell(
-  board: (number | null)[][],
-): { readonly row: number; readonly column: number } | null {
+function findMostConstrainedCell(board: (number | null)[][]): { readonly row: number; readonly column: number } | null {
   let selected: { row: number; column: number } | null = null;
   let fewestCandidates = GRID_SIZE + 1;
   for (let row = 0; row < GRID_SIZE; row += 1) {
     for (let column = 0; column < GRID_SIZE; column += 1) {
       if (board[row]?.[column] !== null) continue;
-      const count = candidateDigits(board, row, column).length;
+      const count = candidateDigitsCount(board, row, column);
       if (count < fewestCandidates) {
         selected = { row, column };
         fewestCandidates = count;
@@ -145,7 +329,27 @@ function findMostConstrainedCell(
   return selected;
 }
 
+function candidateDigitsCount(board: (number | null)[][], row: number, column: number): number {
+  const available = ALL_DIGITS_MASK & ~getUsedMask(board, row, column);
+  let count = 0;
+  let bits = available;
+  while (bits !== 0) {
+    bits &= bits - 1;
+    count += 1;
+  }
+  return count;
+}
+
 function candidateDigits(board: (number | null)[][], row: number, column: number): number[] {
+  const availableMask = ALL_DIGITS_MASK & ~getUsedMask(board, row, column);
+  const candidates: number[] = [];
+  for (let digit = 1; digit <= GRID_SIZE; digit += 1) {
+    if ((availableMask & (1 << (digit - 1))) !== 0) candidates.push(digit);
+  }
+  return candidates;
+}
+
+function getUsedMask(board: (number | null)[][], row: number, column: number): number {
   let usedMask = 0;
   for (let index = 0; index < GRID_SIZE; index += 1) {
     const rowDigit = board[row]?.[index];
@@ -161,12 +365,7 @@ function candidateDigits(board: (number | null)[][], row: number, column: number
       if (digit !== null && digit !== undefined) usedMask |= 1 << (digit - 1);
     }
   }
-  const availableMask = ALL_DIGITS_MASK & ~usedMask;
-  const candidates: number[] = [];
-  for (let digit = 1; digit <= GRID_SIZE; digit += 1) {
-    if ((availableMask & (1 << (digit - 1))) !== 0) candidates.push(digit);
-  }
-  return candidates;
+  return usedMask;
 }
 
 function shuffled<T>(items: T[], random: () => number): T[] {

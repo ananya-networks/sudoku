@@ -56,15 +56,20 @@ export type SolvingTechnique =
   | 'full-house'
   | 'naked-single'
   | 'hidden-single'
-  | 'hidden-pair'
-  | 'naked-pair'
-  | 'naked-triple'
-  | 'hidden-triple'
   | 'pointing'
   | 'claiming'
+  | 'naked-pair'
+  | 'naked-triple'
+  | 'hidden-pair'
+  | 'hidden-triple'
   | 'x-wing'
+  | 'skyscraper'
   | 'swordfish'
-  | 'xy-wing';
+  | 'xy-wing'
+  | 'xyz-wing'
+  | 'unique-rectangle'
+  | 'jellyfish'
+  | 'w-wing';
 
 export interface PuzzleRating {
   readonly score: number;
