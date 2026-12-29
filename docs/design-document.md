@@ -210,7 +210,20 @@ This section defines gameplay behavior independently from the presentation of th
 - **Note cleanup on value entry:**
   - When a value is committed with Pencil off, clear notes from that cell.
   - After a valid entry, remove that digit from notes in peer cells in the same row, column, or 3×3 box. After an invalid entry, retain the digit in peer notes.
-- **Auto Notes:** In-memory toggle (default off, not persisted across app relaunches, and excluded from Undo) initialized from current live candidates for every empty editable cell without modifying manual Pencil notes. While Auto Notes is on, turning Pencil on keeps Auto Notes active so players can toggle individual candidate digits inside the separate in-memory Auto Notes grid (using the same duplicate validation rules on add; adding a conflict-free note on an invalid cell clears the invalid entry and adds the note to Auto Notes without modifying manual Pencil notes or pushing an undo step). Valid entries and Smart Hints clear the target cell and remove the placed digit from peer cells in the active Auto Notes grid so manual toggles made during the current Auto Notes session stay intact; invalid entries clear only the target cell's auto notes. Toggling Auto Notes off discards the Auto Notes grid and restores manual Pencil notes; toggling Auto Notes back on recomputes fresh candidates from the current board without restoring toggles from a previous Auto Notes session. Auto Notes and Pencil are disabled while Auto Complete is running.
+- **Auto Notes:**
+  - **Lifecycle (in-memory only):** Off by default, not persisted across app relaunches, and excluded from Undo (never pushes onto `undoStack`).
+  - **Toggle ON:** Computes a fresh in-memory Auto Notes grid from the current valid board candidates for every empty editable cell without modifying manual Pencil notes; toggles from previous Auto Notes sessions are not saved.
+  - **Toggle OFF:** Discards the Auto Notes grid and restores the player's manual Pencil notes.
+  - **Separate from manual notes:** Manual Pencil notes (`state.notes`) remain untouched while Auto Notes is active (except when a cell with an entry is erased or overwritten).
+  - **Pencil + Auto Notes:** Turning Pencil on keeps Auto Notes active. In both Cell First and Digit First, toggling a digit edits the Auto Notes grid instead of manual Pencil notes (no Undo step, no SQLite write for note toggles).
+  - **Duplicate validation on add:** Checks givens and valid player entries in the same row, column, or 3×3 box. Conflicts block the note, leave any invalid entry untouched, and trigger the conflict animation.
+  - **Invalid cell + Pencil + Auto Notes:** Adding a conflict-free note clears the invalid entry and adds the note to the Auto Notes grid without modifying manual Pencil notes or pushing an undo step.
+  - **Valid entry / Smart Hint:** Clears the placed cell's auto notes and removes only the placed digit from its row, column, and 3×3 box peers in the active Auto Notes grid (preserving other manual toggles made while Auto Notes stays on).
+  - **Invalid entry:** Clears only the target cell's auto notes; peer auto notes remain untouched.
+  - **Matching-digit highlight:** When a digit or filled cell is selected, matching digits inside Auto Notes highlight the same way as manual Pencil notes.
+  - **Erase:** While Auto Notes is on, erasing an empty cell clears only that cell's Auto Notes (manual Pencil notes untouched, no Undo step, no SQLite write). Hidden manual notes on empty cells with empty Auto Notes are protected from accidental erase.
+  - **Auto Complete:** Auto Notes and Pencil are disabled while Auto Complete is running.
+  - **Game finish / reset:** Winning, losing, restarting, abandoning, or starting a new game turns Auto Notes off and discards the Auto Notes grid.
 
 ### 4.5 Erase
 
