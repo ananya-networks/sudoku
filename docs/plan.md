@@ -27,9 +27,10 @@
 | 7   | Settings                                   | 5, 6       |
 | 8   | Profile / Personal Stats                   | 3, 5, 6, 7 |
 | 9   | Local persistence                          | 3–8        |
-| 10  | Integration                                | 3–9        |
-| 11  | Release checks                             | 9, 10      |
-| 12  | UI and integration tests                   | 3–11       |
+| 10  | Technique-gated puzzle generator & catalog | 2          |
+| 11  | Integration                                | 3–10       |
+| 12  | Release checks                             | 9–11       |
+| 13  | UI and integration tests                   | 3–12       |
 
 ---
 
@@ -167,22 +168,22 @@
 
 ### Tasks
 
-- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears `selectedDigit` to `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 12)*.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears `selectedDigit` to `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 13)*.
 - [x] Add row/column/box peer highlights for selected cells (empty or filled) and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, in-memory Auto Notes toggle overlay, and Erase.
-- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 12)*.
+- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 13)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add bounded Undo (last 10 actions), including mistakes and hints, without refunding hints; disable it during Auto Complete.
-- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 12)*.
+- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 13)*.
 - [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
-- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 12)*.
+- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 13)*.
 - [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI; full win/loss outcome screens moved to Workstream 6)*.
 
 ### Exit criteria
 
 - [x] Gameplay controls and basic outcomes match Sections 4–5 of the design document *(full win/loss outcome screens moved to Workstream 6)*.
-- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 12; relaunch persistence in Workstream 9)*.
+- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 13; relaunch persistence in Workstream 9)*.
 - [x] Valid alternate solutions still win; domain Auto Complete uses a compatible completion.
 
 ---
@@ -263,10 +264,34 @@
 
 ---
 
-## Workstream 10 — Integration
+## Workstream 10 — Technique-gated puzzle generator & catalog
 
 **Status:** Not started  
-**Depends on:** Workstreams 3–9
+**Depends on:** Workstream 2
+
+**Purpose:** Align `tools/puzzle-generator/` and the bundled catalog under `src/shared/data/catalog/` with [sudoku_generation_rules.md](./sudoku_generation_rules.md) before production launch (so real players do not have in-progress `v1_active_game` puzzle IDs invalidated by regeneration).
+
+### Tasks
+
+- [ ] Confirm generator scope before coding: technique set (existing 12 techniques with `logicSolved === false` as Extreme vs. adding Skyscraper, XYZ-Wing, Unique Rectangles, Jellyfish, W-Wing, AIC, Forcing Chains, and Nishio), per-mode pool sizes, symmetry rules, empty-cell ranges, and Beginner/Easy unit-clue floors.
+- [ ] Update `tools/puzzle-generator/src/generator.ts` to carve cells in 180° rotational symmetry pairs while enforcing uniqueness (`countSolutions === 1`).
+- [ ] Enforce minimum clues per row, column, and 3×3 box (e.g., at least 2 clues per unit) for Beginner and Easy modes.
+- [ ] Replace fixed `EMPTY_CELLS_BY_MODE` assignment with mode empty-cell ranges and classify/gate puzzles by solved `hardestTechnique` in `generator.ts` and `rating.ts`.
+- [ ] Review and update `TECHNIQUE_ORDER` in `tools/puzzle-generator/src/techniques.ts` (and add any newly scoped techniques / solver optimizations).
+- [ ] Regenerate and export the bundled catalog under `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`), verify uniqueness, symmetry, clue floors, and per-mode technique distributions, and update `src/shared/state/catalogLoading.test.ts` if pool sizes change.
+- [ ] Keep [sudoku_generation_rules.md](./sudoku_generation_rules.md), [puzzle-rating.md](./puzzle-rating.md), [scoring-streak.md](./scoring-streak.md), and [design-document.md](./design-document.md) aligned with the finalized rules and pool sizes.
+
+### Exit criteria
+
+- [ ] Every exported puzzle is uniquely solvable, meets the agreed symmetry and unit-clue rules, and matches its mode's required technique tier.
+- [ ] Regenerated catalog loads offline in the mobile app with updated tests and aligned docs passing.
+
+---
+
+## Workstream 11 — Integration
+
+**Status:** Not started  
+**Depends on:** Workstreams 3–10
 
 ### Tasks
 
@@ -282,10 +307,10 @@
 
 ---
 
-## Workstream 11 — Release checks
+## Workstream 12 — Release checks
 
 **Status:** Not started  
-**Depends on:** Workstreams 9 and 10
+**Depends on:** Workstreams 9–11
 
 ### Tasks
 
@@ -300,16 +325,16 @@
 
 ---
 
-## Workstream 12 — UI and integration tests
+## Workstream 13 — UI and integration tests
 
 **Status:** Not started  
-**Depends on:** Workstreams 3–11
+**Depends on:** Workstreams 3–12
 
 ### Tasks
 
 - [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
 - [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, in-memory Auto Notes toggle, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
-- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, and Sage, stats reconciliation, and congrats/loss flows).
+- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, Sage, Rose, and Lavender, stats reconciliation, and congrats/loss flows).
 - [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
 
 ### Exit criteria
