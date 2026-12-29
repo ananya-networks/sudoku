@@ -273,13 +273,13 @@
 
 ### Tasks
 
-- [ ] Confirm generator scope before coding: technique set (existing 12 techniques with `logicSolved === false` as Extreme vs. adding Skyscraper, XYZ-Wing, Unique Rectangles, Jellyfish, W-Wing, AIC, Forcing Chains, and Nishio), per-mode pool sizes, symmetry rules, empty-cell ranges, and Beginner/Easy unit-clue floors.
-- [ ] Update `tools/puzzle-generator/src/generator.ts` to carve cells in 180° rotational symmetry pairs while enforcing uniqueness (`countSolutions === 1`).
-- [ ] Enforce minimum clues per row, column, and 3×3 box (e.g., at least 2 clues per unit) for Beginner and Easy modes.
-- [ ] Replace fixed `EMPTY_CELLS_BY_MODE` assignment with mode empty-cell ranges and classify/gate puzzles by solved `hardestTechnique` in `generator.ts` and `rating.ts`.
-- [ ] Review and update `TECHNIQUE_ORDER` in `tools/puzzle-generator/src/techniques.ts` (and add any newly scoped techniques / solver optimizations).
-- [ ] Regenerate and export the bundled catalog under `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`), verify uniqueness, symmetry, clue floors, and per-mode technique distributions, and update `src/shared/state/catalogLoading.test.ts` if pool sizes change.
-- [ ] Keep [sudoku_generation_rules.md](./sudoku_generation_rules.md), [puzzle-rating.md](./puzzle-rating.md), [scoring-streak.md](./scoring-streak.md), and [design-document.md](./design-document.md) aligned with the finalized rules and pool sizes.
+- [x] Confirm generator scope before coding: **750 puzzles per mode (4,500 total)**, existing 12 techniques + 5 additions (**Skyscraper**, **XYZ-Wing**, **Jellyfish**, **W-Wing**, **Unique Rectangle Type 1**) with **Nishio / AIC / Forcing Chains** deferred to TODO (`logicSolved === true` required for Beginner–Expert; `logicSolved === false` allowed for Extreme), 180° rotational symmetry, empty-cell ranges from [sudoku_generation_rules.md](./sudoku_generation_rules.md), and `>= 2` clues per row/column/box for Beginner and Easy.
+- [ ] Update `PUZZLES_PER_MODE` in `tools/puzzle-generator/src/generator.ts` to `750` (4,500 total) and carve cells in 180° rotational symmetry pairs while enforcing uniqueness (`countSolutions === 1`).
+- [ ] Enforce minimum clues per row, column, and 3×3 box (at least 2 clues per unit) for Beginner and Easy modes.
+- [ ] Replace fixed `EMPTY_CELLS_BY_MODE` assignment with mode empty-cell ranges and classify/gate puzzles by solved `hardestTechnique` (and `logicSolved === false` for Extreme) in `generator.ts` and `rating.ts`.
+- [ ] Review and update `TECHNIQUE_ORDER` in `tools/puzzle-generator/src/techniques.ts`, and implement **Skyscraper**, **XYZ-Wing**, **Jellyfish**, **W-Wing**, and **Unique Rectangle Type 1**.
+- [ ] Regenerate and export the bundled catalog under `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`), verify uniqueness, symmetry, clue floors, and per-mode technique distributions, and update `src/shared/state/catalogLoading.test.ts` (`750` per mode / `4,500` total) and `tools/puzzle-generator/README.md`.
+- [ ] Keep [sudoku_generation_rules.md](./sudoku_generation_rules.md), [puzzle-rating.md](./puzzle-rating.md), [scoring-streak.md](./scoring-streak.md), and [design-document.md](./design-document.md) (`750` per mode / `4,500` total) aligned with the finalized rules and pool sizes.
 
 ### Exit criteria
 
