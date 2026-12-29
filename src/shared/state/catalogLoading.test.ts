@@ -38,14 +38,14 @@ describe('offline puzzle catalog and pool rotation', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('bundles 1,500 valid puzzles for each of the six difficulty modes without network access', () => {
+  it('bundles 750 valid symmetric puzzles for each of the six difficulty modes without network access', () => {
     expect(catalogManifest.format).toBe('classic-sudoku-catalog');
     expect(catalogManifest.schemaVersion).toBe(1);
 
     const seenIds = new Set<string>();
     for (const mode of DIFFICULTY_MODES) {
       const pool = getModePool(mode);
-      expect(pool).toHaveLength(1_500);
+      expect(pool).toHaveLength(750);
 
       for (const puzzle of pool) {
         expect(puzzle.difficulty).toBe(mode);
@@ -58,10 +58,16 @@ describe('offline puzzle catalog and pool rotation', () => {
         if (puzzle.referenceSolution) {
           expect(isWinningBoard(puzzle.referenceSolution, puzzle.geometry)).toBe(true);
         }
+        // Verify 180-degree rotational symmetry.
+        for (let r = 0; r < 9; r += 1) {
+          for (let c = 0; c < 9; c += 1) {
+            expect(puzzle.givens[r]?.[c] === null).toBe(puzzle.givens[8 - r]?.[8 - c] === null);
+          }
+        }
       }
     }
 
-    expect(seenIds.size).toBe(9_000);
+    expect(seenIds.size).toBe(4_500);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 

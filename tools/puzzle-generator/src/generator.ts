@@ -23,6 +23,16 @@ export const MIN_UNIT_CLUES_BY_MODE: Partial<Readonly<Record<DifficultyMode, num
   easy: 2,
 };
 
+/** Soft upper empty-cell caps used under --relax-ranges so progression stays smooth visually. */
+export const RELAXED_MAX_EMPTY_BY_MODE: Readonly<Record<DifficultyMode, number>> = {
+  beginner: 36,
+  easy: 44,
+  medium: 51,
+  hard: 56,
+  expert: 60,
+  extreme: 64,
+};
+
 export const TECHNIQUE_MODE: Readonly<Record<SolvingTechnique, DifficultyMode>> = {
   'full-house': 'beginner',
   'naked-single': 'beginner',
@@ -195,6 +205,11 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
     }
 
     const harvestedThisBoard = new Set<DifficultyMode>();
+    // Spread Beginner puzzles across 30–36 empty cells instead of always harvesting at 30–31.
+    const beginnerTargetEmpty =
+      EMPTY_CELL_RANGE_BY_MODE.beginner.min +
+      Math.floor(random() * (EMPTY_CELL_RANGE_BY_MODE.beginner.max - EMPTY_CELL_RANGE_BY_MODE.beginner.min + 1));
+
     for (const pair of pairOrder) {
       if (!anyNeeds() || emptyCount >= maxUsefulEmpty) break;
       if (emptyCount + pair.length > maxUsefulEmpty) continue;
@@ -230,7 +245,10 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
       // Skip calling the technique solver if no unfilled mode can accept this empty count.
       const candidateModes = activeModes.filter((mode) => {
         if (!stillNeeds(mode) || harvestedThisBoard.has(mode)) return false;
-        if (relaxRanges) return true;
+        if (relaxRanges) {
+          if (mode === 'beginner') return emptyCount >= beginnerTargetEmpty && emptyCount <= RELAXED_MAX_EMPTY_BY_MODE.beginner;
+          return emptyCount <= RELAXED_MAX_EMPTY_BY_MODE[mode];
+        }
         const min = mode === 'extreme' ? extremeMin : EMPTY_CELL_RANGE_BY_MODE[mode].min;
         const max = EMPTY_CELL_RANGE_BY_MODE[mode].max;
         return emptyCount >= min && emptyCount <= max;
@@ -329,7 +347,7 @@ function findMostConstrainedCell(board: (number | null)[][]): { readonly row: nu
   return selected;
 }
 
-function candidateDigitsCount(board: (number | null)[][], row: number, column: number): number {
+export function candidateDigitsCount(board: (number | null)[][], row: number, column: number): number {
   const available = ALL_DIGITS_MASK & ~getUsedMask(board, row, column);
   let count = 0;
   let bits = available;
@@ -340,7 +358,7 @@ function candidateDigitsCount(board: (number | null)[][], row: number, column: n
   return count;
 }
 
-function candidateDigits(board: (number | null)[][], row: number, column: number): number[] {
+export function candidateDigits(board: (number | null)[][], row: number, column: number): number[] {
   const availableMask = ALL_DIGITS_MASK & ~getUsedMask(board, row, column);
   const candidates: number[] = [];
   for (let digit = 1; digit <= GRID_SIZE; digit += 1) {
@@ -349,7 +367,7 @@ function candidateDigits(board: (number | null)[][], row: number, column: number
   return candidates;
 }
 
-function getUsedMask(board: (number | null)[][], row: number, column: number): number {
+export function getUsedMask(board: (number | null)[][], row: number, column: number): number {
   let usedMask = 0;
   for (let index = 0; index < GRID_SIZE; index += 1) {
     const rowDigit = board[row]?.[index];

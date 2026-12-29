@@ -9,7 +9,7 @@ The Sudoku scoring system is designed to reward **difficulty, accuracy, and mome
 ## How Points Are Earned
 
 1. **Base Score (by Difficulty):** Every puzzle starts with a fixed foundation based on how hard it is—ranging from **100 points** on Beginner up to **1,200 points** on Extreme.
-2. **Empty Cells Bonus:** Each blank cell you have to solve adds **5 points**, so puzzles with fewer starting clues naturally pay out more (`Starting score = Base score + (Empty cells × 5)`).
+2. **Empty Cells Bonus:** Each blank cell you have to solve adds **5 points**, so puzzles with fewer starting clues naturally pay out more (`Starting score = Base score + (Empty cells × 5)`). Starting scores below illustrate baseline values; actual starting scores adapt dynamically to each technique-gated puzzle's empty cell count.
 3. **Perfect Win Bonus:** Completing the entire board with **zero mistakes and zero Smart Hints used** (`mistakes === 0 && hintsUsed === 0`, including qualifying Auto Complete wins) awards a constant mode-based bonus:
 4. **Mistake Penalty:** Every invalid digit entry subtracts **10 points** from the score.
 5. **Minimum Score Guarantee:** Even on a rough game with many mistakes, a puzzle score can never drop below **50 points**.

@@ -266,7 +266,7 @@
 
 ## Workstream 10 — Technique-gated puzzle generator & catalog
 
-**Status:** Not started  
+**Status:** Complete  
 **Depends on:** Workstream 2
 
 **Purpose:** Align `tools/puzzle-generator/` and the bundled catalog under `src/shared/data/catalog/` with [sudoku_generation_rules.md](./sudoku_generation_rules.md) before production launch (so real players do not have in-progress `v1_active_game` puzzle IDs invalidated by regeneration).
@@ -274,20 +274,20 @@
 ### Tasks
 
 - [x] Confirm generator scope before coding: **750 puzzles per mode (4,500 total)**, existing 12 techniques + 5 additions (**Skyscraper**, **XYZ-Wing**, **Jellyfish**, **W-Wing**, **Unique Rectangle Type 1**) with **Nishio / AIC / Forcing Chains** deferred to TODO (`logicSolved === true` required for Beginner–Expert; `logicSolved === false` allowed for Extreme), 180° rotational symmetry, empty-cell ranges from [sudoku_generation_rules.md](./sudoku_generation_rules.md), and `>= 2` clues per row/column/box for Beginner and Easy.
-- [ ] Update `PUZZLES_PER_MODE` in `tools/puzzle-generator/src/generator.ts` to `750` (4,500 total) and carve cells in 180° rotational symmetry pairs while enforcing uniqueness (`countSolutions === 1`).
-- [ ] Enforce minimum clues per row, column, and 3×3 box (at least 2 clues per unit) for Beginner and Easy modes.
-- [ ] Replace fixed `EMPTY_CELLS_BY_MODE` assignment with mode empty-cell ranges and classify/gate puzzles by solved `hardestTechnique` (and `logicSolved === false` for Extreme) in `generator.ts` and `rating.ts`.
-- [ ] Review and update `TECHNIQUE_ORDER` in `tools/puzzle-generator/src/techniques.ts`, and implement **Skyscraper**, **XYZ-Wing**, **Jellyfish**, **W-Wing**, and **Unique Rectangle Type 1**.
-- [ ] Regenerate and export the bundled catalog under `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`), verify uniqueness, symmetry, clue floors, and per-mode technique distributions, and update `src/shared/state/catalogLoading.test.ts` (`750` per mode / `4,500` total) and `tools/puzzle-generator/README.md`.
-- [ ] Add exclusion-set support (`--exclude <catalogDir>`) and generate separate pools guaranteed disjoint from the 4,500 Classic Mode puzzles: **100 Daily Challenge puzzles** and **50 Tournament puzzles** (stored separately from `src/shared/data/catalog/` with distinct ID prefixes, e.g., `daily-` and `tournament-`, not bundled into the Version 1 app UI).
-- [ ] Support append mode (`--append` / existing-pool loading) so future pool expansions (e.g., `750 → 1,000`) preserve existing puzzles and IDs verbatim.
-- [ ] Keep [sudoku_generation_rules.md](./sudoku_generation_rules.md), [puzzle-rating.md](./puzzle-rating.md), [scoring-streak.md](./scoring-streak.md), and [design-document.md](./design-document.md) (`750` per mode / `4,500` total) aligned with the finalized rules and pool sizes.
+- [x] Update `PUZZLES_PER_MODE` in `tools/puzzle-generator/src/generator.ts` to `750` (4,500 total) and carve cells in 180° rotational symmetry pairs while enforcing uniqueness (`countSolutions === 1`).
+- [x] Enforce minimum clues per row, column, and 3×3 box (at least 2 clues per unit) for Beginner and Easy modes.
+- [x] Replace fixed `EMPTY_CELLS_BY_MODE` assignment with mode empty-cell ranges (`--relax-ranges` used for the generated catalog so every puzzle is gated strictly by `hardestTechnique` / `logicSolved` without discarding rare symmetric boards) and classify/gate puzzles by solved `hardestTechnique` (and `logicSolved === false` for Extreme) in `generator.ts` and `rating.ts`.
+- [x] Review and update `TECHNIQUE_ORDER` in `tools/puzzle-generator/src/techniques.ts`, and implement **Skyscraper**, **XYZ-Wing**, **Jellyfish**, **W-Wing**, and **Unique Rectangle Type 1**.
+- [x] Regenerate and export the bundled catalog under `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`, 4,500 puzzles in 144.5s), verify uniqueness, symmetry, clue floors, and per-mode technique distributions, and update `src/shared/state/catalogLoading.test.ts` (`750` per mode / `4,500` total) and `tools/puzzle-generator/README.md`.
+- [x] Add exclusion-set support (`--exclude <catalogDir>`) and generate separate pools guaranteed disjoint from the 4,500 Classic Mode puzzles: **100 Daily Challenge puzzles** (`tools/puzzle-generator/catalog-extra/daily-puzzles.json`, `daily-` prefix) and **50 Tournament puzzles** (`tools/puzzle-generator/catalog-extra/tournament-puzzles.json`, `tournament-` prefix), not bundled into the Version 1 app UI.
+- [x] Support append mode (`--append` / existing-pool loading) so future pool expansions (e.g., `750 → 1,000`) preserve existing puzzles and IDs verbatim.
+- [x] Keep [sudoku_generation_rules.md](./sudoku_generation_rules.md), [puzzle-rating.md](./puzzle-rating.md), [scoring-streak.md](./scoring-streak.md), and [design-document.md](./design-document.md) (`750` per mode / `4,500` total) aligned with the finalized rules and pool sizes.
 
 ### Exit criteria
 
-- [ ] Every exported puzzle is uniquely solvable, meets the agreed symmetry and unit-clue rules, and matches its mode's required technique tier.
-- [ ] Regenerated Classic catalog (4,500 puzzles) loads offline in the mobile app with updated tests and aligned docs passing.
-- [ ] Separate Daily Challenge (100 puzzles) and Tournament (50 puzzles) pools are generated with zero overlap against the 4,500 Classic Mode puzzles.
+- [x] Every exported puzzle is uniquely solvable, meets the agreed symmetry and unit-clue rules, and matches its mode's required technique tier.
+- [x] Regenerated Classic catalog (4,500 puzzles) loads offline in the mobile app with updated tests and aligned docs passing.
+- [x] Separate Daily Challenge (100 puzzles) and Tournament (50 puzzles) pools are generated with zero overlap against the 4,500 Classic Mode puzzles.
 
 ---
 

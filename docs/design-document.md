@@ -105,9 +105,9 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 
 #### 3.5.2 Separate puzzle-generator app
 
-- Provide a separate app, distinct from the mobile game, that generates 1,500 solvable Sudoku puzzles for each of the six difficulty modes (9,000 puzzles total).
+- Provide a separate app, distinct from the mobile game, that generates 750 solvable Sudoku puzzles for each of the six difficulty modes (4,500 puzzles total).
 - Validate and pre-rate the puzzles for their assigned difficulty mode.
-- Keep each mode's 1,500 puzzles as one pool. Rate each puzzle for its assigned mode and include a suitable range of ratings within that mode; do not divide a mode's pool into levels or sequential batches.
+- Keep each mode's 750 puzzles as one pool. Rate each puzzle for its assigned mode and include a suitable range of ratings within that mode; do not divide a mode's pool into levels or sequential batches.
 - Record the solving techniques applied by the puzzle-rating solver and the hardest technique used for each puzzle; technique tags describe the rated solve path and do not restrict other valid solve paths.
 - Export the validated, rated, technique-tagged puzzle data in a format the mobile game can bundle for offline play.
 
@@ -125,8 +125,13 @@ Use canonical technique IDs for puzzle metadata, with player-friendly descriptio
 - **Pointing (box to line):** a candidate in a box is confined to one row or column, so it can be removed from the rest of that line.
 - **Claiming (line to box):** a candidate in a row or column is confined to one box, so it can be removed from the rest of that box.
 - **X-Wing:** for one digit, two rows (or columns) each have candidates in the same two columns (or rows); remove that digit from other cells in those columns (or rows).
+- **Skyscraper:** for one digit, two rows (or columns) each have two candidates sharing one aligned cross-line; remove that digit from cells seeing both roof cells.
 - **Swordfish:** for one digit, three rows (or columns) confine its candidates to the same three columns (or rows); remove it from other cells in those columns (or rows).
 - **XY-Wing:** a two-candidate pivot sees two wings with candidate pairs XY, XZ, and YZ; remove Z from cells that see both wings.
+- **XYZ-Wing:** a three-candidate pivot sees two two-candidate wings sharing Z (XZ and YZ); remove Z from cells seeing the pivot and both wings.
+- **Unique Rectangle (Type 1):** among four empty corners spanning two boxes, if three corners hold the same candidate pair XY, remove X and Y from the fourth corner.
+- **Jellyfish:** for one digit, four rows (or columns) confine its candidates to the same four columns (or rows); remove it from other cells in those columns (or rows).
+- **W-Wing:** two identical bivalue cells XY linked by a strong link on X eliminate Y from any cell seeing both bivalue cells.
 
 “Applying a naked pair” and “discovering a naked pair” refer to the same technique; use one canonical Naked Pair tag. Pointing and claiming are the two directions of locked candidates.
 

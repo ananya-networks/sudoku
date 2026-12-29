@@ -5,6 +5,7 @@
   "description": "Standalone tooling app for generating the Classic Sudoku offline puzzle catalog.",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "start": "npm run build && node src/cli.mjs"
+    "start": "npm run build && node src/cli.mjs",
+    "test": "npm run build && node src/verify.mjs"
   }
 }

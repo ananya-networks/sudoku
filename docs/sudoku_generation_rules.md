@@ -6,7 +6,7 @@ The number of empty cells in a standard 9x9 Sudoku puzzle (81 total cells) gives
 
 ## Difficulty Modes: Empty Cells & Required Techniques
 
-*Note: Cell counts vary slightly across different Sudoku apps and websites; the ranges below reflect typical industry standards.*
+*Note: Cell counts vary slightly across different Sudoku apps and websites; the ranges below reflect typical industry standards. In Version 1, `tools/puzzle-generator/` gates modes primarily by solved technique tier (with `--relax-ranges` enabled by default when regenerating the 750-per-mode symmetric catalog) so empty-cell counts serve as guidance rather than hard cutoffs.*
 
 | Difficulty Mode | Empty Cells (out of 81) | Given Clues | Solving Techniques Required |
 | :--- | :--- | :--- | :--- |

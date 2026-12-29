@@ -4,6 +4,7 @@ import type { DifficultyMode, SolvingTechnique, SudokuBoard } from '../../../src
 import {
   EMPTY_CELL_RANGE_BY_MODE,
   MIN_UNIT_CLUES_BY_MODE,
+  candidateDigits,
   classifyTechniqueMode,
   hasMinCluesPerUnit,
   hasRotationalSymmetry,
@@ -149,11 +150,12 @@ function ratePuzzle(
     .reduce((count, candidates) => count + candidates.length, 0);
   const rating: PreRating = {
     score:
+      MODE_BASE_RATING[expectedMode] +
       techniqueScore +
-      initialCandidateCount * 5 +
+      initialCandidateCount * 3 +
       effort.forcedPlacements +
-      effort.searchNodes * 10 +
-      effort.branchDepth * 100,
+      effort.searchNodes * 2 +
+      effort.branchDepth * 25,
     emptyCells,
     initialCandidateCount,
     searchNodes: effort.searchNodes,
@@ -181,12 +183,11 @@ function measureUniqueSolve(givens: SudokuBoard): SolveEffort {
   const board = givens.map((row) => [...row]);
 
   const countSolutions = (depth: number): number => {
-    const candidates = calculateCandidates(board, { size: 9, box: { rows: 3, columns: 3 } });
     let selected: { row: number; column: number; values: readonly number[] } | null = null;
     for (let row = 0; row < 9; row += 1) {
       for (let column = 0; column < 9; column += 1) {
         if (board[row]?.[column] !== null) continue;
-        const values = candidates[row]?.[column] ?? [];
+        const values = candidateDigits(board, row, column);
         if (values.length === 0) return 0;
         if (selected === null || values.length < selected.values.length) {
           selected = { row, column, values };
@@ -242,6 +243,15 @@ function summarizeMode(difficulty: DifficultyMode, puzzles: readonly RatedPuzzle
     ),
   };
 }
+
+const MODE_BASE_RATING: Readonly<Record<DifficultyMode, number>> = {
+  beginner: 0,
+  easy: 300,
+  medium: 700,
+  hard: 1200,
+  expert: 1800,
+  extreme: 2600,
+};
 
 const TECHNIQUE_WEIGHTS: Readonly<Record<SolvingTechnique, number>> = {
   'full-house': 1,

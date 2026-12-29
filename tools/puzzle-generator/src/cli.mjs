@@ -91,19 +91,31 @@ async function loadSignaturesFromPath(targetPath) {
   return signatures;
 }
 
-async function loadExistingCatalogPools(dirPath) {
+async function loadExistingCatalogPools(dirPath, idPrefix) {
   const initialPools = {};
+  const manifestPath = resolve(dirPath, 'manifest.json');
+  let existingSeeds = [];
+  if (existsSync(manifestPath)) {
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    if (Array.isArray(manifest.seeds)) existingSeeds = manifest.seeds;
+    else if (Number.isSafeInteger(manifest.seed)) existingSeeds = [manifest.seed];
+  }
   for (const mode of DIFFICULTY_MODES) {
     const modeFile = resolve(dirPath, `${mode}.json`);
     if (!existsSync(modeFile)) continue;
     const list = JSON.parse(await readFile(modeFile, 'utf8'));
-    initialPools[mode] = list.map((puzzle) => ({
-      difficulty: puzzle.difficulty,
-      givens: puzzle.givens,
-      referenceSolution: puzzle.referenceSolution,
-    }));
+    initialPools[mode] = list.map((puzzle) => {
+      if (puzzle.id && exportSinglePuzzle({ difficulty: puzzle.difficulty, givens: puzzle.givens, referenceSolution: puzzle.referenceSolution, rating: { score: 0, techniques: ['naked-single'], hardestTechnique: 'naked-single' } }, idPrefix).id !== puzzle.id) {
+        throw new Error(`Existing puzzle ID mismatch for ${puzzle.id}; check --id-prefix when using --append.`);
+      }
+      return {
+        difficulty: puzzle.difficulty,
+        givens: puzzle.givens,
+        referenceSolution: puzzle.referenceSolution,
+      };
+    });
   }
-  return initialPools;
+  return { initialPools, existingSeeds };
 }
 
 const options = parseArguments(process.argv.slice(2));
@@ -135,6 +147,9 @@ const outputPath = options.output ? resolve(process.cwd(), options.output) : def
 const startedAt = Date.now();
 
 if (options.flatCount !== null) {
+  if (options.append) {
+    throw new Error('--append cannot be combined with --flat-count.');
+  }
   // Distribute flat count evenly across modes (remainder goes to medium/hard/expert/extreme/easy/beginner).
   const targetCounts = {};
   const base = Math.floor(options.flatCount / DIFFICULTY_MODES.length);
@@ -191,7 +206,10 @@ if (options.flatCount !== null) {
   process.exit(0);
 }
 
-const initialPools = options.append && !outputPath.endsWith('.json') ? await loadExistingCatalogPools(outputPath) : undefined;
+const loadedExisting =
+  options.append && !outputPath.endsWith('.json') ? await loadExistingCatalogPools(outputPath, options.idPrefix ?? undefined) : null;
+const initialPools = loadedExisting?.initialPools;
+const manifestSeeds = loadedExisting ? [...new Set([...loadedExisting.existingSeeds, options.seed])] : [options.seed];
 if (initialPools) {
   const existingCounts = DIFFICULTY_MODES.map((m) => `${m}=${initialPools[m]?.length ?? 0}`).join(', ');
   console.log(`Appending to existing pools (${existingCounts}).`);
@@ -228,6 +246,7 @@ for (const summary of summaries) {
 }
 
 const catalog = exportPuzzleCatalog(options.seed, pools, { idPrefix: options.idPrefix ?? undefined });
+const exportedTotal = DIFFICULTY_MODES.reduce((sum, mode) => sum + catalog.pools[mode].length, 0);
 if (outputPath.endsWith('.json')) {
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, `${JSON.stringify(catalog)}\n`, 'utf8');
@@ -236,7 +255,8 @@ if (outputPath.endsWith('.json')) {
   const manifest = {
     format: catalog.format,
     schemaVersion: catalog.schemaVersion,
-    seed: catalog.seed,
+    seed: manifestSeeds[0],
+    ...(manifestSeeds.length > 1 ? { seeds: manifestSeeds } : {}),
     ratingMethod: catalog.ratingMethod,
     modes: DIFFICULTY_MODES,
   };
@@ -245,4 +265,4 @@ if (outputPath.endsWith('.json')) {
     await writeFile(resolve(outputPath, `${mode}.json`), JSON.stringify(catalog.pools[mode]), 'utf8');
   }
 }
-console.log(`Exported ${DIFFICULTY_MODES.length * options.count} puzzles to ${outputPath} in ${((Date.now() - startedAt) / 1000).toFixed(1)}s.`);
+console.log(`Exported ${exportedTotal} puzzles to ${outputPath} in ${((Date.now() - startedAt) / 1000).toFixed(1)}s.`);

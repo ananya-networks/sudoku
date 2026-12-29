@@ -43,7 +43,15 @@ export interface TechniqueSolveResult {
   readonly techniqueApplications: Readonly<Record<SolvingTechnique, number>>;
 }
 
-export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
+export interface SolveWithTechniquesOptions {
+  /** Optional hook invoked after each candidate elimination (used by soundness tests). */
+  readonly onCandidateRemoved?: (cell: Cell, digit: number, technique: SolvingTechnique) => void;
+}
+
+export function solveWithTechniques(
+  givens: SudokuBoard,
+  options: SolveWithTechniquesOptions = {},
+): TechniqueSolveResult {
   const board = givens.map((row) => [...row]);
   const candidates = calculateCandidates(givens, GEOMETRY).map((row) => row.map((values) => [...values]));
   const usedTechniques: SolvingTechnique[] = [];
@@ -62,20 +70,23 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
     }
   };
 
-  const removeCandidate = (cell: Cell, digit: number): boolean => {
+  const removeCandidate = (cell: Cell, digit: number, activeTechnique?: SolvingTechnique): boolean => {
     const values = candidates[cell.row]?.[cell.column];
     if (!values) return false;
     const index = values.indexOf(digit);
     if (index < 0) return false;
     values.splice(index, 1);
     if (values.length === 0) throw new Error('A valid technique produced an empty candidate set.');
+    if (activeTechnique && options.onCandidateRemoved) {
+      options.onCandidateRemoved(cell, digit, activeTechnique);
+    }
     return true;
   };
 
-  const restrictCandidates = (cell: Cell, allowed: ReadonlySet<number>): boolean => {
+  const restrictCandidates = (cell: Cell, allowed: ReadonlySet<number>, activeTechnique?: SolvingTechnique): boolean => {
     let changed = false;
     for (const digit of [...(candidates[cell.row]?.[cell.column] ?? [])]) {
-      if (!allowed.has(digit)) changed = removeCandidate(cell, digit) || changed;
+      if (!allowed.has(digit)) changed = removeCandidate(cell, digit, activeTechnique) || changed;
     }
     return changed;
   };
@@ -94,6 +105,9 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
   while (changed && board.some((row) => row.some((value) => value === null))) {
     changed = false;
     for (const technique of TECHNIQUE_ORDER) {
+      const boundRemove = (cell: Cell, digit: number): boolean => removeCandidate(cell, digit, technique);
+      const boundRestrict = (cell: Cell, allowed: ReadonlySet<number>): boolean =>
+        restrictCandidates(cell, allowed, technique);
       const applied = apply(technique, () => {
         switch (technique) {
           case 'full-house':
@@ -103,33 +117,33 @@ export function solveWithTechniques(givens: SudokuBoard): TechniqueSolveResult {
           case 'hidden-single':
             return applyHiddenSingle(board, candidates, units, place);
           case 'naked-pair':
-            return applyNakedPair(board, candidates, units, removeCandidate);
+            return applyNakedPair(board, candidates, units, boundRemove);
           case 'hidden-pair':
-            return applyHiddenPair(board, candidates, units, restrictCandidates);
+            return applyHiddenPair(board, candidates, units, boundRestrict);
           case 'naked-triple':
-            return applyNakedTriple(board, candidates, units, removeCandidate);
+            return applyNakedTriple(board, candidates, units, boundRemove);
           case 'hidden-triple':
-            return applyHiddenTriple(board, candidates, units, restrictCandidates);
+            return applyHiddenTriple(board, candidates, units, boundRestrict);
           case 'pointing':
-            return applyPointing(board, candidates, units, removeCandidate);
+            return applyPointing(board, candidates, units, boundRemove);
           case 'claiming':
-            return applyClaiming(board, candidates, units, removeCandidate);
+            return applyClaiming(board, candidates, units, boundRemove);
           case 'x-wing':
-            return applyXWing(board, candidates, removeCandidate);
+            return applyXWing(board, candidates, boundRemove);
           case 'skyscraper':
-            return applySkyscraper(board, candidates, peerKeySets, removeCandidate);
+            return applySkyscraper(board, candidates, peerKeySets, boundRemove);
           case 'swordfish':
-            return applySwordfish(board, candidates, removeCandidate);
+            return applySwordfish(board, candidates, boundRemove);
           case 'xy-wing':
-            return applyXYWing(board, candidates, peers, peerKeySets, removeCandidate);
+            return applyXYWing(board, candidates, peers, peerKeySets, boundRemove);
           case 'xyz-wing':
-            return applyXYZWing(board, candidates, peers, peerKeySets, removeCandidate);
+            return applyXYZWing(board, candidates, peers, peerKeySets, boundRemove);
           case 'unique-rectangle':
-            return applyUniqueRectangleType1(board, candidates, removeCandidate);
+            return applyUniqueRectangleType1(board, candidates, boundRemove);
           case 'jellyfish':
-            return applyJellyfish(board, candidates, removeCandidate);
+            return applyJellyfish(board, candidates, boundRemove);
           case 'w-wing':
-            return applyWWing(board, candidates, units, peers, peerKeySets, removeCandidate);
+            return applyWWing(board, candidates, units, peers, peerKeySets, boundRemove);
         }
       });
       if (applied) {
@@ -545,8 +559,6 @@ function applyXYZWing(
       const pivot: Cell = { row, column };
       const pivotKey = cellKey(pivot);
       const pivotPeers = peers.get(pivotKey) ?? [];
-      const pivotPeerSet = peerKeySets.get(pivotKey);
-      if (!pivotPeerSet) continue;
 
       const wings = pivotPeers.filter((cell) => {
         const vals = candidates[cell.row]?.[cell.column];
