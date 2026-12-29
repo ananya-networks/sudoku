@@ -5,14 +5,15 @@ The bundled catalog stores a deterministic rating for each puzzle. Its method id
 ## Score formula
 
 ```text
-score = techniqueScore
-      + (initialCandidateCount × 5)
+score = modeBase
+      + techniqueScore
+      + (initialCandidateCount × 3)
       + forcedPlacements
-      + (searchNodes × 10)
-      + (branchDepth × 100)
+      + (searchNodes × 2)
+      + (branchDepth × 25)
 ```
 
-`initialCandidateCount` is the sum of candidate digits across all empty cells before any player entries. More initial possibilities add more candidate-pressure points.
+`modeBase` keeps mode tiers monotonic (`Beginner: 0`, `Easy: 300`, `Medium: 700`, `Hard: 1200`, `Expert: 1800`, `Extreme: 2600`). `initialCandidateCount` is the sum of candidate digits across all empty cells before any player entries. More initial possibilities add more candidate-pressure points.
 
 The technique component is calculated as:
 
@@ -58,7 +59,7 @@ The technique solver applies the 17 canonical techniques in the exact table orde
 
 Every generated puzzle has **180° rotational symmetry** and **exactly one unique solution**. Beginner and Easy puzzles also require at least **2 clues in every row, column, and 3×3 box**.
 
-Difficulty modes are assigned by **technique tier** (not fixed blank counts):
+Difficulty modes are assigned by **technique tier** (not fixed blank counts), with soft upper empty-cell caps under `--relax-ranges` (`Beginner: 30–36`, `Easy: <=44`, `Medium: <=51`, `Hard: <=56`, `Expert: <=60`, `Extreme: <=64`) so visual density progresses smoothly:
 - **Beginner–Expert:** require `logicSolved === true` and match `hardestTechnique` to the tier in the table above.
 - **Extreme:** accepts `logicSolved === true` puzzles needing `jellyfish` / `w-wing`, as well as uniquely solvable puzzles with `logicSolved === false`.
 
