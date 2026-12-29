@@ -40,3 +40,13 @@ Write a rule-based human solver (separate from your backtracking solver) that tr
 
 ### 4. Restrict Minimum Clues per Row/Column/Box (Beginner–Medium)
 * For Beginner and Easy modes, avoid leaving an entire 3x3 box, row, or column completely empty (or with only 1 clue), as it tends to frustrate newer players even if the puzzle is technically solvable.
+
+---
+
+## TODO — Heavy / Fallback Techniques
+
+These advanced Extreme-tier techniques are deferred to TODO; until implemented, puzzles where the logical solver stalls (while still passing uniqueness) can be classified via fallback (`logicSolved === false`):
+
+* [ ] **Nishio:** Treat logical-solver stall (`logicSolved === false` with a verified unique solution) as the fallback representation until an explicit Nishio solver step is added.
+* [ ] **Alternating Inference Chains (AIC):** Deferred; requires a general strong/weak-link graph engine.
+* [ ] **Forcing Chains:** Deferred; multi-branch propagation adds complexity and slows batch generation.
