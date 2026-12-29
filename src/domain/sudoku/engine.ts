@@ -180,7 +180,7 @@ function solveBoard(board: (number | null)[][], geometry: GridGeometry): SudokuB
   let nextCell: CellPosition | null = null;
   let nextCandidates: number[] | null = null;
 
-  for (let row = 0; row < geometry.size; row += 1) {
+  outer: for (let row = 0; row < geometry.size; row += 1) {
     for (let column = 0; column < geometry.size; column += 1) {
       if (board[row]?.[column] !== null) {
         continue;
@@ -193,6 +193,9 @@ function solveBoard(board: (number | null)[][], geometry: GridGeometry): SudokuB
       if (nextCandidates === null || candidates.length < nextCandidates.length) {
         nextCell = { row, column };
         nextCandidates = candidates;
+        if (candidates.length === 1) {
+          break outer;
+        }
       }
     }
   }
@@ -215,16 +218,16 @@ function solveBoard(board: (number | null)[][], geometry: GridGeometry): SudokuB
 }
 
 function getCellCandidates(board: SudokuBoard, geometry: GridGeometry, cell: CellPosition): number[] {
-  const usedDigits = new Set<number>();
+  let usedMask = 0;
 
   for (let index = 0; index < geometry.size; index += 1) {
     const rowValue = board[cell.row]?.[index];
     const columnValue = board[index]?.[cell.column];
     if (rowValue !== null && rowValue !== undefined) {
-      usedDigits.add(rowValue);
+      usedMask |= 1 << (rowValue - 1);
     }
     if (columnValue !== null && columnValue !== undefined) {
-      usedDigits.add(columnValue);
+      usedMask |= 1 << (columnValue - 1);
     }
   }
 
@@ -234,12 +237,18 @@ function getCellCandidates(board: SudokuBoard, geometry: GridGeometry, cell: Cel
     for (let columnOffset = 0; columnOffset < geometry.box.columns; columnOffset += 1) {
       const boxValue = board[firstBoxRow + rowOffset]?.[firstBoxColumn + columnOffset];
       if (boxValue !== null && boxValue !== undefined) {
-        usedDigits.add(boxValue);
+        usedMask |= 1 << (boxValue - 1);
       }
     }
   }
 
-  return Array.from({ length: geometry.size }, (_, index) => index + 1).filter((digit) => !usedDigits.has(digit));
+  const candidates: number[] = [];
+  for (let digit = 1; digit <= geometry.size; digit += 1) {
+    if ((usedMask & (1 << (digit - 1))) === 0) {
+      candidates.push(digit);
+    }
+  }
+  return candidates;
 }
 
 function getSupportedBoxDimensions(size: GridGeometry['size']): GridGeometry['box'] | null {
