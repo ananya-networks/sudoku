@@ -11,7 +11,7 @@ From this directory, use `npm run build` followed by `node src/cli.mjs` (or `npm
 - **Technique-gated classification** across 17 canonical techniques (with `logicSolved === true` required for Beginner–Expert, and `logicSolved === false` allowed for Extreme)
 - Export to `src/shared/data/catalog/` (`manifest.json` and `<mode>.json`) for lazy bundling with the mobile app
 
-See [`../../docs/puzzle-rating.md`](../../docs/puzzle-rating.md) for the rating formula, technique order, and weights.
+See [`../../docs/puzzle-rating.md`](../../docs/puzzle-rating.md) for the rating formula, technique order, and weights, and [`../../docs/sudoku_generation_rules.md`](../../docs/sudoku_generation_rules.md) for the generation rules, supported techniques, and current catalog breakdown.
 
 ## Common Commands
 

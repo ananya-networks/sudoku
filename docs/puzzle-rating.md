@@ -29,15 +29,15 @@ techniqueScore = Σ (technique weight × number of times applied)
 | Pointing | 5 | Medium |
 | Claiming | 5 | Medium |
 | Naked Pair | 6 | Medium |
-| Naked Triple | 7 | Medium |
+| Naked Triple | 7 | Hard |
 | Hidden Pair | 8 | Hard |
 | Hidden Triple | 9 | Hard |
 | X-Wing | 10 | Hard |
-| Skyscraper | 11 | Hard |
+| Skyscraper | 11 | Expert |
 | Swordfish | 12 | Expert |
 | XY-Wing | 13 | Expert |
-| XYZ-Wing | 14 | Expert |
-| Unique Rectangle (Type 1) | 14 | Expert |
+| XYZ-Wing | 14 | Extreme |
+| Unique Rectangle (Type 1) | 14 | Extreme |
 | Jellyfish | 16 | Extreme |
 | W-Wing | 16 | Extreme |
 
@@ -59,10 +59,10 @@ The technique solver applies the 17 canonical techniques in the exact table orde
 
 Every generated puzzle has **180° rotational symmetry** and **exactly one unique solution**. Beginner and Easy puzzles also require at least **2 clues in every row, column, and 3×3 box**.
 
-Difficulty modes are assigned by **technique tier** (not fixed blank counts), with soft upper empty-cell caps under `--relax-ranges` (`Beginner: 30–36`, `Easy: <=44`, `Medium: <=51`, `Hard: <=56`, `Expert: <=60`, `Extreme: <=64`) so visual density progresses smoothly:
+Difficulty modes are assigned by **technique tier** (not fixed blank counts), with soft upper empty-cell caps under `--relax-ranges` (`Beginner: 30–36`, `Easy: <=43`, `Medium: <=49`, `Hard: <=54`, `Expert: <=57`, `Extreme: <=61`) so visual density progresses smoothly:
 - **Beginner–Expert:** require `logicSolved === true` and match `hardestTechnique` to the tier in the table above.
-- **Extreme:** accepts `logicSolved === true` puzzles needing `jellyfish` / `w-wing`, as well as uniquely solvable puzzles with `logicSolved === false`.
+- **Extreme:** accepts `logicSolved === true` puzzles needing `xyz-wing` / `unique-rectangle` / `jellyfish` / `w-wing`, as well as uniquely solvable puzzles with `logicSolved === false`.
 
-Classic Mode stores **750 puzzles per mode (4,500 total)** under `src/shared/data/catalog/`. Separate excluded pools for **Daily Challenge (100 puzzles)** and **Tournament (50 puzzles)** are generated outside the mobile bundle under `tools/puzzle-generator/catalog-extra/`.
+Classic Mode stores **750 puzzles per mode (4,500 total)** under `src/shared/data/catalog/`. Separate excluded pools for **Daily Challenge (100 puzzles)** and **Tournament (50 puzzles)** are generated outside the mobile bundle under `tools/puzzle-generator/catalog-extra/`. See [`sudoku_generation_rules.md`](./sudoku_generation_rules.md) for the current catalog breakdown.
 
-The score is a repeatable generator estimate, not a predicted solving time. The exported mobile catalog keeps `score`, `techniques`, and `hardestTechnique`; detailed diagnostics such as candidate counts, individual technique counts, logic-solver completion, search-node count, and branch depth stay in the generator.
+The score is a repeatable generator estimate, not a predicted solving time. The exported mobile catalog keeps `rating.score`, `rating.techniques`, `rating.hardestTechnique`, and `solutionCount: 1`; detailed diagnostics such as candidate counts, individual technique counts, logic-solver completion, search-node count, and branch depth stay in the generator.

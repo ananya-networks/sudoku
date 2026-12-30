@@ -44,10 +44,53 @@ Write a rule-based human solver (separate from your backtracking solver) that tr
 
 ---
 
+## Supported Techniques (Tag & Mode)
+
+The offline solver in `tools/puzzle-generator/src/techniques.ts` applies these **17 canonical techniques** in exact order:
+
+| Technique | Tag | Mode |
+| :--- | :--- | :--- |
+| Full House | `full-house` | Beginner |
+| Naked Single | `naked-single` | Beginner |
+| Hidden Single | `hidden-single` | Easy |
+| Pointing Pair / Triple | `pointing` | Medium |
+| Box/Line Reduction | `claiming` | Medium |
+| Naked Pair | `naked-pair` | Medium |
+| Naked Triple | `naked-triple` | Hard |
+| Hidden Pair | `hidden-pair` | Hard |
+| Hidden Triple | `hidden-triple` | Hard |
+| X-Wing | `x-wing` | Hard |
+| Skyscraper | `skyscraper` | Expert |
+| Swordfish | `swordfish` | Expert |
+| XY-Wing | `xy-wing` | Expert |
+| XYZ-Wing | `xyz-wing` | Extreme |
+| Unique Rectangle (Type 1) | `unique-rectangle` | Extreme |
+| Jellyfish | `jellyfish` | Extreme |
+| W-Wing | `w-wing` | Extreme |
+
+---
+
+## Current Classic Catalog Breakdown
+
+Latest regeneration (`--count 750 --seed 20261217 --relax-ranges`, verified with `tools/puzzle-generator/src/verify.mjs`): **4,500 Classic puzzles** (`solutionCount: 1`), plus **100 Daily Challenge** and **50 Tournament** puzzles in `tools/puzzle-generator/catalog-extra/`. Soundness check passed: **24,024** intermediate candidate eliminations checked, **0** false eliminations.
+
+| Mode | Count | Empty Range *(Avg)* | Score Range | Hardest Technique Breakdown |
+| :--- | ---: | :--- | :--- | :--- |
+| **Beginner** | `750` | `30–36` *(33.2)* | `187–367` | `naked-single`: 750 |
+| **Easy** | `750` | `30–43` *(41.2)* | `587–1,157` | `hidden-single`: 750 |
+| **Medium** | `750` | `36–49` *(47.7)* | `1,174–3,051` | `pointing`: 494, `naked-pair`: 143, `claiming`: 113 |
+| **Hard** | `750` | `40–54` *(51.7)* | `1,671–3,967` | `naked-triple`: 487, `x-wing`: 172, `hidden-pair`: 73, `hidden-triple`: 18 |
+| **Expert** | `750` | `37–57` *(51.3)* | `2,259–5,791` | `skyscraper`: 413 *(55% cap)*, `xy-wing`: 334, `swordfish`: 3 |
+| **Extreme** | `750` | `41–57` *(52.4)* | `3,038–8,104` | `205` fully solved by logic, `545` stalled (`logicSolved: false`); top tags reached include `w-wing`: 229, `unique-rectangle`: 70, `xyz-wing`: 68, `jellyfish`: 1 *(others stalled earlier at lower-tier tags)* |
+
+---
+
 ## TODO — Heavy / Fallback Techniques
 
-These advanced Extreme-tier techniques are deferred to TODO; until implemented, puzzles where the logical solver stalls (while still passing uniqueness) can be classified via fallback (`logicSolved === false`):
+These advanced techniques are not yet implemented; until implemented, puzzles where the logical solver stalls (while still passing uniqueness) can be classified via fallback (`logicSolved === false`):
 
+* [ ] **2-String Kite:** Single-digit strong-link pattern not yet implemented.
+* [ ] **XY-Chain:** Multi-cell bivalue chain not yet implemented.
 * [ ] **Nishio:** Treat logical-solver stall (`logicSolved === false` with a verified unique solution) as the fallback representation until an explicit Nishio solver step is added.
 * [ ] **Alternating Inference Chains (AIC):** Deferred; requires a general strong/weak-link graph engine.
 * [ ] **Forcing Chains:** Deferred; multi-branch propagation adds complexity and slows batch generation.
