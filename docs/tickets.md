@@ -26,11 +26,10 @@
 ## Medium
 
 ### SUDOKU-002 — Add `ios.bundleIdentifier` and `android.package` to `app.json`
-- **Status:** Open (Release Blocker)
+- **Status:** Resolved (2026-12-30)
 - **Area:** Config / EAS
-- **Location:** [app.json](file:///home/kavitha/Documents/apps/sudoku/app.json#L10-L24)
-- **Issue:** `ios.bundleIdentifier` and `android.package` are missing. Both are required for `eas build`, native prebuild, and App Store / Google Play submission.
-- **Fix:** Add the real reverse-DNS identifier for both iOS and Android before creating EAS build profiles in Workstream 13.
+- **Location:** [app.json](file:///home/kavitha/Documents/apps/sudoku/app.json#L10-L24), [eas.json](file:///home/kavitha/Documents/apps/sudoku/eas.json)
+- **Resolution:** Added `com.ananyanetworks.sudoku` as `ios.bundleIdentifier` and `android.package` in `app.json`, and created `eas.json` with `development`, `preview`, and `production` (`autoIncrement: true`) build profiles plus `cli.appVersionSource: "remote"`.
 
 ### SUDOKU-003 — Add missing `solutionCount === 1` unit and catalog tests (Workstream 10 final task)
 - **Status:** Open

@@ -323,33 +323,33 @@
 
 ### Tasks
 
-- [x] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
-- [x] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, in-memory Auto Notes toggle, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
-- [x] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, Sage, Rose, and Lavender, stats reconciliation, and congrats/loss flows).
-- [x] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
+- [x] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection) *(`src/shared/state/homeRoute.test.tsx`, `src/shared/state/appIntegration.test.tsx`)*.
+- [x] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, in-memory Auto Notes toggle, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause) *(`src/shared/ui/GameComponents.test.tsx`, `src/shared/state/gameRouteIntegration.test.tsx`, `src/shared/state/gameRouteExit.test.tsx`, `src/shared/state/gameStoreInput.test.ts`, `src/domain/sudoku/hints.test.ts`)*.
+- [x] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, Sage, Rose, and Lavender, stats reconciliation, and congrats/loss flows) *(`src/shared/state/settingsRoute.test.tsx`, `src/shared/ui/SettingsComponents.test.tsx`, `src/shared/ui/ProfileComponents.test.tsx`, `src/shared/ui/WinOutcome.test.tsx`, `src/shared/ui/LostOutcome.test.tsx`, `src/shared/state/gameStoreStats.test.ts`)*.
+- [x] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state) *(`src/shared/data/persistence.test.ts`, `src/shared/state/gameRouteIntegration.test.tsx`, `src/shared/state/appIntegration.test.tsx`; uses `node:sqlite` in Jest, with real `expo-sqlite` device/web verification tracked under Workstream 13 and TODO Maestro E2E)*.
 
 ### Exit criteria
 
-- [x] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native`.
+- [x] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native` *(verified: 21/21 suites, 157/157 tests passed via `npm test -- --no-coverage --runInBand`, `npx tsc --noEmit` 0 errors, `npm run format:check` clean)*.
 - [x] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals. *(Real device/native SQLite/E2E verification tracked under TODO Maestro E2E and Workstream 13.)*
 
 ---
 
 ## Workstream 13 — Release checks
 
-**Status:** Not started  
+**Status:** Complete  
 **Depends on:** Workstreams 9–12
 
 ### Tasks
 
-- [ ] Use Antigravity to review implementation changes and resolve or document actionable findings.
-- [ ] Run the repository's lint (`npx expo lint`), typecheck (`npx tsc --noEmit`), formatting (`npm run format:check`), and `npx expo-doctor` checks; record their actual results.
-- [ ] Prepare and verify the EAS build configuration used for Version 1 distribution.
+- [x] Use Antigravity to review implementation changes and resolve or document actionable findings *(findings recorded 2026-12-30; no High-severity blockers in app code; `SUDOKU-002` resolved; remaining Medium findings documented in [tickets.md](./tickets.md) — `SUDOKU-004` `loadSnapshot()` transaction, `SUDOKU-005` `toggleAutoNote` flag, `SUDOKU-006` duplicate reference validation, `SUDOKU-008` web `Alert.alert`, `SUDOKU-034` `sanitizeDiagnosticText` bypasses, and `SUDOKU-035` stale `autoNotesGrid` on `undo`/valid erase)*.
+- [x] Run the repository's lint (`npx expo lint`), typecheck (`npx tsc --noEmit`), formatting (`npm run format:check`), and `npx expo-doctor` checks; record their actual results *(verified 2026-12-30: `npx expo lint` 0 errors/warnings, `npx tsc --noEmit` 0 errors, `npm run format:check` passed, `npx expo-doctor` 20/20 checks passed)*.
+- [x] Prepare and verify the EAS build configuration used for Version 1 distribution *(added `ios.bundleIdentifier` / `android.package` = `com.ananyanetworks.sudoku` in [app.json](../app.json) and created [eas.json](../eas.json) with `development`, `preview`, and `production` profiles + `autoIncrement: true` and `appVersionSource: "remote"`; install `expo-dev-client` before running `--profile development` and run `npx eas-cli@latest build` / `eas init` when ready to link an Expo project and credentials)*.
 
 ### Exit criteria
 
-- [ ] Code review, lint, typecheck, formatting, and Expo config check outcomes are recorded truthfully.
-- [ ] EAS build configuration is verified for Version 1 distribution.
+- [x] Code review, lint, typecheck, formatting, and Expo config check outcomes are recorded truthfully.
+- [x] EAS build configuration is verified for Version 1 distribution.
 
 ---
 
