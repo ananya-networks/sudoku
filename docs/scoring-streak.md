@@ -19,12 +19,12 @@ The Sudoku scoring system is designed to reward **difficulty, accuracy, and mome
 
 | Difficulty | Multiplier | Points / Valid Cell | Target Empty Cells | Example Base Total | Streak Time Window | Perfect Win Bonus |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: |
-| **Beginner** | `1×` | **`50`** | `25` | `1,250` | `10 seconds` | `+50` |
-| **Easy** | `2×` | **`100`** | `30` | `3,000` | `10 seconds` | `+100` |
-| **Medium** | `3×` | **`150`** | `35` | `5,250` | `15 seconds` | `+150` |
-| **Hard** | `4×` | **`200`** | `40` | `8,000` | `25 seconds` | `+200` |
-| **Expert** | `5×` | **`250`** | `45` | `11,250` | `30 seconds` | `+250` |
-| **Extreme** | `6×` | **`300`** | `50` | `15,000` | `30 seconds` | `+300` |
+| **Beginner** | `1×` | **`50`** | `25` | `1,250` | `15 seconds` | `+50` |
+| **Easy** | `2×` | **`100`** | `30` | `3,000` | `30 seconds` | `+100` |
+| **Medium** | `3×` | **`150`** | `35` | `5,250` | `60 seconds` | `+150` |
+| **Hard** | `4×` | **`200`** | `40` | `8,000` | `90 seconds` | `+200` |
+| **Expert** | `5×` | **`250`** | `45` | `11,250` | `120 seconds` | `+250` |
+| **Extreme** | `6×` | **`300`** | `50` | `15,000` | `180 seconds` | `+300` |
 
 ---
 
@@ -34,7 +34,7 @@ The streak system rewards quick, accurate bursts without punishing slower, thoug
 
 * **Tracked Session State:** Track `bonusScore` (total bonus points earned from Streak / Combo moves and Perfect Win bonus; starts at `0`), `streakCount` (starts at `0`), `lastCorrectElapsedSeconds` (starts at `null`), and the in-memory set of cells already credited/hinted for cell & streak scoring (`creditedStreakCellKeys`) inside the active session (resetting on app relaunch like `undoStack`). `bonusScore` is restored with `score` on Undo and shown on the Win screen below the metrics card (`+N PTS` / `Added to Score`) when greater than `0`.
 * **Building a Streak (`elapsedSeconds` delta):** Each time a player places a valid digit in a cell not yet credited or hinted (`creditedStreakCellKeys`) within `elapsedSeconds - lastCorrectElapsedSeconds <= Streak Time Window` after the previous valid move, `streakCount` increments by `1`. Move 1 starts the streak (`+0`), move 2 adds `+20`, move 3 adds `+40`, move 4 adds `+60`, move 5 adds `+80`, and move 6+ caps at **`+100`** per move (`min(100, (streakCount - 1) * 20)`). Each cell can contribute to cell and combo scoring only once per session, preventing Undo/Erase or Smart Hint/Erase farming while preserving `streakCount` across legitimate fixes.
-* **Difficulty-Scaled Time Windows:** Because harder grids take longer to deduce, players get **10 seconds** per move on Beginner/Easy, **15 seconds** on Medium, **25 seconds** on Hard, and **30 seconds** on Expert/Extreme.
+* **Difficulty-Scaled Time Windows:** Because harder grids take longer to deduce, players get **15 seconds** per move on Beginner, **30 seconds** on Easy, **60 seconds** on Medium, **90 seconds** on Hard, **120 seconds** on Expert, and **180 seconds** on Extreme.
 * **Banked Points Are Always Safe:** If you take longer than the time window (`> window`), `streakCount` resets to `1` (`+0` combo) while still earning the cell's base points. If you make an invalid move (mistake), `streakCount` resets to `0`, `lastCorrectElapsedSeconds` clears to `null`, and `-10` applies (subject to the `0`-point floor). Every combo point already earned stays locked in `score`.
 * **Non-Streak Actions (`Undo`, `Erase`, `Smart Hint`, and `Auto Complete`):** Leave `streakCount` and `lastCorrectElapsedSeconds` unchanged without adding combo points (`Undo` restores board/entries, notes, mistakes, `score`, and `bonusScore` from its undo frame without altering `streakCount`, `lastCorrectElapsedSeconds`, or `creditedStreakCellKeys`; `Smart Hint` awards `+0` cell points and marks the hinted cell in `creditedStreakCellKeys` so erasing and re-entering it earns `+0` cell/combo points; `Auto Complete` awards `Points / Valid Cell` for remaining uncredited cells without combo points).
 * **Calm Visual Feedback *(planned UI polish)*:** Each bonus move floats a small `+20`, `+40`, etc. badge up into your score counter, and if the timer runs out, the streak ring fades out gently rather than flashing a warning.
@@ -55,22 +55,22 @@ The streak system rewards quick, accurate bursts without punishing slower, thoug
 * **Difficulty:** `Hard` (`4×` multiplier → **`+200 points`** per valid cell)
 * **Starting Score:** `0`
 * **Empty Cells:** `50` (`50 × 200 = +10,000 points` base)
-* **Streak Time Window:** `25 seconds`
+* **Streak Time Window:** `90 seconds`
 
 ### First 10 Moves
 
 | Move # | Action | Time Since Last Move | Streak Status | Cell + Combo | Running Score | Banked Combo Total | What Happens |
 | :--- | :--- | :--- | :--- | :--- | ---: | ---: | :--- |
-| **1** | Placed `3` (Correct) | — (First move) | 1 in a row | `+200` + `+0` | **200** | **0** | Streak ring starts gently at 25s |
-| **2** | Placed `8` (Correct) | `12s` (within 25s) | 2 in a row | `+200` + **`+20`** | **420** | **20** | Floating `+20` badge flies to score |
-| **3** | Placed `1` (Correct) | `18s` (within 25s) | 3 in a row | `+200` + **`+40`** | **660** | **60** | Floating `+40` badge flies to score |
-| **4** | Placed `6` (Correct) | `9s` (within 25s) | 4 in a row | `+200` + **`+60`** | **920** | **120** | Floating `+60` badge flies to score |
-| **5** | Placed `4` (Correct) | `40s` (over 25s) | Resets to 1 | `+200` + `+0` | **1,120** | **120** *(kept!)* | Ring fades softly; **120 pts stay safe** |
-| **6** | Placed `9` (Correct) | `15s` (within 25s) | 2 in a row | `+200` + **`+20`** | **1,340** | **140** | Fresh streak builds; floating `+20` badge |
+| **1** | Placed `3` (Correct) | — (First move) | 1 in a row | `+200` + `+0` | **200** | **0** | Streak ring starts gently at 90s |
+| **2** | Placed `8` (Correct) | `12s` (within 90s) | 2 in a row | `+200` + **`+20`** | **420** | **20** | Floating `+20` badge flies to score |
+| **3** | Placed `1` (Correct) | `18s` (within 90s) | 3 in a row | `+200` + **`+40`** | **660** | **60** | Floating `+40` badge flies to score |
+| **4** | Placed `6` (Correct) | `9s` (within 90s) | 4 in a row | `+200` + **`+60`** | **920** | **120** | Floating `+60` badge flies to score |
+| **5** | Placed `4` (Correct) | `105s` (over 90s) | Resets to 1 | `+200` + `+0` | **1,120** | **120** *(kept!)* | Ring fades softly; **120 pts stay safe** |
+| **6** | Placed `9` (Correct) | `15s` (within 90s) | 2 in a row | `+200` + **`+20`** | **1,340** | **140** | Fresh streak builds; floating `+20` badge |
 | **7** | Placed `2` (**Wrong**) | `7s` | Resets to 0 | **`-10` penalty** | **1,330** | **140** *(kept!)* | Mistake recorded; **140 pts stay safe** |
 | **8** | Placed `2` (Correct) | `5s` | 1 in a row | `+200` + `+0` | **1,530** | **140** | Fresh streak starts |
-| **9** | Placed `7` (Correct) | `11s` (within 25s) | 2 in a row | `+200` + **`+20`** | **1,750** | **160** | Floating `+20` badge |
-| **10** | Placed `5` (Correct) | `14s` (within 25s) | 3 in a row | `+200` + **`+40`** | **1,990** | **200** | Floating `+40` badge |
+| **9** | Placed `7` (Correct) | `11s` (within 90s) | 2 in a row | `+200` + **`+20`** | **1,750** | **160** | Floating `+20` badge |
+| **10** | Placed `5` (Correct) | `14s` (within 90s) | 3 in a row | `+200` + **`+40`** | **1,990** | **200** | Floating `+40` badge |
 
 ### Final Score Calculation
 

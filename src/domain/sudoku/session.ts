@@ -82,12 +82,12 @@ export function getCellScore(difficulty: DifficultyMode): number {
 }
 
 export const STREAK_WINDOW_SECONDS: Readonly<Record<DifficultyMode, number>> = {
-  beginner: 10,
-  easy: 10,
-  medium: 15,
-  hard: 25,
-  expert: 30,
-  extreme: 30,
+  beginner: 15,
+  easy: 30,
+  medium: 60,
+  hard: 90,
+  expert: 120,
+  extreme: 180,
 };
 
 /** Return the active-play combo time window (in seconds) for a difficulty mode. */

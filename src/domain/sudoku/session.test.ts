@@ -501,7 +501,7 @@ describe('game session transitions', () => {
           if (filled < 19) {
             acSession = {
               ...acSession,
-              state: { ...acSession.state, elapsedSeconds: filled * 26 },
+              state: { ...acSession.state, elapsedSeconds: filled * 91 },
             };
             acSession = enterValue(acSession, { row, column }, solution[row]![column]!, 200);
           }
@@ -515,7 +515,7 @@ describe('game session transitions', () => {
     expect(acWin.state.score).toBe(20 * CELL_SCORE.hard + PERFECT_WIN_BONUS.hard);
     // Auto Complete leaves streakCount and lastCorrectElapsedSeconds unchanged.
     expect(acWin.state.streakCount).toBe(1);
-    expect(acWin.state.lastCorrectElapsedSeconds).toBe(18 * 26);
+    expect(acWin.state.lastCorrectElapsedSeconds).toBe(18 * 91);
   });
 
   it('uses scoring-streak.md per-cell scores and difficulty-scaled streak windows while leaving streak unchanged on Undo, Erase, Smart Hint, and Auto Complete', () => {
@@ -531,16 +531,16 @@ describe('game session transitions', () => {
     expect(getCellScore('hard')).toBe(200);
     expect(getCellScore('extreme')).toBe(300);
     expect(STREAK_WINDOW_SECONDS).toEqual({
-      beginner: 10,
-      easy: 10,
-      medium: 15,
-      hard: 25,
-      expert: 30,
-      extreme: 30,
+      beginner: 15,
+      easy: 30,
+      medium: 60,
+      hard: 90,
+      expert: 120,
+      extreme: 180,
     });
-    expect(getStreakWindowSeconds('medium')).toBe(15);
-    expect(getStreakWindowSeconds('hard')).toBe(25);
-    expect(getStreakWindowSeconds('extreme')).toBe(30);
+    expect(getStreakWindowSeconds('medium')).toBe(60);
+    expect(getStreakWindowSeconds('hard')).toBe(90);
+    expect(getStreakWindowSeconds('extreme')).toBe(180);
 
     const geometry6: GridGeometry = { size: 6, box: { rows: 2, columns: 3 } };
     const solution: SudokuBoard = [
@@ -578,61 +578,61 @@ describe('game session transitions', () => {
     expect(session.state.lastCorrectElapsedSeconds).toBe(0);
     expect(session.state.score).toBe(200);
 
-    // Move 2 at +12s (within Hard 25s window) -> streak 2, +200 cell + 20 combo = 420
+    // Move 2 at +12s (within Hard 90s window) -> streak 2, +200 cell + 20 combo = 420
     session = advanceTime(session, 12);
     session = enterValue(session, { row: 0, column: 1 }, 2, 101);
     expect(session.state.streakCount).toBe(2);
     expect(session.state.score).toBe(420);
 
-    // Move 3 at +18s (t=30, within 25s) -> streak 3, +200 cell + 40 combo = 660
+    // Move 3 at +18s (t=30, within 90s) -> streak 3, +200 cell + 40 combo = 660
     session = advanceTime(session, 30);
     session = enterValue(session, { row: 0, column: 2 }, 3, 102);
     expect(session.state.streakCount).toBe(3);
     expect(session.state.score).toBe(660);
 
-    // Move 4 at +9s (t=39, within 25s) -> streak 4, +200 cell + 60 combo = 920
+    // Move 4 at +9s (t=39, within 90s) -> streak 4, +200 cell + 60 combo = 920
     session = advanceTime(session, 39);
     session = enterValue(session, { row: 0, column: 3 }, 4, 103);
     expect(session.state.streakCount).toBe(4);
     expect(session.state.score).toBe(920);
 
-    // Move 5 at +25s exact boundary (t=64, within 25s) -> streak 5, +200 cell + 80 combo = 1200
-    session = advanceTime(session, 64);
+    // Move 5 at +90s exact boundary (t=129, within 90s) -> streak 5, +200 cell + 80 combo = 1200
+    session = advanceTime(session, 129);
     session = enterValue(session, { row: 0, column: 4 }, 5, 104);
     expect(session.state.streakCount).toBe(5);
     expect(session.state.score).toBe(1200);
 
-    // Move 6 at +10s (t=74, within 25s) -> streak 6, +200 cell + 100 cap = 1500
-    session = advanceTime(session, 74);
+    // Move 6 at +10s (t=139, within 90s) -> streak 6, +200 cell + 100 cap = 1500
+    session = advanceTime(session, 139);
     session = enterValue(session, { row: 0, column: 5 }, 6, 105);
     expect(session.state.streakCount).toBe(6);
-    expect(session.state.lastCorrectElapsedSeconds).toBe(74);
+    expect(session.state.lastCorrectElapsedSeconds).toBe(139);
     expect(session.state.score).toBe(1500);
     expect(session.state.bonusScore).toBe(300);
 
-    // Move 7 at +5s (t=79) -> streak 7, +200 cell + 100 cap = 1800
-    session = advanceTime(session, 79);
+    // Move 7 at +5s (t=144) -> streak 7, +200 cell + 100 cap = 1800
+    session = advanceTime(session, 144);
     session = enterValue(session, { row: 1, column: 0 }, 4, 106);
     expect(session.state.streakCount).toBe(7);
     expect(session.state.score).toBe(1800);
     expect(session.state.bonusScore).toBe(400);
 
     // Smart Hint awards +0 and leaves streakCount and lastCorrectElapsedSeconds unchanged.
-    const afterHint = useSmartHint(advanceTime(session, 85), { row: 1, column: 1 }, 107).session;
+    const afterHint = useSmartHint(advanceTime(session, 150), { row: 1, column: 1 }, 107).session;
     expect(afterHint.state.streakCount).toBe(7);
-    expect(afterHint.state.lastCorrectElapsedSeconds).toBe(79);
+    expect(afterHint.state.lastCorrectElapsedSeconds).toBe(144);
     expect(afterHint.state.score).toBe(1800);
     expect(afterHint.state.bonusScore).toBe(400);
 
     // Erase and Undo restore bonusScore/score with the undone frame while leaving streak unchanged.
     const afterErase = eraseCell(afterHint, { row: 1, column: 0 });
     expect(afterErase.state.streakCount).toBe(7);
-    expect(afterErase.state.lastCorrectElapsedSeconds).toBe(79);
+    expect(afterErase.state.lastCorrectElapsedSeconds).toBe(144);
     expect(afterErase.state.bonusScore).toBe(400);
 
     const afterUndo = undoLastAction(afterErase);
     expect(afterUndo.state.streakCount).toBe(7);
-    expect(afterUndo.state.lastCorrectElapsedSeconds).toBe(79);
+    expect(afterUndo.state.lastCorrectElapsedSeconds).toBe(144);
     expect(afterUndo.state.bonusScore).toBe(400);
 
     // Undoing a combo move also reverts that move's cell score and bonusScore.
@@ -640,23 +640,23 @@ describe('game session transitions', () => {
     expect(afterMove7Undo.state.score).toBe(1500);
     expect(afterMove7Undo.state.bonusScore).toBe(300);
 
-    // Move 8 invalid at t=86 -> resets streak to 0 and applies -10 mistake penalty (banked bonusScore remains).
-    const afterMistake = enterValue(advanceTime(afterUndo, 86), { row: 1, column: 2 }, 1, 108);
+    // Move 8 invalid at t=151 -> resets streak to 0 and applies -10 mistake penalty (banked bonusScore remains).
+    const afterMistake = enterValue(advanceTime(afterUndo, 151), { row: 1, column: 2 }, 1, 108);
     expect(afterMistake.state.streakCount).toBe(0);
     expect(afterMistake.state.lastCorrectElapsedSeconds).toBeNull();
     expect(afterMistake.state.score).toBe(1790);
     expect(afterMistake.state.bonusScore).toBe(400);
 
-    // Move 9 valid at t=90 -> rebuilds streak from 1 (+200 cell + 0 combo = 1990).
-    let rebuilt = enterValue(advanceTime(afterMistake, 90), { row: 1, column: 2 }, 6, 109);
+    // Move 9 valid at t=155 -> rebuilds streak from 1 (+200 cell + 0 combo = 1990).
+    let rebuilt = enterValue(advanceTime(afterMistake, 155), { row: 1, column: 2 }, 6, 109);
     expect(rebuilt.state.streakCount).toBe(1);
-    expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(90);
+    expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(155);
     expect(rebuilt.state.score).toBe(1990);
 
-    // Move 10 at +26s (t=116, > 25s Hard window) -> resets streak to 1 (+200 cell + 0 combo = 2190), keeping banked points.
-    rebuilt = enterValue(advanceTime(rebuilt, 116), { row: 1, column: 3 }, 1, 110);
+    // Move 10 at +91s (t=246, > 90s Hard window) -> resets streak to 1 (+200 cell + 0 combo = 2190), keeping banked points.
+    rebuilt = enterValue(advanceTime(rebuilt, 246), { row: 1, column: 3 }, 1, 110);
     expect(rebuilt.state.streakCount).toBe(1);
-    expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(116);
+    expect(rebuilt.state.lastCorrectElapsedSeconds).toBe(246);
     expect(rebuilt.state.score).toBe(2190);
   });
 
@@ -971,7 +971,7 @@ describe('game session transitions', () => {
     expect(session.state.lastCorrectElapsedSeconds).toBe(2);
     expect(session.state.score).toBe(startScore);
 
-    // Entering a new uncredited cell (2,3)=3 at t=9s (within 10s of t=2s) continues the streak -> +50 beginner cell + 40 combo (no Perfect bonus since hint was used).
+    // Entering a new uncredited cell (2,3)=3 at t=9s (within 15s of t=2s) continues the streak -> +50 beginner cell + 40 combo (no Perfect bonus since hint was used).
     session = enterValue(atTime(session, 9), { row: 2, column: 3 }, 3, 106);
     expect(session.state.completion.status).toBe('won');
     expect(session.state.streakCount).toBe(3);
