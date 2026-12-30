@@ -43,11 +43,10 @@
   - Mark Workstream 10 **Complete** in `docs/plan.md`.
 
 ### SUDOKU-004 — Wrap `loadSnapshot()` cleanup writes in a transaction
-- **Status:** Open
+- **Status:** Resolved (2026-12-30)
 - **Area:** Data / Persistence
-- **Location:** [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L310), [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L384-L399)
-- **Issue:** `loadSnapshot()` calls `clearActiveGame()` and `saveModeProgress(reconciled)` outside a transaction and outside `enqueue()`. A crash mid-hydration can leave `v1_active_game` deleted while `v1_mode_progress` is only partially reconciled.
-- **Fix:** Group cleanup writes in `loadSnapshot()` inside a single transaction (and serialize via `enqueue()` if re-hydration is ever triggered at runtime).
+- **Location:** [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L271-L407)
+- **Resolution:** Serialized `loadSnapshot()` through `enqueue()` and batched `clearActiveGame()` plus all `saveModeProgress(reconciled)` cleanup writes inside a single `database.withTransactionAsync(...)`. Added rollback and serialization tests in `persistence.test.ts`.
 
 ### SUDOKU-005 — Fix `toggleAutoNote` returning `autoNotesMutated: true` when digit already present on invalid cell
 - **Status:** Open
@@ -71,11 +70,10 @@
 - **Fix:** Replace per-node `number[]` allocations with flat `Int8Array`/`Int32Array` bitmasks + trail-based naked-single propagation when time permits.
 
 ### SUDOKU-008 — Replace `Alert.alert` no-ops on web preview
-- **Status:** Open
+- **Status:** Ignored / Won't Fix (2026-12-30)
 - **Area:** UI / Web Preview
 - **Location:** [index.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/index.tsx#L58), [game.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/game.tsx#L162), [game.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/game.tsx#L269), [settings.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/settings.tsx#L30)
-- **Issue:** `react-native-web` implements `Alert.alert` as a no-op, so replacing an active game, re-enabling the mistake limit past the limit, and recovering from an unavailable puzzle silently do nothing on `npm run web`.
-- **Fix:** Add a small cross-platform confirm/alert helper (`window.confirm` / `window.alert` or in-app dialog on web).
+- **Decision:** Intentionally ignored on browser preview (`react-native-web` is for development preview only; iOS and Android are the Version 1 target platforms).
 
 ### SUDOKU-009 — Enforce `RELAXED_MAX_EMPTY_BY_MODE` and honor `--extreme-min-empty` under `--relax-ranges`
 - **Status:** Open
@@ -117,11 +115,10 @@
 - **Fix:** Allow `.` in `QUERY_STRING_PATTERN` paths, iterate array/object collapsing in a bounded loop until stable (allowing `null`, digits, whitespace, and `[redacted]` inside arrays), and match optional quotes around object keys.
 
 ### SUDOKU-035 — `undo()` and erasing a valid entry leave `autoNotesGrid` stale when Auto Notes is ON
-- **Status:** Open
+- **Status:** Resolved (2026-12-30)
 - **Area:** State / Auto Notes
-- **Location:** [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L847-L870)
-- **Issue:** After placing a valid digit `d` (or using `smartHint`) with Auto Notes ON, `d` is cleared from the cell and all 20 peers. Pressing **Undo** (or **Erase** on that valid entry) leaves `d` missing from the cell and all 20 peers until Auto Notes is toggled off and back on.
-- **Fix:** Recompute `autoNotesGrid` (or restore/re-add `d` on affected peers) on `undo()` / valid-entry erase while Auto Notes is ON, and keep `docs/design-document.md` Section 4.4 aligned.
+- **Location:** [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L859-L895)
+- **Resolution:** Recompute `autoNotesGrid` via `getAutoNotesGrid()` when `eraseSelected()` erases a valid entry or when `undo()` changes valid entries while Auto Notes is ON (preserving unrelated manual Auto Notes toggles on non-valid undo). Updated `docs/design-document.md` Section 4.4 and added tests in `gameStoreInput.test.ts`.
 
 ### SUDOKU-036 — Unmount / StrictMode double-mount race in `hydrateFromPersistence`
 - **Status:** Open

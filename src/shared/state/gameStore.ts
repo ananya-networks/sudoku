@@ -31,6 +31,7 @@ import {
   type CellPosition,
   type DifficultyMode,
   type DifficultyProgress,
+  type EntriesGrid,
   type ModeGameStatus,
   type NotesGrid,
 } from '../../domain/sudoku/types';
@@ -179,6 +180,21 @@ interface GameStore {
   getElapsedSeconds: () => number;
   persistElapsedTime: () => void;
   setTheme: (theme: ThemeId) => void;
+}
+
+function hasValidEntriesChanged(prev: EntriesGrid, next: EntriesGrid): boolean {
+  for (let row = 0; row < prev.length; row += 1) {
+    const prevRow = prev[row] ?? [];
+    const nextRow = next[row] ?? [];
+    for (let col = 0; col < prevRow.length; col += 1) {
+      const prevValid = prevRow[col]?.validity === 'valid' ? prevRow[col]!.value : null;
+      const nextValid = nextRow[col]?.validity === 'valid' ? nextRow[col]!.value : null;
+      if (prevValid !== nextValid) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function clearDigitIfCompleted(session: GameSession, digit: number | null): number | null {
@@ -844,10 +860,17 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
 
-    // Cell has an entry (Auto Notes ON or OFF) or Auto Notes OFF with manual notes: erase entry/manual notes (Undo + SQLite) and clear cell autoNotesGrid if ON.
+    // Cell has an entry (Auto Notes ON or OFF) or Auto Notes OFF with manual notes: erase entry/manual notes (Undo + SQLite).
+    // When erasing a valid entry while Auto Notes is ON, recompute candidates so peer cells recover the removed digit.
+    const nextSession = eraseCell(session, targetCell);
+    const nextAutoNotesGrid = activeAutoNotes
+      ? entry?.validity === 'valid'
+        ? getAutoNotesGrid(nextSession.state.puzzle, nextSession.state.entries)
+        : clearAutoNotesForCell(activeAutoNotes, targetCell)
+      : autoNotesGrid;
     set({
-      activeSession: eraseCell(session, targetCell),
-      autoNotesGrid: activeAutoNotes ? clearAutoNotesForCell(activeAutoNotes, targetCell) : autoNotesGrid,
+      activeSession: nextSession,
+      autoNotesGrid: nextAutoNotesGrid,
       inputTooltip: null,
     });
     persistSessionTransition(get());
@@ -864,7 +887,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       if (get().inputTooltip) set({ inputTooltip: null });
       return;
     }
-    set({ activeSession: nextSession, inputTooltip: null });
+    const { autoNotesEnabled, autoNotesGrid } = get();
+    const nextAutoNotesGrid =
+      autoNotesEnabled && autoNotesGrid && hasValidEntriesChanged(session.state.entries, nextSession.state.entries)
+        ? getAutoNotesGrid(nextSession.state.puzzle, nextSession.state.entries)
+        : autoNotesGrid;
+    set({ activeSession: nextSession, autoNotesGrid: nextAutoNotesGrid, inputTooltip: null });
     persistSessionTransition(get());
   },
 

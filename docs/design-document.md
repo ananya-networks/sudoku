@@ -221,7 +221,8 @@ This section defines gameplay behavior independently from the presentation of th
   - **Valid entry / Smart Hint:** Clears the placed cell's auto notes and removes only the placed digit from its row, column, and 3×3 box peers in the active Auto Notes grid (preserving other manual toggles made while Auto Notes stays on).
   - **Invalid entry:** Clears only the target cell's auto notes; peer auto notes remain untouched.
   - **Matching-digit highlight:** When a digit or filled cell is selected, matching digits inside Auto Notes highlight the same way as manual Pencil notes.
-  - **Erase:** While Auto Notes is on, erasing an empty cell clears only that cell's Auto Notes (manual Pencil notes untouched, no Undo step, no SQLite write). Hidden manual notes on empty cells with empty Auto Notes are protected from accidental erase.
+  - **Erase:** While Auto Notes is on, erasing an empty cell clears only that cell's Auto Notes (manual Pencil notes untouched, no Undo step, no SQLite write). Hidden manual notes on empty cells with empty Auto Notes are protected from accidental erase. Erasing a valid entry recomputes the active Auto Notes grid from the current valid board so the erased cell and its peers recover the removed candidate.
+  - **Undo:** While Auto Notes is on, undoing an action that changes valid entries recomputes the active Auto Notes grid from the current valid board (undoing actions that do not change valid entries leaves unrelated manual Auto Notes toggles intact).
   - **Auto Complete:** Auto Notes and Pencil are disabled while Auto Complete is running.
   - **Game finish / reset:** Winning, losing, restarting, abandoning, or starting a new game turns Auto Notes off and discards the Auto Notes grid.
 

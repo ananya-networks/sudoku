@@ -923,4 +923,60 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     expect(useGameStore.getState().activeSession?.state.completion.status).toBe('won');
     expect(useGameStore.getState().selectedDigit).toBeNull();
   });
+
+  it('recomputes autoNotesGrid when undoing or erasing a valid entry while keeping manual auto-note toggles on non-valid undo (SUDOKU-035)', () => {
+    const partialPuzzle: SudokuPuzzle = {
+      id: 'auto-notes-undo-erase-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [1, null, 3, null],
+        [3, 4, null, null],
+        [2, 1, 4, null],
+        [4, 3, null, null],
+      ],
+    };
+    useGameStore.setState({ activeSession: createGameSession(partialPuzzle), selectedDigit: null });
+
+    // Enable Auto Notes: (1,3) has [1,2], (1,2) has [1,2], (0,3) has [2,4].
+    useGameStore.getState().autoNotes();
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[3]).toEqual([1, 2]);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[2]).toEqual([1, 2]);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2, 4]);
+
+    // Place valid 2 at (1,3) -> removes 2 from (1,3) and peers (1,2) and (0,3).
+    useGameStore.getState().tapCell({ row: 1, column: 3 });
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[3]).toEqual([]);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[2]).toEqual([1]);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([4]);
+
+    // Undo restores valid candidates on (1,3) and peers (1,2) and (0,3).
+    useGameStore.getState().undo();
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[3]).toEqual([1, 2]);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[2]).toEqual([1, 2]);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2, 4]);
+
+    // Re-place valid 2 at (1,3), then erase it -> candidates restored on (1,3) and peers.
+    useGameStore.getState().tapCell({ row: 1, column: 3 });
+    useGameStore.getState().tapDigit(2);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[2]).toEqual([1]);
+    useGameStore.getState().eraseSelected();
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[3]).toEqual([1, 2]);
+    expect(useGameStore.getState().autoNotesGrid?.[1]?.[2]).toEqual([1, 2]);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2, 4]);
+
+    // Manually hide candidate 4 at (0,3), then enter & undo an invalid entry at (3,2):
+    // because no valid entry changed, the manual Auto Notes edit at (0,3) is preserved.
+    useGameStore.getState().togglePencil();
+    useGameStore.getState().tapCell({ row: 0, column: 3 });
+    useGameStore.getState().tapDigit(4);
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2]);
+    useGameStore.getState().togglePencil();
+
+    useGameStore.getState().tapCell({ row: 3, column: 2 });
+    useGameStore.getState().tapDigit(4); // invalid duplicate
+    useGameStore.getState().undo();
+    expect(useGameStore.getState().autoNotesGrid?.[0]?.[3]).toEqual([2]);
+  });
 });

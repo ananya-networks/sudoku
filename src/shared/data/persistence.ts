@@ -272,135 +272,148 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
   };
 
   const loadSnapshot = async (poolSource: CatalogPoolSource): Promise<PersistedSnapshot> => {
-    const settingsRow = await database.getFirstAsync<SettingsRow>(
-      'SELECT mistake_limit_enabled, mistake_limit, sound_effects_enabled, input_mode, theme_id FROM v1_settings WHERE id = 1',
-    );
-    const settings: PersistedSettings = {
-      mistakeLimitEnabled: settingsRow ? settingsRow.mistake_limit_enabled !== 0 : true,
-      mistakeLimit: settingsRow ? normalizeMistakeLimit(settingsRow.mistake_limit) : DEFAULT_MISTAKE_LIMIT,
-      soundEffectsEnabled: settingsRow ? settingsRow.sound_effects_enabled !== 0 : true,
-      inputMode: fromPersistedInputMode(settingsRow?.input_mode),
-      theme: normalizeTheme(settingsRow?.theme_id),
-    };
+    let snapshot!: PersistedSnapshot;
+    await enqueue(async () => {
+      const settingsRow = await database.getFirstAsync<SettingsRow>(
+        'SELECT mistake_limit_enabled, mistake_limit, sound_effects_enabled, input_mode, theme_id FROM v1_settings WHERE id = 1',
+      );
+      const settings: PersistedSettings = {
+        mistakeLimitEnabled: settingsRow ? settingsRow.mistake_limit_enabled !== 0 : true,
+        mistakeLimit: settingsRow ? normalizeMistakeLimit(settingsRow.mistake_limit) : DEFAULT_MISTAKE_LIMIT,
+        soundEffectsEnabled: settingsRow ? settingsRow.sound_effects_enabled !== 0 : true,
+        inputMode: fromPersistedInputMode(settingsRow?.input_mode),
+        theme: normalizeTheme(settingsRow?.theme_id),
+      };
 
-    const hintRow = await database.getFirstAsync<HintInventoryRow>(
-      'SELECT balance, wins_toward_next_hint, daily_earned, daily_earned_on FROM v1_hint_inventory WHERE id = 1',
-    );
-    const defaults = createHintInventory();
-    const hintInventory: HintInventory = hintRow
-      ? {
-          balance: clampInt(hintRow.balance, 0, MAX_HINT_BALANCE),
-          winsTowardNextHint: clampInt(hintRow.wins_toward_next_hint, 0, WINS_PER_HINT - 1),
-          dailyEarned: clampInt(hintRow.daily_earned, 0, MAX_DAILY_EARNED_HINTS),
-          dailyEarnedOn: typeof hintRow.daily_earned_on === 'string' ? hintRow.daily_earned_on : null,
+      const hintRow = await database.getFirstAsync<HintInventoryRow>(
+        'SELECT balance, wins_toward_next_hint, daily_earned, daily_earned_on FROM v1_hint_inventory WHERE id = 1',
+      );
+      const defaults = createHintInventory();
+      const hintInventory: HintInventory = hintRow
+        ? {
+            balance: clampInt(hintRow.balance, 0, MAX_HINT_BALANCE),
+            winsTowardNextHint: clampInt(hintRow.wins_toward_next_hint, 0, WINS_PER_HINT - 1),
+            dailyEarned: clampInt(hintRow.daily_earned, 0, MAX_DAILY_EARNED_HINTS),
+            dailyEarnedOn: typeof hintRow.daily_earned_on === 'string' ? hintRow.daily_earned_on : null,
+          }
+        : defaults;
+
+      const activeRow = await database.getFirstAsync<ActiveGameRow>(
+        `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, bonus_score, streak_count, last_correct_elapsed_seconds, credited_streak_cell_keys_json, mistakes, hints_used
+         FROM v1_active_game WHERE id = 1`,
+      );
+
+      const activeMode = activeRow && isDifficultyMode(activeRow.mode) ? activeRow.mode : null;
+      const loadedActivePool = activeMode ? resolveModePool(poolSource, activeMode) : null;
+      const activeSession = activeRow
+        ? restoreActiveSession(activeRow, poolSource, settings, hintInventory.balance, loadedActivePool)
+        : null;
+      const shouldClearActiveGame = Boolean(activeRow && !activeSession);
+
+      const progressRows = await database.getAllAsync<ModeProgressRow>(
+        'SELECT mode, used_puzzle_ids_json, assigned_puzzle_id FROM v1_mode_progress',
+      );
+      const progressByMode = Object.fromEntries(
+        DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
+      ) as Record<DifficultyMode, DifficultyProgress>;
+
+      for (const row of progressRows) {
+        if (!isDifficultyMode(row.mode)) {
+          continue;
         }
-      : defaults;
+        const hasUsedIds = row.used_puzzle_ids_json.trim() !== '[]';
+        const hasAssignedId = typeof row.assigned_puzzle_id === 'string' && row.assigned_puzzle_id.length > 0;
+        if (!hasUsedIds && !hasAssignedId) {
+          progressByMode[row.mode] = createDifficultyProgress(row.mode);
+          continue;
+        }
 
-    const activeRow = await database.getFirstAsync<ActiveGameRow>(
-      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, bonus_score, streak_count, last_correct_elapsed_seconds, credited_streak_cell_keys_json, mistakes, hints_used
-       FROM v1_active_game WHERE id = 1`,
-    );
-
-    const activeMode = activeRow && isDifficultyMode(activeRow.mode) ? activeRow.mode : null;
-    const loadedActivePool = activeMode ? resolveModePool(poolSource, activeMode) : null;
-    const activeSession = activeRow
-      ? restoreActiveSession(activeRow, poolSource, settings, hintInventory.balance, loadedActivePool)
-      : null;
-
-    if (activeRow && !activeSession) {
-      await clearActiveGame();
-    }
-
-    const progressRows = await database.getAllAsync<ModeProgressRow>(
-      'SELECT mode, used_puzzle_ids_json, assigned_puzzle_id FROM v1_mode_progress',
-    );
-    const progressByMode = Object.fromEntries(
-      DIFFICULTY_MODES.map((mode) => [mode, createDifficultyProgress(mode)]),
-    ) as Record<DifficultyMode, DifficultyProgress>;
-
-    for (const row of progressRows) {
-      if (!isDifficultyMode(row.mode)) {
-        continue;
-      }
-      const hasUsedIds = row.used_puzzle_ids_json.trim() !== '[]';
-      const hasAssignedId = typeof row.assigned_puzzle_id === 'string' && row.assigned_puzzle_id.length > 0;
-      if (!hasUsedIds && !hasAssignedId) {
-        progressByMode[row.mode] = createDifficultyProgress(row.mode);
-        continue;
-      }
-
-      // Only validate against the catalog when that mode's pool is already loaded
-      // for the active game; assignNextPuzzle prunes stale IDs lazily for other modes.
-      const validIds =
-        activeMode === row.mode && loadedActivePool ? new Set(loadedActivePool.map((puzzle) => puzzle.id)) : null;
-      const usedPuzzleIds = parseUsedPuzzleIds(row.used_puzzle_ids_json, validIds);
-      const assignedPuzzleId =
-        typeof row.assigned_puzzle_id === 'string' && (validIds === null || validIds.has(row.assigned_puzzle_id))
-          ? row.assigned_puzzle_id
-          : null;
-      progressByMode[row.mode] = {
-        difficulty: row.mode,
-        usedPuzzleIds,
-        assignedPuzzleId,
-      };
-    }
-
-    const statusRows = await database.getAllAsync<GameStatusRow>(
-      'SELECT mode, games_won, perfect_wins, best_time_seconds FROM v1_game_status',
-    );
-    const gameStatusByMode = Object.fromEntries(
-      DIFFICULTY_MODES.map((mode) => [mode, createModeGameStatus(mode)]),
-    ) as Record<DifficultyMode, ModeGameStatus>;
-    const levelsByMode = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<
-      DifficultyMode,
-      number
-    >;
-
-    for (const row of statusRows) {
-      if (!isDifficultyMode(row.mode)) {
-        continue;
-      }
-      const gamesWon = clampNonNegativeInt(row.games_won);
-      const perfectWins = Math.min(gamesWon, clampNonNegativeInt(row.perfect_wins));
-      const bestTimeSeconds = row.best_time_seconds === null ? null : clampNonNegativeInt(row.best_time_seconds);
-      gameStatusByMode[row.mode] = {
-        mode: row.mode,
-        gamesWon,
-        perfectWins,
-        bestTimeSeconds,
-      };
-      levelsByMode[row.mode] = gamesWon + 1;
-    }
-
-    // Keep v1_mode_progress.assigned_puzzle_id consistent with the restored in-progress game.
-    for (const mode of DIFFICULTY_MODES) {
-      const expectedAssignedId =
-        activeSession && activeSession.state.puzzle.difficulty === mode ? activeSession.state.puzzle.id : null;
-      const currentProgress = progressByMode[mode];
-      if (currentProgress.assignedPuzzleId !== expectedAssignedId) {
-        const nextUsed =
-          expectedAssignedId && !currentProgress.usedPuzzleIds.includes(expectedAssignedId)
-            ? [...currentProgress.usedPuzzleIds, expectedAssignedId]
-            : currentProgress.usedPuzzleIds;
-        const reconciled: DifficultyProgress = {
-          difficulty: mode,
-          usedPuzzleIds: nextUsed,
-          assignedPuzzleId: expectedAssignedId,
+        // Only validate against the catalog when that mode's pool is already loaded
+        // for the active game; assignNextPuzzle prunes stale IDs lazily for other modes.
+        const validIds =
+          activeMode === row.mode && loadedActivePool ? new Set(loadedActivePool.map((puzzle) => puzzle.id)) : null;
+        const usedPuzzleIds = parseUsedPuzzleIds(row.used_puzzle_ids_json, validIds);
+        const assignedPuzzleId =
+          typeof row.assigned_puzzle_id === 'string' && (validIds === null || validIds.has(row.assigned_puzzle_id))
+            ? row.assigned_puzzle_id
+            : null;
+        progressByMode[row.mode] = {
+          difficulty: row.mode,
+          usedPuzzleIds,
+          assignedPuzzleId,
         };
-        progressByMode[mode] = reconciled;
-        await saveModeProgress(reconciled);
       }
-    }
 
-    return {
-      settings,
-      hintInventory,
-      progressByMode,
-      gameStatusByMode,
-      levelsByMode,
-      activeSession,
-      pencilEnabled: activeSession !== null && activeRow !== null ? activeRow.pencil_enabled !== 0 : false,
-    };
+      const statusRows = await database.getAllAsync<GameStatusRow>(
+        'SELECT mode, games_won, perfect_wins, best_time_seconds FROM v1_game_status',
+      );
+      const gameStatusByMode = Object.fromEntries(
+        DIFFICULTY_MODES.map((mode) => [mode, createModeGameStatus(mode)]),
+      ) as Record<DifficultyMode, ModeGameStatus>;
+      const levelsByMode = Object.fromEntries(DIFFICULTY_MODES.map((mode) => [mode, 1])) as Record<
+        DifficultyMode,
+        number
+      >;
+
+      for (const row of statusRows) {
+        if (!isDifficultyMode(row.mode)) {
+          continue;
+        }
+        const gamesWon = clampNonNegativeInt(row.games_won);
+        const perfectWins = Math.min(gamesWon, clampNonNegativeInt(row.perfect_wins));
+        const bestTimeSeconds = row.best_time_seconds === null ? null : clampNonNegativeInt(row.best_time_seconds);
+        gameStatusByMode[row.mode] = {
+          mode: row.mode,
+          gamesWon,
+          perfectWins,
+          bestTimeSeconds,
+        };
+        levelsByMode[row.mode] = gamesWon + 1;
+      }
+
+      // Keep v1_mode_progress.assigned_puzzle_id consistent with the restored in-progress game.
+      const reconciledProgresses: DifficultyProgress[] = [];
+      for (const mode of DIFFICULTY_MODES) {
+        const expectedAssignedId =
+          activeSession && activeSession.state.puzzle.difficulty === mode ? activeSession.state.puzzle.id : null;
+        const currentProgress = progressByMode[mode];
+        if (currentProgress.assignedPuzzleId !== expectedAssignedId) {
+          const nextUsed =
+            expectedAssignedId && !currentProgress.usedPuzzleIds.includes(expectedAssignedId)
+              ? [...currentProgress.usedPuzzleIds, expectedAssignedId]
+              : currentProgress.usedPuzzleIds;
+          const reconciled: DifficultyProgress = {
+            difficulty: mode,
+            usedPuzzleIds: nextUsed,
+            assignedPuzzleId: expectedAssignedId,
+          };
+          progressByMode[mode] = reconciled;
+          reconciledProgresses.push(reconciled);
+        }
+      }
+
+      if (shouldClearActiveGame || reconciledProgresses.length > 0) {
+        await database.withTransactionAsync(async () => {
+          if (shouldClearActiveGame) {
+            await clearActiveGame();
+          }
+          for (const reconciled of reconciledProgresses) {
+            await saveModeProgress(reconciled);
+          }
+        });
+      }
+
+      snapshot = {
+        settings,
+        hintInventory,
+        progressByMode,
+        gameStatusByMode,
+        levelsByMode,
+        activeSession,
+        pencilEnabled: activeSession !== null && activeRow !== null ? activeRow.pencil_enabled !== 0 : false,
+      };
+    });
+    return snapshot;
   };
 
   return {

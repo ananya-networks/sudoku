@@ -600,4 +600,73 @@ describe('SQLite local persistence and store hydration', () => {
     expect(afterReenter.state.bonusScore).toBe(20);
     expect(afterReenter.lastScoreFeedback).toBeNull();
   });
+
+  it('runs loadSnapshot cleanup writes atomically inside a single transaction and serializes via enqueue (SUDOKU-004)', async () => {
+    sqlite.exec(`
+      UPDATE v1_mode_progress SET used_puzzle_ids_json = '["orphan-id"]', assigned_puzzle_id = 'orphan-id' WHERE mode = 'easy';
+      INSERT INTO v1_active_game (id, puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, mistakes, hints_used, updated_at) VALUES (1, 'missing-id', 'hard', 'bad-json', '[]', NULL, 0, 12, 500, 0, 0, '2026-12-24T00:00:00.000Z');
+    `);
+
+    const txSpy = jest.spyOn(dbAdapter, 'withTransactionAsync');
+    const origRunAsync = dbAdapter.runAsync.bind(dbAdapter);
+    const runSpy = jest.spyOn(dbAdapter, 'runAsync').mockImplementation(async (sql, ...params) => {
+      if (sql.includes('UPDATE v1_mode_progress')) {
+        throw new Error('Simulated mid-cleanup failure');
+      }
+      return origRunAsync(sql, ...params);
+    });
+
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    const emptyPools = () => [];
+
+    // Failing saveModeProgress rolls back clearActiveGame too (both remain unchanged).
+    await expect(repo.loadSnapshot(emptyPools)).rejects.toThrow('Simulated mid-cleanup failure');
+    expect(txSpy).toHaveBeenCalledTimes(1);
+    expect(sqlite.prepare('SELECT puzzle_id FROM v1_active_game WHERE id = 1').get()).toEqual({
+      puzzle_id: 'missing-id',
+    });
+    expect(sqlite.prepare("SELECT assigned_puzzle_id FROM v1_mode_progress WHERE mode = 'easy'").get()).toEqual({
+      assigned_puzzle_id: 'orphan-id',
+    });
+
+    // When cleanup succeeds, loadSnapshot serializes behind an already-queued write.
+    runSpy.mockRestore();
+    txSpy.mockClear();
+    const order: string[] = [];
+    let releaseQueuedWrite!: () => void;
+    const queuedGate = new Promise<void>((resolve) => {
+      releaseQueuedWrite = resolve;
+    });
+    const queuedPromise = repo.enqueue(async () => {
+      order.push('queued-start');
+      await queuedGate;
+      await repo.saveSettings({
+        mistakeLimitEnabled: true,
+        mistakeLimit: 5,
+        soundEffectsEnabled: false,
+        inputMode: 'digit-first',
+        theme: 'rose',
+      });
+      order.push('queued-end');
+    });
+    const loadPromise = repo.loadSnapshot(emptyPools).then((snapshot) => {
+      order.push('load-end');
+      return snapshot;
+    });
+
+    await Promise.resolve();
+    expect(order).toEqual(['queued-start']);
+    releaseQueuedWrite();
+    await queuedPromise;
+    const snapshot = await loadPromise;
+
+    expect(order).toEqual(['queued-start', 'queued-end', 'load-end']);
+    expect(snapshot.settings.theme).toBe('rose');
+    expect(snapshot.settings.inputMode).toBe('digit-first');
+    expect(txSpy).toHaveBeenCalledTimes(1);
+    expect(sqlite.prepare('SELECT id FROM v1_active_game WHERE id = 1').get()).toBeUndefined();
+    expect(sqlite.prepare("SELECT assigned_puzzle_id FROM v1_mode_progress WHERE mode = 'easy'").get()).toEqual({
+      assigned_puzzle_id: null,
+    });
+  });
 });
