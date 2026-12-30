@@ -104,15 +104,10 @@
 - **Fix:** Complete Workstream 13 checks and record real results in `docs/plan.md` (and configure EAS build profiles once `SUDOKU-002` is set).
 
 ### SUDOKU-034 — `sanitizeDiagnosticText` bypasses for mixed/nested arrays, JS-style objects, and dotted URL paths
-- **Status:** Open
+- **Status:** Resolved (2026-12-30)
 - **Area:** Diagnostics / Sentry Privacy
-- **Location:** [sentry.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/diagnostics/sentry.ts#L16-L52)
-- **Issue:** Verified via Node against the exact regexes:
-  - Mixed arrays like `[null,{"value":5,...},null,null,...]` leave `[null,[redacted],null,...]` and `[null,[redacted],null,3]` retains raw digits.
-  - Single-pass replacement leaves outer wrapper brackets (`[[redacted]]`) on nested 2D/3D arrays.
-  - Unquoted JS object literals (`{ value: 5, validity: "valid" }`) and `{"row":0,"entry":[redacted]}` pass through partially or completely.
-  - `QUERY_STRING_PATTERN` excludes `.`, so `/game.html?mode=hard&puzzle=abc` and `/game.tsx?mode=hard&start=1` retain their query strings.
-- **Fix:** Allow `.` in `QUERY_STRING_PATTERN` paths, iterate array/object collapsing in a bounded loop until stable (allowing `null`, digits, whitespace, and `[redacted]` inside arrays), and match optional quotes around object keys.
+- **Location:** [sentry.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/diagnostics/sentry.ts#L16-L56)
+- **Resolution:** Allowed `.` in `QUERY_STRING_PATTERN` paths, matched quoted and unquoted sensitive object keys (including `row`/`column`/`col`/`source`), and collapsed objects, digit/null grids, and mixed `[redacted]` arrays in a bounded loop (up to 8 passes). Added regression tests in `sentry.test.tsx`.
 
 ### SUDOKU-035 — `undo()` and erasing a valid entry leave `autoNotesGrid` stale when Auto Notes is ON
 - **Status:** Resolved (2026-12-30)

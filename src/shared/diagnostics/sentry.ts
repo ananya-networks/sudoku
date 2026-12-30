@@ -12,12 +12,18 @@ const SENSITIVE_KEY_PATTERN =
 
 const BLOCKED_BREADCRUMB_CATEGORIES = new Set(['ui', 'touch', 'console', 'http', 'xhr', 'fetch', 'user']);
 
-const SENSITIVE_JSON_OBJECT_PATTERN =
-  /\{[^{}]*"(?:value|validity|entries|notes|givens|referenceSolution|puzzle|board|grid)"\s*:[^{}]*\}/gi;
-const REDACTED_ARRAY_PATTERN = /\[\s*\[redacted\](?:\s*,\s*\[redacted\])*\s*\]/gi;
+const SENSITIVE_KEY_NAME =
+  'value|validity|source|entries|notes|givens|referenceSolution|puzzle|board|grid|row|column|col';
+const SENSITIVE_JSON_OBJECT_PATTERN = new RegExp(
+  `\\{[^{}]*(?:["'](?:${SENSITIVE_KEY_NAME})["']|\\b(?:${SENSITIVE_KEY_NAME}))\\s*:[^{}]*\\}`,
+  'gi',
+);
+const MIXED_REDACTED_ARRAY_PATTERN =
+  /\[\s*(?:(?:null|\d+|"[^"]*")\s*,\s*)*\[redacted\](?:\s*,\s*(?:null|\d+|"[^"]*"|\[redacted\]))*\s*\]/gi;
 const GRID_OR_ARRAY_PAYLOAD_PATTERN = /\[\s*(?:\[[\d,\snull"]*\](?:\s*,\s*\[[\d,\snull"]*\])*|[\d,\snull"]{5,})\s*\]/gi;
 const DIGIT_RUN_PATTERN = /(?<![0-9.])[0-9.]{9,}(?![0-9.])/g;
-const QUERY_STRING_PATTERN = /(\/[a-zA-Z0-9/_-]*)\?[^\s"']*/g;
+const QUERY_STRING_PATTERN = /(\/[a-zA-Z0-9/._-]*)\?[^\s"']*/g;
+const MAX_SANITIZE_PASSES = 8;
 
 const SAFE_CONTEXT_KEYS = new Set(['app', 'device', 'os', 'runtime', 'culture', 'trace']);
 
@@ -32,14 +38,20 @@ export function isSentryInitialized(): boolean {
   return initialized;
 }
 
-/** Redact puzzle-like payloads, JSON entries, long digit runs, and route query parameters from diagnostic text. */
+/** Redact puzzle-like payloads, JSON/JS entries, nested/mixed arrays, long digit runs, and route query parameters from diagnostic text. */
 export function sanitizeDiagnosticText(input: string): string {
-  return input
-    .replace(QUERY_STRING_PATTERN, '$1')
-    .replace(SENSITIVE_JSON_OBJECT_PATTERN, '[redacted]')
-    .replace(REDACTED_ARRAY_PATTERN, '[redacted]')
-    .replace(GRID_OR_ARRAY_PAYLOAD_PATTERN, '[redacted]')
-    .replace(DIGIT_RUN_PATTERN, '[redacted]');
+  let result = input.replace(QUERY_STRING_PATTERN, '$1');
+  for (let pass = 0; pass < MAX_SANITIZE_PASSES; pass += 1) {
+    const next = result
+      .replace(SENSITIVE_JSON_OBJECT_PATTERN, '[redacted]')
+      .replace(GRID_OR_ARRAY_PAYLOAD_PATTERN, '[redacted]')
+      .replace(MIXED_REDACTED_ARRAY_PATTERN, '[redacted]');
+    if (next === result) {
+      break;
+    }
+    result = next;
+  }
+  return result.replace(DIGIT_RUN_PATTERN, '[redacted]');
 }
 
 function sanitizeRecord(record: Record<string, unknown>, depth = 0): Record<string, unknown> {

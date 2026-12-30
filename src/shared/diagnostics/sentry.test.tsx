@@ -189,6 +189,13 @@ describe('Sentry best-effort diagnostics', () => {
     expect(sanitizeDiagnosticText('entries=[{"value":5,"validity":"invalid","source":"player"}]')).toBe(
       'entries=[redacted]',
     );
+    // SUDOKU-034 regressions: dotted URL paths, mixed/nested arrays, and JS-style objects.
+    expect(sanitizeDiagnosticText('/game.html?mode=hard&puzzle=abc')).toBe('/game.html');
+    expect(sanitizeDiagnosticText('/game.tsx?mode=hard&start=1')).toBe('/game.tsx');
+    expect(sanitizeDiagnosticText('row=[null,{"value":5,"validity":"valid"},null,3]')).toBe('row=[redacted]');
+    expect(sanitizeDiagnosticText('grid=[[[1,2,3],[4,5,6]],[[7,8,9]]]')).toBe('grid=[redacted]');
+    expect(sanitizeDiagnosticText('cell={ value: 5, validity: "valid" }')).toBe('cell=[redacted]');
+    expect(sanitizeDiagnosticText('meta={"row":0,"entry":[redacted]}')).toBe('meta=[redacted]');
     expect(sanitizeTelemetryBreadcrumb({ category: 'navigation', message: 'Route /game?mode=easy' })).toEqual({
       category: 'navigation',
       message: 'Route /game',
