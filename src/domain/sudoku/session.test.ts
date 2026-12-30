@@ -899,4 +899,72 @@ describe('game session transitions', () => {
       spy.mockRestore();
     }
   });
+
+  it('prevents combo-score farming via Undo, Erase, or Smart Hint + Erase while keeping streak alive for new cells (SUDOKU-001)', () => {
+    const puzzle: SudokuPuzzle = {
+      id: 'streak-no-farm-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [null, null, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, null, null],
+        [4, 3, 2, 1],
+      ],
+      referenceSolution: [
+        [1, 2, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+    const atTime = (s: ReturnType<typeof createGameSession>, elapsedSeconds: number) => ({
+      ...s,
+      state: { ...s.state, elapsedSeconds },
+    });
+
+    // Move 1 at (0,0)=1 (t=0s): streak 1, +0
+    let session = createGameSession(puzzle, { availableHints: 1 });
+    session = enterValue(session, { row: 0, column: 0 }, 1, 100);
+    expect(session.state.streakCount).toBe(1);
+    const startScore = session.state.score;
+
+    // Move 2 at (0,1)=2 (t=2s): streak 2, +20
+    session = enterValue(atTime(session, 2), { row: 0, column: 1 }, 2, 101);
+    expect(session.state.streakCount).toBe(2);
+    expect(session.state.score).toBe(startScore + 20);
+    expect(session.state.bonusScore).toBe(20);
+
+    // Undo (0,1) and re-enter (0,1)=2 at t=5s -> no combo bonus, streak/lastCorrectElapsedSeconds unchanged.
+    session = undoLastAction(session);
+    expect(session.state.score).toBe(startScore);
+    expect(session.state.bonusScore).toBe(0);
+    session = enterValue(atTime(session, 5), { row: 0, column: 1 }, 2, 102);
+    expect(session.state.streakCount).toBe(2);
+    expect(session.state.lastCorrectElapsedSeconds).toBe(2);
+    expect(session.state.score).toBe(startScore);
+    expect(session.state.bonusScore).toBe(0);
+
+    // Erase (0,1) and re-enter (0,1)=2 at t=6s -> still no combo bonus, streak unchanged.
+    session = eraseCell(session, { row: 0, column: 1 });
+    session = enterValue(atTime(session, 6), { row: 0, column: 1 }, 2, 103);
+    expect(session.state.streakCount).toBe(2);
+    expect(session.state.lastCorrectElapsedSeconds).toBe(2);
+    expect(session.state.score).toBe(startScore);
+
+    // Smart Hint (2,2)=4, erase it, and re-enter (2,2)=4 at t=7s -> no combo bonus, streak unchanged.
+    session = useSmartHint(atTime(session, 7), { row: 2, column: 2 }, 104).session;
+    session = eraseCell(session, { row: 2, column: 2 });
+    session = enterValue(atTime(session, 8), { row: 2, column: 2 }, 4, 105);
+    expect(session.state.streakCount).toBe(2);
+    expect(session.state.lastCorrectElapsedSeconds).toBe(2);
+    expect(session.state.score).toBe(startScore);
+
+    // Entering a new uncredited cell (2,3)=3 at t=9s (within 10s of t=2s) continues the streak -> streak 3, +40 (plus Perfect? No, hint was used).
+    session = enterValue(atTime(session, 9), { row: 2, column: 3 }, 3, 106);
+    expect(session.state.completion.status).toBe('won');
+    expect(session.state.streakCount).toBe(3);
+    expect(session.state.score).toBe(startScore + 40);
+    expect(session.state.bonusScore).toBe(40);
+  });
 });

@@ -35,6 +35,8 @@ export interface GameSession {
   readonly availableHints: number;
   readonly undoStack: readonly UndoFrame[];
   readonly lastConflict?: ConflictFeedback | null;
+  /** In-memory cell keys (`row:column`) already credited or hinted so Undo/Erase cannot farm combo points. */
+  readonly creditedStreakCellKeys?: readonly string[];
 }
 
 export interface CreateGameSessionOptions {
@@ -135,6 +137,7 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
     availableHints: normalizeHintBalance(options.availableHints),
     undoStack: [],
     lastConflict: null,
+    creditedStreakCellKeys: [],
   };
 }
 
@@ -237,10 +240,19 @@ export function enterValue(
     ? removeDigitFromPeerNotes(notes, session.state.puzzle.geometry, cell, digit)
     : notes;
   const mistakes = session.state.mistakes + (isValidEntry ? 0 : 1);
-  const { score, bonusScore, streakCount, lastCorrectElapsedSeconds } = resolveStreakScoring(
-    session.state,
-    isValidEntry,
-  );
+  const cellKey = `${cell.row}:${cell.column}`;
+  const existingCreditedKeys = session.creditedStreakCellKeys ?? [];
+  const alreadyCredited = existingCreditedKeys.includes(cellKey);
+  const { score, bonusScore, streakCount, lastCorrectElapsedSeconds } =
+    isValidEntry && alreadyCredited
+      ? {
+          score: session.state.score,
+          bonusScore: session.state.bonusScore,
+          streakCount: session.state.streakCount,
+          lastCorrectElapsedSeconds: session.state.lastCorrectElapsedSeconds,
+        }
+      : resolveStreakScoring(session.state, isValidEntry);
+  const nextCreditedKeys = isValidEntry && !alreadyCredited ? [...existingCreditedKeys, cellKey] : existingCreditedKeys;
   const nextState: SudokuSessionState = {
     ...session.state,
     entries,
@@ -253,10 +265,14 @@ export function enterValue(
     lastCorrectElapsedSeconds,
   };
   const conflict = isValidEntry ? null : createConflictFeedback(session, cell, digit);
+  const updatedSession: GameSession =
+    nextCreditedKeys === session.creditedStreakCellKeys
+      ? session
+      : { ...session, creditedStreakCellKeys: nextCreditedKeys };
 
   if (!isValidEntry && nextState.mistakeLimit !== null && mistakes >= nextState.mistakeLimit) {
     return pushUndoFrame(
-      session,
+      updatedSession,
       {
         ...nextState,
         completion: { status: 'lost', completedAt, reason: 'mistake-limit' },
@@ -264,7 +280,7 @@ export function enterValue(
       conflict,
     );
   } else {
-    return pushUndoFrame(session, markWinIfComplete(nextState, completedAt), conflict);
+    return pushUndoFrame(updatedSession, markWinIfComplete(nextState, completedAt), conflict);
   }
 }
 
@@ -595,11 +611,17 @@ export function useSmartHint(
     hintsUsed: session.state.hintsUsed + 1,
   };
   const completedState = markWinIfComplete(nextState, completedAt);
+  const hintCellKey = `${targetCell.row}:${targetCell.column}`;
+  const existingCreditedKeys = session.creditedStreakCellKeys ?? [];
+  const nextCreditedKeys = existingCreditedKeys.includes(hintCellKey)
+    ? existingCreditedKeys
+    : [...existingCreditedKeys, hintCellKey];
 
   return {
     session: {
       ...pushUndoFrame(session, completedState),
       availableHints: session.availableHints - 1,
+      creditedStreakCellKeys: nextCreditedKeys,
     },
     hint: {
       cell: targetCell,
