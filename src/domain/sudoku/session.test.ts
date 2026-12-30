@@ -65,8 +65,10 @@ describe('game session transitions', () => {
     const undone = undoLastAction(mistaken);
     expect(undone.state.entries[0]?.[1]).toBeNull();
     expect(undone.state.mistakes).toBe(0);
-    expect(undone.state.score).toBe(CELL_SCORE.easy);
+    // Score is not stored in UndoFrame, so -10 penalty is not refunded on undo.
+    expect(undone.state.score).toBe(CELL_SCORE.easy - 10);
     expect(undone.lastConflict).toBeNull();
+    expect(undone.lastScoreFeedback).toBeNull();
     expect(twoBlankPuzzle.givens[0]?.[1]).toBeNull();
   });
 
@@ -635,10 +637,10 @@ describe('game session transitions', () => {
     expect(afterUndo.state.lastCorrectElapsedSeconds).toBe(144);
     expect(afterUndo.state.bonusScore).toBe(400);
 
-    // Undoing a combo move also reverts that move's cell score and bonusScore.
+    // Undoing a combo move keeps score/bonusScore intact while leaving streak unchanged (no lost points on re-entry).
     const afterMove7Undo = undoLastAction(session);
-    expect(afterMove7Undo.state.score).toBe(1500);
-    expect(afterMove7Undo.state.bonusScore).toBe(300);
+    expect(afterMove7Undo.state.score).toBe(1800);
+    expect(afterMove7Undo.state.bonusScore).toBe(400);
 
     // Move 8 invalid at t=151 -> resets streak to 0 and applies -10 mistake penalty (banked bonusScore remains).
     const afterMistake = enterValue(advanceTime(afterUndo, 151), { row: 1, column: 2 }, 1, 108);
@@ -945,23 +947,24 @@ describe('game session transitions', () => {
     expect(session.state.streakCount).toBe(2);
     expect(session.state.score).toBe(startScore + CELL_SCORE.beginner + 20);
     expect(session.state.bonusScore).toBe(20);
+    const scoreAfterMove2 = session.state.score;
 
-    // Undo (0,1) and re-enter (0,1)=2 at t=5s -> no cell points or combo bonus, streak/lastCorrectElapsedSeconds unchanged.
+    // Undo (0,1) keeps earned score/bonusScore, and re-entering (0,1)=2 at t=5s earns +0 (no lost points, no farming).
     session = undoLastAction(session);
-    expect(session.state.score).toBe(startScore);
-    expect(session.state.bonusScore).toBe(0);
+    expect(session.state.score).toBe(scoreAfterMove2);
+    expect(session.state.bonusScore).toBe(20);
     session = enterValue(atTime(session, 5), { row: 0, column: 1 }, 2, 102);
     expect(session.state.streakCount).toBe(2);
     expect(session.state.lastCorrectElapsedSeconds).toBe(2);
-    expect(session.state.score).toBe(startScore);
-    expect(session.state.bonusScore).toBe(0);
+    expect(session.state.score).toBe(scoreAfterMove2);
+    expect(session.state.bonusScore).toBe(20);
 
     // Erase (0,1) and re-enter (0,1)=2 at t=6s -> still no cell points or combo bonus, streak unchanged.
     session = eraseCell(session, { row: 0, column: 1 });
     session = enterValue(atTime(session, 6), { row: 0, column: 1 }, 2, 103);
     expect(session.state.streakCount).toBe(2);
     expect(session.state.lastCorrectElapsedSeconds).toBe(2);
-    expect(session.state.score).toBe(startScore);
+    expect(session.state.score).toBe(scoreAfterMove2);
 
     // Smart Hint (2,2)=4 (+0), erase it, and re-enter (2,2)=4 at t=7s -> no cell points or combo bonus, streak unchanged.
     session = useSmartHint(atTime(session, 7), { row: 2, column: 2 }, 104).session;
@@ -969,13 +972,75 @@ describe('game session transitions', () => {
     session = enterValue(atTime(session, 8), { row: 2, column: 2 }, 4, 105);
     expect(session.state.streakCount).toBe(2);
     expect(session.state.lastCorrectElapsedSeconds).toBe(2);
-    expect(session.state.score).toBe(startScore);
+    expect(session.state.score).toBe(scoreAfterMove2);
 
     // Entering a new uncredited cell (2,3)=3 at t=9s (within 15s of t=2s) continues the streak -> +50 beginner cell + 40 combo (no Perfect bonus since hint was used).
     session = enterValue(atTime(session, 9), { row: 2, column: 3 }, 3, 106);
     expect(session.state.completion.status).toBe('won');
     expect(session.state.streakCount).toBe(3);
-    expect(session.state.score).toBe(startScore + CELL_SCORE.beginner + 40);
-    expect(session.state.bonusScore).toBe(40);
+    expect(session.state.score).toBe(scoreAfterMove2 + CELL_SCORE.beginner + 40);
+    expect(session.state.bonusScore).toBe(60);
+  });
+
+  it('emits transient lastScoreFeedback only when a move earns positive points', () => {
+    const puzzle: SudokuPuzzle = {
+      id: 'score-feedback-4x4',
+      geometry: geometry4,
+      difficulty: 'beginner',
+      givens: [
+        [null, null, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, null, null],
+        [4, 3, 2, 1],
+      ],
+      referenceSolution: [
+        [1, 2, 3, 4],
+        [3, 4, 1, 2],
+        [2, 1, 4, 3],
+        [4, 3, 2, 1],
+      ],
+    };
+
+    const atTime = (s: ReturnType<typeof createGameSession>, elapsedSeconds: number) => ({
+      ...s,
+      state: { ...s.state, elapsedSeconds },
+    });
+
+    const initial = createGameSession(puzzle, { availableHints: 1 });
+    expect(initial.lastScoreFeedback).toBeNull();
+
+    // First valid entry -> total score added (+50).
+    const move1 = enterValue(initial, { row: 0, column: 0 }, 1, 100);
+    expect(move1.lastScoreFeedback).toEqual({
+      id: 1,
+      cell: { row: 0, column: 0 },
+      amount: CELL_SCORE.beginner,
+    });
+
+    // Second valid entry within window -> total score added (+50 cell + 20 combo = +70).
+    const move2 = enterValue(atTime(move1, 5), { row: 0, column: 1 }, 2, 101);
+    expect(move2.lastScoreFeedback).toEqual({
+      id: 2,
+      cell: { row: 0, column: 1 },
+      amount: CELL_SCORE.beginner + 20,
+    });
+
+    // Undo, Erase, and re-entering an already-credited cell emit null.
+    const undone = undoLastAction(move2);
+    expect(undone.lastScoreFeedback).toBeNull();
+    const reentered = enterValue(atTime(undone, 6), { row: 0, column: 1 }, 2, 102);
+    expect(reentered.lastScoreFeedback).toBeNull();
+    const erased = eraseCell(reentered, { row: 0, column: 1 });
+    expect(erased.lastScoreFeedback).toBeNull();
+
+    // Invalid entry and Smart Hint emit null.
+    const invalid = enterValue(atTime(erased, 7), { row: 2, column: 2 }, 2, 103);
+    expect(invalid.lastScoreFeedback).toBeNull();
+    const hinted = useSmartHint(atTime(erased, 8), { row: 2, column: 2 }, 104).session;
+    expect(hinted.lastScoreFeedback).toBeNull();
+
+    // Selecting a cell clears any lingering score feedback.
+    const selected = selectCell(move1, { row: 0, column: 0 });
+    expect(selected.lastScoreFeedback).toBeNull();
   });
 });

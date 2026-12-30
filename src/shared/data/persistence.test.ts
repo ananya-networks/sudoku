@@ -307,7 +307,7 @@ describe('SQLite local persistence and store hydration', () => {
     sqlite.exec(`
       UPDATE v1_settings SET theme_id = 'sage' WHERE id = 1;
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["nonexistent"]', assigned_puzzle_id = 'nonexistent' WHERE mode = 'hard';
-      INSERT INTO v1_active_game VALUES (1, 'missing-id', 'hard', 'bad-json', '[]', NULL, 0, 12, 500, 0, 0, '2026-12-24T00:00:00.000Z');
+      INSERT INTO v1_active_game (id, puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, mistakes, hints_used, updated_at) VALUES (1, 'missing-id', 'hard', 'bad-json', '[]', NULL, 0, 12, 500, 0, 0, '2026-12-24T00:00:00.000Z');
     `);
 
     await initializeDatabase(dbAdapter as unknown as SQLiteDatabase);
@@ -361,7 +361,7 @@ describe('SQLite local persistence and store hydration', () => {
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["some-hard-id"]' WHERE mode = 'hard';
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["some-expert-id"]' WHERE mode = 'expert';
       UPDATE v1_mode_progress SET used_puzzle_ids_json = '["${sampleEasyId}"]', assigned_puzzle_id = '${sampleEasyId}' WHERE mode = 'easy';
-      INSERT INTO v1_active_game VALUES (1, '${sampleEasyId}', 'easy', '${JSON.stringify(Array.from({ length: 9 }, () => Array(9).fill(null)))}', '${JSON.stringify(Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])))}', NULL, 0, 5, 350, 0, 0, '2026-12-24T00:00:00.000Z');
+      INSERT INTO v1_active_game (id, puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, mistakes, hints_used, updated_at) VALUES (1, '${sampleEasyId}', 'easy', '${JSON.stringify(Array.from({ length: 9 }, () => Array(9).fill(null)))}', '${JSON.stringify(Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])))}', NULL, 0, 5, 350, 0, 0, '2026-12-24T00:00:00.000Z');
     `);
 
     try {
@@ -540,5 +540,64 @@ describe('SQLite local persistence and store hydration', () => {
     useGameStore.getState().setTheme('midnight');
     await flushPersistence();
     expect(saveSettingsSpy).not.toHaveBeenCalled();
+  });
+
+  it('persists bonusScore, streakCount, lastCorrectElapsedSeconds, and creditedStreakCellKeys across relaunch', async () => {
+    const repo = createSqlitePersistenceRepository(dbAdapter);
+    await hydrateFromPersistence(repo);
+
+    expect(useGameStore.getState().startNewGame('beginner')).toBe(true);
+    const puzzle = useGameStore.getState().activeSession!.state.puzzle;
+    const emptyCells: { row: number; column: number; digit: number }[] = [];
+    for (let row = 0; row < 9 && emptyCells.length < 2; row += 1) {
+      for (let column = 0; column < 9 && emptyCells.length < 2; column += 1) {
+        if (puzzle.givens[row]?.[column] === null) {
+          const digit = puzzle.referenceSolution?.[row]?.[column];
+          if (typeof digit === 'number') {
+            emptyCells.push({ row, column, digit });
+          }
+        }
+      }
+    }
+    expect(emptyCells).toHaveLength(2);
+
+    const [first, second] = emptyCells as [
+      { row: number; column: number; digit: number },
+      { row: number; column: number; digit: number },
+    ];
+    useGameStore.getState().tapCell({ row: first.row, column: first.column });
+    useGameStore.getState().tapDigit(first.digit);
+    useGameStore.getState().tapCell({ row: second.row, column: second.column });
+    useGameStore.getState().tapDigit(second.digit);
+    await flushPersistence();
+
+    const beforeRelaunch = useGameStore.getState().activeSession!;
+    expect(beforeRelaunch.state.bonusScore).toBe(20);
+    expect(beforeRelaunch.state.streakCount).toBe(2);
+    expect(beforeRelaunch.creditedStreakCellKeys).toEqual([
+      `${first.row}:${first.column}`,
+      `${second.row}:${second.column}`,
+    ]);
+
+    resetInMemoryStore();
+    await hydrateFromPersistence(createSqlitePersistenceRepository(dbAdapter));
+
+    const restored = useGameStore.getState().activeSession!;
+    expect(restored.state.score).toBe(beforeRelaunch.state.score);
+    expect(restored.state.bonusScore).toBe(20);
+    expect(restored.state.streakCount).toBe(2);
+    expect(restored.state.lastCorrectElapsedSeconds).toBe(beforeRelaunch.state.lastCorrectElapsedSeconds);
+    expect(restored.creditedStreakCellKeys).toEqual([`${first.row}:${first.column}`, `${second.row}:${second.column}`]);
+    expect(restored.lastScoreFeedback).toBeNull();
+
+    // Erasing and re-entering a previously credited cell after relaunch awards +0.
+    useGameStore.getState().tapCell({ row: second.row, column: second.column });
+    useGameStore.getState().eraseSelected();
+    useGameStore.getState().tapDigit(second.digit);
+    await flushPersistence();
+    const afterReenter = useGameStore.getState().activeSession!;
+    expect(afterReenter.state.score).toBe(beforeRelaunch.state.score);
+    expect(afterReenter.state.bonusScore).toBe(20);
+    expect(afterReenter.lastScoreFeedback).toBeNull();
   });
 });

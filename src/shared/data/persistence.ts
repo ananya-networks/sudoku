@@ -95,6 +95,10 @@ interface ActiveGameRow {
   pencil_enabled: number;
   elapsed_seconds: number;
   score: number;
+  bonus_score: number;
+  streak_count: number;
+  last_correct_elapsed_seconds: number | null;
+  credited_streak_cell_keys_json: string;
   mistakes: number;
   hints_used: number;
 }
@@ -223,10 +227,14 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
          pencil_enabled,
          elapsed_seconds,
          score,
+         bonus_score,
+         streak_count,
+         last_correct_elapsed_seconds,
+         credited_streak_cell_keys_json,
          mistakes,
          hints_used,
          updated_at
-       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       session.state.puzzle.id,
       session.state.puzzle.difficulty,
       JSON.stringify(session.state.entries),
@@ -235,6 +243,12 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
       pencilEnabled ? 1 : 0,
       clampNonNegativeInt(session.state.elapsedSeconds),
       clampNonNegativeInt(session.state.score),
+      clampNonNegativeInt(session.state.bonusScore),
+      clampNonNegativeInt(session.state.streakCount),
+      session.state.lastCorrectElapsedSeconds === null
+        ? null
+        : clampNonNegativeInt(session.state.lastCorrectElapsedSeconds),
+      JSON.stringify(session.creditedStreakCellKeys ?? []),
       clampNonNegativeInt(session.state.mistakes),
       clampNonNegativeInt(session.state.hintsUsed),
       new Date().toISOString(),
@@ -283,7 +297,7 @@ export function createSqlitePersistenceRepository(database: PersistenceDatabase)
       : defaults;
 
     const activeRow = await database.getFirstAsync<ActiveGameRow>(
-      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, mistakes, hints_used
+      `SELECT puzzle_id, mode, entries_json, notes_json, selected_cell_index, pencil_enabled, elapsed_seconds, score, bonus_score, streak_count, last_correct_elapsed_seconds, credited_streak_cell_keys_json, mistakes, hints_used
        FROM v1_active_game WHERE id = 1`,
     );
 
@@ -471,9 +485,14 @@ function restoreActiveSession(
       mistakes,
       mistakeLimit,
       score: clampNonNegativeInt(row.score),
-      bonusScore: 0,
-      streakCount: 0,
-      lastCorrectElapsedSeconds: null,
+      bonusScore: clampNonNegativeInt(row.bonus_score),
+      streakCount: clampNonNegativeInt(row.streak_count),
+      lastCorrectElapsedSeconds:
+        typeof row.last_correct_elapsed_seconds === 'number' &&
+        Number.isInteger(row.last_correct_elapsed_seconds) &&
+        row.last_correct_elapsed_seconds >= 0
+          ? row.last_correct_elapsed_seconds
+          : null,
       elapsedSeconds: clampNonNegativeInt(row.elapsed_seconds),
       hintsUsed: clampNonNegativeInt(row.hints_used),
       undoDepth: 0,
@@ -483,7 +502,51 @@ function restoreActiveSession(
     availableHints: clampInt(availableHints, 0, MAX_HINT_BALANCE),
     undoStack: [],
     lastConflict: null,
+    lastScoreFeedback: null,
+    creditedStreakCellKeys: parseCreditedStreakCellKeys(row.credited_streak_cell_keys_json, puzzle),
   };
+}
+
+function parseCreditedStreakCellKeys(raw: string, puzzle: SudokuPuzzle): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    const size = puzzle.geometry.size;
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const item of parsed) {
+      if (typeof item !== 'string') {
+        continue;
+      }
+      const parts = item.split(':');
+      if (parts.length !== 2) {
+        continue;
+      }
+      const row = Number(parts[0]);
+      const column = Number(parts[1]);
+      if (
+        !Number.isInteger(row) ||
+        !Number.isInteger(column) ||
+        row < 0 ||
+        column < 0 ||
+        row >= size ||
+        column >= size ||
+        puzzle.givens[row]?.[column] !== null
+      ) {
+        continue;
+      }
+      const canonical = `${row}:${column}`;
+      if (!seen.has(canonical)) {
+        seen.add(canonical);
+        result.push(canonical);
+      }
+    }
+    return result;
+  } catch {
+    return [];
+  }
 }
 
 function parseUsedPuzzleIds(raw: string, validIds: Set<string> | null): string[] {

@@ -781,7 +781,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         pencilEnabled: nextPencilEnabled,
         selectedDigit: nextSelectedDigit,
         inputTooltip: null,
-        activeSession: timedSession,
+        activeSession: timedSession.lastScoreFeedback ? { ...timedSession, lastScoreFeedback: null } : timedSession,
       };
     });
     persistSessionTransition(get());
@@ -796,6 +796,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set((state) => {
       const nextEnabled = !state.autoNotesEnabled;
       return {
+        activeSession: session.lastScoreFeedback ? { ...session, lastScoreFeedback: null } : session,
         autoNotesEnabled: nextEnabled,
         autoNotesGrid: nextEnabled ? getAutoNotesGrid(session.state.puzzle, session.state.entries) : null,
         inputTooltip: null,
@@ -956,8 +957,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const nextElapsedSeconds = Math.max(session.state.elapsedSeconds, Math.floor(accumulatedTimeMs / 1000));
     if (nextElapsedSeconds !== session.state.elapsedSeconds) {
       set({
-        activeSession: { ...session, state: { ...session.state, elapsedSeconds: nextElapsedSeconds } },
+        activeSession: {
+          ...session,
+          lastScoreFeedback: null,
+          state: { ...session.state, elapsedSeconds: nextElapsedSeconds },
+        },
       });
+    } else if (session.lastScoreFeedback) {
+      set({ activeSession: { ...session, lastScoreFeedback: null } });
     }
     if (wasRunning || nextElapsedSeconds !== session.state.elapsedSeconds) {
       enqueuePersist((repo) => repo.saveActiveGameElapsedSeconds(session.state.puzzle.id, nextElapsedSeconds));

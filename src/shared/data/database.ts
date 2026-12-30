@@ -55,6 +55,10 @@ const initialSchemaSql = `
     pencil_enabled INTEGER NOT NULL DEFAULT 0 CHECK (pencil_enabled IN (0, 1)),
     elapsed_seconds INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_seconds >= 0),
     score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0),
+    bonus_score INTEGER NOT NULL DEFAULT 0 CHECK (bonus_score >= 0),
+    streak_count INTEGER NOT NULL DEFAULT 0 CHECK (streak_count >= 0),
+    last_correct_elapsed_seconds INTEGER CHECK (last_correct_elapsed_seconds >= 0),
+    credited_streak_cell_keys_json TEXT NOT NULL DEFAULT '[]',
     mistakes INTEGER NOT NULL DEFAULT 0 CHECK (mistakes >= 0),
     hints_used INTEGER NOT NULL DEFAULT 0 CHECK (hints_used >= 0),
     updated_at TEXT NOT NULL

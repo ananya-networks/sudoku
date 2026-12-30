@@ -16,6 +16,7 @@ import type {
   GridGeometry,
   NotesGrid,
   PlayerEntry,
+  ScoreFeedback,
   SudokuBoard,
   SudokuPuzzle,
   SudokuSessionState,
@@ -25,8 +26,6 @@ interface UndoFrame {
   readonly entries: EntriesGrid;
   readonly notes: NotesGrid;
   readonly mistakes: number;
-  readonly score: number;
-  readonly bonusScore: number;
   readonly selectedCell: CellPosition | null;
 }
 
@@ -35,6 +34,7 @@ export interface GameSession {
   readonly availableHints: number;
   readonly undoStack: readonly UndoFrame[];
   readonly lastConflict?: ConflictFeedback | null;
+  readonly lastScoreFeedback?: ScoreFeedback | null;
   /** In-memory cell keys (`row:column`) already credited or hinted so Undo/Erase cannot farm combo points. */
   readonly creditedStreakCellKeys?: readonly string[];
 }
@@ -141,6 +141,7 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
     availableHints: normalizeHintBalance(options.availableHints),
     undoStack: [],
     lastConflict: null,
+    lastScoreFeedback: null,
     creditedStreakCellKeys: [],
   };
 }
@@ -159,6 +160,7 @@ export function setMistakeLimit(
   if (normalizedLimit !== null && session.state.mistakes >= normalizedLimit) {
     return {
       ...session,
+      lastScoreFeedback: null,
       state: {
         ...session.state,
         mistakeLimit: normalizedLimit,
@@ -169,6 +171,7 @@ export function setMistakeLimit(
 
   return {
     ...session,
+    lastScoreFeedback: null,
     state: {
       ...session.state,
       mistakeLimit: normalizedLimit,
@@ -184,7 +187,7 @@ export function selectCell(session: GameSession, cell: CellPosition | null): Gam
   const entry = cell ? (session.state.entries[cell.row]?.[cell.column] ?? null) : null;
   const lastConflict =
     cell && entry?.validity === 'invalid' ? createConflictFeedback(session, cell, entry.value) : null;
-  return { ...session, lastConflict, state: { ...session.state, selectedCell: cell } };
+  return { ...session, lastConflict, lastScoreFeedback: null, state: { ...session.state, selectedCell: cell } };
 }
 
 /** Re-trigger conflict feedback for a cell without charging a mistake or pushing an undo frame. */
@@ -199,6 +202,7 @@ export function triggerInvalidCellConflict(session: GameSession, cell: CellPosit
   return {
     ...session,
     lastConflict: createConflictFeedback(session, cell, entry.value),
+    lastScoreFeedback: null,
   };
 }
 
@@ -284,7 +288,18 @@ export function enterValue(
       conflict,
     );
   } else {
-    return pushUndoFrame(updatedSession, markWinIfComplete(nextState, completedAt), conflict);
+    const completedState = markWinIfComplete(nextState, completedAt);
+    const totalPointsEarned = isValidEntry ? completedState.score - session.state.score : 0;
+    const scoreFeedback: ScoreFeedback | null =
+      totalPointsEarned > 0
+        ? {
+            id: (session.lastScoreFeedback?.id ?? 0) + 1,
+            cell,
+            amount: totalPointsEarned,
+          }
+        : null;
+    const nextSession = pushUndoFrame(updatedSession, completedState, conflict);
+    return scoreFeedback ? { ...nextSession, lastScoreFeedback: scoreFeedback } : nextSession;
   }
 }
 
@@ -401,6 +416,7 @@ export function toggleAutoNote(
     const nextSession: GameSession = {
       ...session,
       lastConflict: null,
+      lastScoreFeedback: null,
       state: { ...session.state, entries, selectedCell: cell },
     };
     return { session: nextSession, autoNotesGrid: nextGrid, sessionMutated: true, autoNotesMutated: true };
@@ -553,13 +569,12 @@ export function undoLastAction(session: GameSession): GameSession {
     ...session,
     undoStack,
     lastConflict: null,
+    lastScoreFeedback: null,
     state: {
       ...session.state,
       entries: frame.entries,
       notes: frame.notes,
       mistakes: frame.mistakes,
-      score: frame.score,
-      bonusScore: frame.bonusScore,
       selectedCell: frame.selectedCell,
       undoDepth: undoStack.length,
     },
@@ -741,6 +756,7 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
   return {
     ...session,
     lastConflict: null,
+    lastScoreFeedback: null,
     creditedStreakCellKeys: newlySolvedCells > 0 ? nextCreditedKeys : existingCreditedKeys,
     state: finalizeWinState(
       {
@@ -907,8 +923,6 @@ function pushUndoFrame(
     entries: cloneEntries(session.state.entries),
     notes: cloneNotes(session.state.notes),
     mistakes: session.state.mistakes,
-    score: session.state.score,
-    bonusScore: session.state.bonusScore,
     selectedCell: session.state.selectedCell,
   };
   const nextUndoStack = [...session.undoStack, frame];
@@ -917,6 +931,7 @@ function pushUndoFrame(
     ...session,
     undoStack,
     lastConflict,
+    lastScoreFeedback: null,
     state: { ...state, undoDepth: undoStack.length },
   };
 }

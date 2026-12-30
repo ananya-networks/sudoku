@@ -121,6 +121,13 @@ export interface ConflictFeedback {
   readonly animatedCells: readonly CellPosition[];
 }
 
+/** Transient move-level score gain data for floating popup feedback. */
+export interface ScoreFeedback {
+  readonly id: number;
+  readonly cell: CellPosition;
+  readonly amount: number;
+}
+
 /** UI-independent snapshot consumed by screens and persistence. */
 export interface SudokuSessionState {
   readonly puzzle: SudokuPuzzle;

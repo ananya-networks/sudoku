@@ -573,4 +573,58 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
     expect(flattenStyle(matchedNote6CellFirst.props.style).color).toBe(themes.midnight.onAccent);
     expect(flattenStyle(matchedNote6CellFirst.parent?.props.style).backgroundColor).toBe(themes.midnight.accent);
   });
+
+  it('renders a non-interactive floating score popup overlay when lastScoreFeedback is emitted', async () => {
+    const initial = createGameSession(puzzle9);
+    const withScore = {
+      ...enterValue(initial, { row: 0, column: 2 }, 4, 100),
+      lastScoreFeedback: {
+        id: 1,
+        cell: { row: 0, column: 2 },
+        amount: 70,
+      },
+    };
+
+    const { rerender, unmount } = await render(
+      <SudokuBoard9x9
+        session={initial}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText('+70', { includeHiddenElements: true })).toBeNull();
+
+    await rerender(
+      <SudokuBoard9x9
+        session={withScore}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+
+    // Single compact pill text node inside a non-interactive wrapper.
+    const popupNode = screen.getByText('+70', { includeHiddenElements: true });
+    expect(popupNode).toBeTruthy();
+    expect(popupNode.parent?.parent?.props.pointerEvents).toBe('none');
+
+    // Remounting with the same pre-existing lastScoreFeedback does not replay the popup.
+    await unmount();
+    await render(
+      <SudokuBoard9x9
+        session={withScore}
+        boardWidth={360}
+        numberScale={1}
+        selectedDigit={null}
+        colors={themes.default}
+        onCellPress={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText('+70', { includeHiddenElements: true })).toBeNull();
+  });
 });

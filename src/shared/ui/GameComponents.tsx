@@ -1,15 +1,18 @@
-import { memo, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, Eraser, Lightbulb, Pause, Pencil, PencilSparkles, Play, RotateCcw } from 'lucide-react-native';
 import { SettingsIconButton } from './SettingsComponents';
 import { getRemainingDigitCounts, type GameSession } from '../../domain/sudoku/session';
-import type { CellPosition, DifficultyMode, NotesGrid, PlayerEntry } from '../../domain/sudoku/types';
+import type { CellPosition, DifficultyMode, NotesGrid, PlayerEntry, ScoreFeedback } from '../../domain/sudoku/types';
 import type { ThemeColors } from '../theme/tokens';
 import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 
 const EMPTY_NOTES: readonly number[] = [];
 const NOTE_GRID_INSET = 2;
+const SCORE_POPUP_WIDTH = 64;
+const SCORE_POPUP_HEIGHT = 22;
+const SCORE_POPUP_DURATION_MS = 750;
 
 const difficultyLabels: Record<DifficultyMode, string> = {
   beginner: 'Beginner',
@@ -86,7 +89,7 @@ export function GameStatus({
 
       <View style={styles.statusMiddle}>
         <Text style={[styles.statusScore, styles.tabularText, { color: colors.highlightText }]}>
-          Score: <Text style={styles.statusMetaStrong}>{state.score}</Text>
+          Score: <Text style={styles.statusMetaStrong}>{state.score.toLocaleString()}</Text>
         </Text>
       </View>
 
@@ -113,6 +116,11 @@ export function GameStatus({
 const CELL_POSITIONS_9X9: readonly (readonly CellPosition[])[] = Array.from({ length: 9 }, (_, row) =>
   Array.from({ length: 9 }, (_, column) => ({ row, column })),
 );
+
+interface ActiveScorePopup {
+  readonly key: number;
+  readonly feedback: ScoreFeedback;
+}
 
 export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   session,
@@ -143,6 +151,29 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const noteSize = Math.max(9, Math.min(15, Math.floor(noteSlotSize)));
   const noteLineHeight = Math.max(noteSize, Math.floor(noteSlotSize));
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [activeScorePopups, setActiveScorePopups] = useState<readonly ActiveScorePopup[]>([]);
+  const popupKeyRef = useRef(0);
+  const lastScoreFeedback = session.lastScoreFeedback ?? null;
+  const initialScoreFeedbackRef = useRef<ScoreFeedback | null>(lastScoreFeedback);
+
+  useEffect(() => {
+    if (!lastScoreFeedback) {
+      initialScoreFeedbackRef.current = null;
+      return;
+    }
+    // Skip replaying a pre-existing feedback object if the board remounts (e.g., StrictMode).
+    if (lastScoreFeedback === initialScoreFeedbackRef.current) {
+      return;
+    }
+    initialScoreFeedbackRef.current = null;
+    popupKeyRef.current += 1;
+    const key = popupKeyRef.current;
+    setActiveScorePopups((current) => [...current, { key, feedback: lastScoreFeedback }]);
+  }, [lastScoreFeedback]);
+
+  const handleScorePopupDone = useCallback((key: number) => {
+    setActiveScorePopups((current) => current.filter((item) => item.key !== key));
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -164,48 +195,162 @@ export const SudokuBoard9x9 = memo(function SudokuBoard9x9({
   const conflictKeys = new Set((activeConflict?.animatedCells ?? []).map(({ row, column }) => `${row}-${column}`));
 
   return (
-    <View style={[styles.board, { width: boardWidth, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
-      {state.puzzle.givens.map((row, rowIndex) => (
-        <View key={rowIndex} style={styles.boardRow}>
-          {row.map((given, columnIndex) => {
-            const position = CELL_POSITIONS_9X9[rowIndex]?.[columnIndex] ?? { row: rowIndex, column: columnIndex };
-            const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
-            const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
-            const value = given ?? entry?.value ?? null;
-            const isPeer = !isSelected && isPeerOf9x9(position, selectedCell);
-            const isInvalid = entry?.validity === 'invalid';
-            const matchingDigit = selectedDigit ?? selectedValue;
-            const isMatching = matchingDigit !== null && value === matchingDigit && !isSelected && !isInvalid;
-            const conflictId = conflictKeys.has(`${rowIndex}-${columnIndex}`) ? (activeConflict?.id ?? null) : null;
+    <View style={[styles.boardWrapper, { width: boardWidth }]}>
+      <View style={[styles.board, { width: boardWidth, backgroundColor: colors.surface, borderColor: colors.boxLine }]}>
+        {state.puzzle.givens.map((row, rowIndex) => (
+          <View key={rowIndex} style={styles.boardRow}>
+            {row.map((given, columnIndex) => {
+              const position = CELL_POSITIONS_9X9[rowIndex]?.[columnIndex] ?? { row: rowIndex, column: columnIndex };
+              const entry = state.entries[rowIndex]?.[columnIndex] ?? null;
+              const isSelected = selectedCell?.row === rowIndex && selectedCell.column === columnIndex;
+              const value = given ?? entry?.value ?? null;
+              const isPeer = !isSelected && isPeerOf9x9(position, selectedCell);
+              const isInvalid = entry?.validity === 'invalid';
+              const matchingDigit = selectedDigit ?? selectedValue;
+              const isMatching = matchingDigit !== null && value === matchingDigit && !isSelected && !isInvalid;
+              const conflictId = conflictKeys.has(`${rowIndex}-${columnIndex}`) ? (activeConflict?.id ?? null) : null;
 
-            return (
-              <SudokuBoardCell
-                key={`${rowIndex}-${columnIndex}`}
-                position={position}
-                given={given}
-                entry={entry}
-                notes={displayNotes[rowIndex]?.[columnIndex] ?? EMPTY_NOTES}
-                value={value}
-                matchingDigit={matchingDigit}
-                isSelected={isSelected}
-                isPeer={isPeer}
-                isMatching={isMatching}
-                isInvalid={isInvalid}
-                conflictId={conflictId}
-                reduceMotion={reduceMotion}
-                numberSize={numberSize}
-                noteSize={noteSize}
-                noteLineHeight={noteLineHeight}
-                colors={colors}
-                onPress={onCellPress}
-              />
-            );
-          })}
-        </View>
+              return (
+                <SudokuBoardCell
+                  key={`${rowIndex}-${columnIndex}`}
+                  position={position}
+                  given={given}
+                  entry={entry}
+                  notes={displayNotes[rowIndex]?.[columnIndex] ?? EMPTY_NOTES}
+                  value={value}
+                  matchingDigit={matchingDigit}
+                  isSelected={isSelected}
+                  isPeer={isPeer}
+                  isMatching={isMatching}
+                  isInvalid={isInvalid}
+                  conflictId={conflictId}
+                  reduceMotion={reduceMotion}
+                  numberSize={numberSize}
+                  noteSize={noteSize}
+                  noteLineHeight={noteLineHeight}
+                  colors={colors}
+                  onPress={onCellPress}
+                />
+              );
+            })}
+          </View>
+        ))}
+      </View>
+      {activeScorePopups.map((popup) => (
+        <ScorePopupItem
+          key={popup.key}
+          popupKey={popup.key}
+          feedback={popup.feedback}
+          innerCellSize={innerCellSize}
+          reduceMotion={reduceMotion}
+          colors={colors}
+          onDone={handleScorePopupDone}
+        />
       ))}
     </View>
   );
 });
+
+function ScorePopupItem({
+  popupKey,
+  feedback,
+  innerCellSize,
+  reduceMotion,
+  colors,
+  onDone,
+}: {
+  popupKey: number;
+  feedback: ScoreFeedback;
+  innerCellSize: number;
+  reduceMotion: boolean;
+  colors: ThemeColors;
+  onDone: (key: number) => void;
+}) {
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(0.5);
+      const timer = setTimeout(() => {
+        onDone(popupKey);
+      }, 650);
+      return () => clearTimeout(timer);
+    }
+
+    const useNativeDriver = Platform.OS !== 'web';
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: SCORE_POPUP_DURATION_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver,
+    });
+    animation.start(({ finished }) => {
+      if (finished) {
+        onDone(popupKey);
+      }
+    });
+
+    return () => {
+      animation.stop();
+    };
+  }, [onDone, popupKey, progress, reduceMotion]);
+
+  const { row, column } = feedback.cell;
+  const centerX = borderWidths.thick + column * innerCellSize + column + Math.floor(column / 3) + innerCellSize / 2;
+  const centerY = borderWidths.thick + row * innerCellSize + row + Math.floor(row / 3) + innerCellSize / 2;
+  // Anchor just below the placed digit so the value stays readable while the popup shows.
+  const anchorTop = centerY + innerCellSize * 0.24 - SCORE_POPUP_HEIGHT / 2;
+  const label = `+${feedback.amount}`;
+
+  const opacity = reduceMotion
+    ? 1
+    : progress.interpolate({
+        inputRange: [0, 0.15, 0.6, 1],
+        outputRange: [0.9, 1, 1, 0],
+      });
+  const scale = reduceMotion
+    ? 1
+    : progress.interpolate({
+        inputRange: [0, 0.15, 0.6, 1],
+        outputRange: [0.85, 1, 1, 0.85],
+      });
+  const translateY = reduceMotion
+    ? 0
+    : progress.interpolate({
+        inputRange: [0, 0.15, 0.6, 1],
+        outputRange: [0, -2, -3, -12],
+      });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.scorePopup,
+        {
+          left: centerX - SCORE_POPUP_WIDTH / 2,
+          top: anchorTop,
+          opacity,
+          transform: [{ translateY }, { scale }],
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.scorePopupPill,
+          {
+            backgroundColor: colors.surface,
+            shadowColor: colors.shadow,
+          },
+        ]}
+      >
+        <Text style={[styles.scorePopupText, { color: colors.highlightText }]}>{label}</Text>
+      </View>
+    </Animated.View>
+  );
+}
 
 function ConflictPulseOverlay({
   conflictId,
@@ -824,6 +969,10 @@ const styles = StyleSheet.create({
   },
   statusMetaStrong: { fontWeight: '700' },
   tabularText: { fontVariant: ['tabular-nums'] },
+  boardWrapper: {
+    alignSelf: 'center',
+    position: 'relative',
+  },
   board: {
     alignSelf: 'center',
     aspectRatio: 1,
@@ -831,6 +980,30 @@ const styles = StyleSheet.create({
     borderRadius: radii.board,
     borderWidth: borderWidths.thick,
     overflow: 'hidden',
+  },
+  scorePopup: {
+    position: 'absolute',
+    width: SCORE_POPUP_WIDTH,
+    height: SCORE_POPUP_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 30,
+  },
+  scorePopupPill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  scorePopupText: {
+    fontSize: 14,
+    fontWeight: '800',
+    lineHeight: 17,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   boardRow: { flex: 1, flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

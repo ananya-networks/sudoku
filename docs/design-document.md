@@ -278,7 +278,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 ## 5. Scores
 
-All scoring rules—including starting at `0`, difficulty-scaled points per valid cell, Smart Hint (`+0`) and Auto Complete cell-point rules, invalid-entry penalties, minimum score floor (`0`), mode-scaled Perfect Win bonuses, and difficulty-scaled Streak / Combo bonuses—are defined in [`scoring-streak.md`](./scoring-streak.md).
+All scoring rules—including starting at `0`, difficulty-scaled points per valid cell, Smart Hint (`+0`) and Auto Complete cell-point rules, invalid-entry penalties, minimum score floor (`0`), mode-scaled Perfect Win bonuses, difficulty-scaled Streak / Combo bonuses, and the floating score popup animation—are defined in [`scoring-streak.md`](./scoring-streak.md).
 
 ## 6. Local data and privacy requirements
 
