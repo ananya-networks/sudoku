@@ -61,8 +61,8 @@ describe('Sentry best-effort diagnostics', () => {
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
-  it('initializes with privacy-hardened, diagnostics-only options and Expo Go guards', () => {
-    mockIsRunningInExpoGo.mockReturnValue(true);
+  it('initializes with privacy-hardened, diagnostics-only options (JS transport, tracing disabled)', () => {
+    mockIsRunningInExpoGo.mockReturnValue(false);
 
     expect(initializeSentry('https://public@example.ingest.sentry.io/1')).toBe(true);
     expect(isSentryInitialized()).toBe(true);
@@ -80,8 +80,11 @@ describe('Sentry best-effort diagnostics', () => {
     expect(options?.attachViewHierarchy).toBe(false);
     expect(options?.enableCaptureFailedRequests).toBe(false);
     expect(options?.enableAutoSessionTracking).toBe(false);
+    expect(options?.enableAutoPerformanceTracing).toBe(false);
     expect(options?.enableNativeFramesTracking).toBe(false);
-    expect(options?.tracesSampleRate).toBe(0);
+    expect(options?.enableAppStartTracking).toBe(false);
+    expect(options?.enableStallTracking).toBe(false);
+    expect(options?.tracesSampleRate).toBeUndefined();
     expect(options?.integrations).toEqual([]);
     expect(Sentry.expoRouterIntegration).not.toHaveBeenCalled();
 

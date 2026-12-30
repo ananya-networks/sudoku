@@ -9,8 +9,8 @@
 
 | Priority | Open Count | Notes |
 | --- | ---: | --- |
-| **High** | 1 | `SUDOKU-032` (Sentry silent event drop on native builds) |
-| **Medium** | 23 | Release config, Sentry tracing/redaction, `autoNotesGrid` / hydration / timer races, unapplied UI/contrast/layout fixes, and generator CLI/range checks |
+| **High** | 0 | All High-severity tickets resolved |
+| **Medium** | 22 | Release config, Sentry redaction, `autoNotesGrid` / hydration / timer races, unapplied UI/contrast/layout fixes, and generator CLI/range checks |
 | **Low** | 33 | Defensive guards across domain/persistence/generator, minor a11y/UI polish, `verify.mjs` gaps, and test coverage |
 
 *(Only items confirmed present on `HEAD` `21f910a` are listed under **Recently Resolved** at the bottom.)*
@@ -19,12 +19,7 @@
 
 ## High
 
-### SUDOKU-032 — Sentry `enableNative: !inExpoGo` + `autoInitializeNativeSdk: false` silently drops events on native builds
-- **Status:** Open
-- **Area:** Diagnostics / Sentry
-- **Location:** [sentry.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/diagnostics/sentry.ts#L209-L213)
-- **Issue:** Verified in `@sentry/react-native@8.28.1` (`dist/js/sdk.js:116`, `transports/native.js:39-44`, `wrapper.js:135-141`): when `enableNative` is `true` on dev/release builds (`!inExpoGo`), the SDK selects `NativeTransport` (`RNSentry.captureEnvelope`), while `autoInitializeNativeSdk: false` skips calling `RNSentry.initNativeSdk(...)`. Because this CNG app has no manual native Sentry init, all JS events captured on iOS/Android builds are routed to an uninitialized native SDK and silently dropped.
-- **Fix:** Set `enableNative: false` to use `makeFetchTransport` strictly inside the JS pipeline (keeping `enableNativeCrashHandling: false`, `enableNdk: false`, `enableWatchdogTerminationTracking: false`, `enableAutoSessionTracking: false`), or remove `autoInitializeNativeSdk: false` if native transport/offline caching is desired.
+*No open High-severity tickets.*
 
 ---
 
@@ -110,13 +105,6 @@
 - **Location:** [plan.md](file:///home/kavitha/Documents/apps/sudoku/docs/plan.md)
 - **Issue:** `npx expo-doctor`, real `expo-sqlite` on iOS/Android/web OPFS, VoiceOver/TalkBack focus order, `adjustsFontSizeToFit`, `Switch` contrast, `SafeAreaView` inside Android `statusBarTranslucent` `Modal`, and 320px/Dynamic Type rendering have not yet been verified on physical devices or simulators.
 - **Fix:** Complete Workstream 12 checks and record real results in `docs/plan.md` (and configure EAS build profiles once `SUDOKU-002` is set).
-
-### SUDOKU-033 — Sentry `tracesSampleRate: 0` still activates default tracing integrations & `expoRouterIntegration()` polling
-- **Status:** Open
-- **Area:** Diagnostics / Sentry
-- **Location:** [sentry.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/diagnostics/sentry.ts#L203-L223)
-- **Issue:** Verified in `@sentry/react-native@8.28.1` (`dist/js/integrations/default.js:70-105`): `hasTracingEnabled` checks `typeof options.tracesSampleRate === 'number'`, so `0` evaluates to `true`. Because `enableAutoPerformanceTracing` defaults to `true`, default integrations still attach `expoRouterIntegration()` (50ms/5s polling), `appStartIntegration`, `nativeFramesIntegration`, `stallTrackingIntegration`, `appRegistryIntegration`, `reactNativeTracingIntegration`, and `timeToDisplayIntegration`.
-- **Fix:** Omit `tracesSampleRate` (leave `undefined`) when tracing is disabled and explicitly pass `enableAutoPerformanceTracing: false`, `enableNativeFramesTracking: false`, `enableAppStartTracking: false`, and `enableStallTracking: false`.
 
 ### SUDOKU-034 — `sanitizeDiagnosticText` bypasses for mixed/nested arrays, JS-style objects, and dotted URL paths
 - **Status:** Open
@@ -266,9 +254,10 @@
 
 ## Recently Resolved (verified on `HEAD` `21f910a`)
 
+- **SUDOKU-032 & SUDOKU-033** — Set `enableNative: false` (pure JS transport through `beforeSend` / `beforeBreadcrumb`), omitted `tracesSampleRate`, and explicitly disabled `enableAutoPerformanceTracing`, `enableNativeFramesTracking`, `enableAppStartTracking`, and `enableStallTracking` (`sentry.ts`, `sentry.test.tsx`).
 - **SUDOKU-001** — Prevented combo-score farming via Undo, Erase, and Smart Hint + Erase by tracking in-memory `creditedStreakCellKeys` per `GameSession` (`session.ts`, `scoring-streak.md`, `session.test.ts`).
 - Hydration overwriting SQLite defaults when `loadSnapshot()` throws (`gameStore.ts`).
-- Sentry `error.stack` sanitization and native crash handling flags disabled (`sentry.ts`). *(Note: see `SUDOKU-032` for `enableNative: !inExpoGo` + `autoInitializeNativeSdk: false` transport conflict and `SUDOKU-033` for `tracesSampleRate: 0`.)*
+- Sentry `error.stack` sanitization and native crash handling flags disabled (`sentry.ts`).
 - `app.json` `@sentry/react-native` `disableAutoUpload: true` and `expo-router` COEP/COOP headers for web.
 - Cross-puzzle timer cleanup pause guard (`pauseTimer(expectedPuzzleId)` in `game.tsx` / `gameStore.ts`). *(Note: see `SUDOKU-037` and `SUDOKU-054` for Restart edge cases.)*
 - `LostOutcomeModal` `<Modal>` wrapping, `accessibilityViewIsModal`, `accessibilityElementsHidden` / `importantForAccessibility`, `SafeAreaView`, `ScrollView`, and `accessibilityLabel="Current Progress"` (`LostOutcome.tsx`, `game.tsx`).

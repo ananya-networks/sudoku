@@ -1,5 +1,4 @@
 import * as Sentry from '@sentry/react-native';
-import { isRunningInExpoGo } from 'expo';
 
 export type DiagnosticArea = 'hydration' | 'persistence' | 'render' | 'runtime';
 
@@ -23,14 +22,6 @@ const QUERY_STRING_PATTERN = /(\/[a-zA-Z0-9/_-]*)\?[^\s"']*/g;
 const SAFE_CONTEXT_KEYS = new Set(['app', 'device', 'os', 'runtime', 'culture', 'trace']);
 
 let initialized = false;
-
-function safeIsRunningInExpoGo(): boolean {
-  try {
-    return isRunningInExpoGo();
-  } catch {
-    return false;
-  }
-}
 
 export function getConfiguredSentryDsn(): string | undefined {
   const raw = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
@@ -199,16 +190,12 @@ export function initializeSentry(dsnOverride?: string): boolean {
   }
 
   try {
-    const inExpoGo = safeIsRunningInExpoGo();
-    const tracesSampleRate = 0;
-    const integrations =
-      tracesSampleRate > 0 ? [Sentry.expoRouterIntegration({ enableTimeToInitialDisplay: !inExpoGo })] : [];
     Sentry.init({
       dsn,
       enabled: true,
-      enableNative: !inExpoGo,
-      // Keep crash/event capture inside the JS pipeline so beforeSend/beforeBreadcrumb
-      // privacy scrubbing always runs before any telemetry leaves the device.
+      // Use JS transport exclusively so every event/breadcrumb runs through
+      // beforeSend/beforeBreadcrumb privacy scrubbing across Expo Go, iOS, Android, and web.
+      enableNative: false,
       enableNativeCrashHandling: false,
       autoInitializeNativeSdk: false,
       enableNdk: false,
@@ -219,9 +206,11 @@ export function initializeSentry(dsnOverride?: string): boolean {
       attachStacktrace: true,
       enableCaptureFailedRequests: false,
       enableAutoSessionTracking: false,
-      enableNativeFramesTracking: !inExpoGo,
-      tracesSampleRate,
-      integrations,
+      enableAutoPerformanceTracing: false,
+      enableNativeFramesTracking: false,
+      enableAppStartTracking: false,
+      enableStallTracking: false,
+      integrations: [],
       beforeSend: (event) => sanitizeTelemetryEvent(event),
       beforeBreadcrumb: (breadcrumb) => sanitizeTelemetryBreadcrumb(breadcrumb),
     });
