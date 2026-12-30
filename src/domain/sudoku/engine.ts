@@ -122,11 +122,76 @@ export function calculateCandidates(board: SudokuBoard, geometry: GridGeometry):
   );
 }
 
+export interface AutoCompleteEligibilityOptions {
+  readonly referenceSolution?: SudokuBoard;
+  readonly solutionCount?: number;
+}
+
+/** Return true when `referenceSolution` is a complete valid board matching every given in `givens`. */
+export function isValidReferenceForGivens(
+  givens: SudokuBoard,
+  referenceSolution: SudokuBoard | undefined,
+  geometry: GridGeometry,
+): referenceSolution is SudokuBoard {
+  if (
+    !referenceSolution ||
+    referenceSolution.length !== geometry.size ||
+    !isWinningBoard(referenceSolution, geometry)
+  ) {
+    return false;
+  }
+
+  for (let row = 0; row < geometry.size; row += 1) {
+    const givenRow = givens[row];
+    const refRow = referenceSolution[row];
+    if (!givenRow || !refRow || givenRow.length !== geometry.size || refRow.length !== geometry.size) {
+      return false;
+    }
+    for (let column = 0; column < geometry.size; column += 1) {
+      const given = givenRow[column];
+      if (given !== null && given !== refRow[column]) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+/** Return true when every populated cell on `board` matches `referenceSolution` (same geometry assumed). */
+export function boardMatchesReference(
+  board: SudokuBoard,
+  referenceSolution: SudokuBoard,
+  size: GridGeometry['size'],
+): boolean {
+  for (let row = 0; row < size; row += 1) {
+    const boardRow = board[row];
+    const refRow = referenceSolution[row];
+    if (!boardRow || !refRow) {
+      return false;
+    }
+    for (let column = 0; column < size; column += 1) {
+      const value = boardRow[column];
+      if (value !== null && value !== refRow[column]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 /**
  * Check Auto Complete's separate correctness threshold. Invalid entries are
  * ignored; valid entries must still admit a shared compatible completion.
+ * When `options.solutionCount === 1` with a valid `referenceSolution`, checks
+ * directly against `referenceSolution` instead of running `findCompatibleCompletion`.
  */
-export function isAutoCompleteEligible(givens: SudokuBoard, entries: EntriesGrid, geometry: GridGeometry): boolean {
+export function isAutoCompleteEligible(
+  givens: SudokuBoard,
+  entries: EntriesGrid,
+  geometry: GridGeometry,
+  options?: AutoCompleteEligibilityOptions,
+): boolean {
   if (!validateBoard(givens, geometry).isValid || entries.length !== geometry.size) {
     return false;
   }
@@ -155,6 +220,10 @@ export function isAutoCompleteEligible(givens: SudokuBoard, entries: EntriesGrid
 
   if (editableCellCount === 0 || correctEntryCount * 100 < editableCellCount * 95) {
     return false;
+  }
+
+  if (options?.solutionCount === 1 && isValidReferenceForGivens(givens, options.referenceSolution, geometry)) {
+    return boardMatchesReference(boardWithValidEntries, options.referenceSolution, geometry.size);
   }
 
   return findCompatibleCompletion(boardWithValidEntries, geometry).hasCompletion;

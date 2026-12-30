@@ -284,7 +284,7 @@
 - [x] Keep [sudoku_generation_rules.md](./sudoku_generation_rules.md), [puzzle-rating.md](./puzzle-rating.md), [scoring-streak.md](./scoring-streak.md), and [design-document.md](./design-document.md) (`750` per mode / `4,500` total) aligned with the finalized rules and pool sizes.
 - [x] Document `solutionCount: 1` uniqueness metadata and the `referenceSolution`-only fast-path in [sudoku_generation_rules.md](./sudoku_generation_rules.md), [design-document.md](./design-document.md), and this plan.
 - [x] Add optional `solutionCount?: number` to `SudokuPuzzle` in `src/domain/sudoku/types.ts` and emit `solutionCount: 1` in `tools/puzzle-generator/src/export.ts` (and verify it in `tools/puzzle-generator/src/verify.mjs`).
-- [ ] Update domain checks (`enterValue`, `useSmartHint`, `isAutoCompleteEligible`, `finishAutoComplete`) to skip `findCompatibleCompletion` when `puzzle.solutionCount === 1` and `referenceSolution` is valid (falling back to `findCompatibleCompletion` otherwise).
+- [x] Update domain checks (`enterValue`, `useSmartHint`, `isAutoCompleteEligible`, `finishAutoComplete`) to skip `findCompatibleCompletion` when `puzzle.solutionCount === 1` and `referenceSolution` is valid (falling back to `findCompatibleCompletion` otherwise).
 - [x] Backfill `solutionCount: 1` into the existing bundled catalog (`src/shared/data/catalog/<mode>.json`) and extra Daily/Tournament pools after verifying `countSolutions === 1`, preserving all puzzle IDs, `givens`, and ratings verbatim.
 - [ ] Add unit and catalog tests confirming `solutionCount === 1` is present across all 4,500 bundled puzzles and that invalid moves, Smart Hints, and Auto Complete skip `findCompatibleCompletion` on unique puzzles while still falling back on non-unique puzzles.
 

@@ -1,7 +1,9 @@
 import {
+  boardMatchesReference,
   calculateCandidates,
   findCompatibleCompletion,
   isAutoCompleteEligible,
+  isValidReferenceForGivens,
   isWinningBoard,
   validateBoard,
 } from './engine';
@@ -14,6 +16,7 @@ import type {
   GridGeometry,
   NotesGrid,
   PlayerEntry,
+  SudokuBoard,
   SudokuPuzzle,
   SudokuSessionState,
 } from './types';
@@ -214,9 +217,15 @@ export function enterValue(
 
   const boardWithAttempt = getBoardWithValidEntries(session.state, cell);
   boardWithAttempt[cell.row]![cell.column] = digit;
-  const isValidEntry =
-    matchesReferenceSolution(boardWithAttempt, session.state.puzzle) ||
-    findCompatibleCompletion(boardWithAttempt, session.state.puzzle.geometry).hasCompletion;
+  let isValidEntry: boolean;
+  if (matchesReferenceSolution(boardWithAttempt, session.state.puzzle)) {
+    isValidEntry = true;
+  } else if (hasTrustedUniqueReference(session.state.puzzle)) {
+    // Unique-solution puzzle: any digit disagreeing with the valid referenceSolution is invalid.
+    isValidEntry = false;
+  } else {
+    isValidEntry = findCompatibleCompletion(boardWithAttempt, session.state.puzzle.geometry).hasCompletion;
+  }
   const entry: PlayerEntry = {
     value: digit,
     validity: isValidEntry ? 'valid' : 'invalid',
@@ -556,6 +565,9 @@ export function useSmartHint(
   let digit: number | null | undefined;
   if (matchesReferenceSolution(boardWithValidEntries, session.state.puzzle)) {
     digit = session.state.puzzle.referenceSolution?.[targetCell.row]?.[targetCell.column];
+  } else if (hasTrustedUniqueReference(session.state.puzzle)) {
+    // Unique-solution puzzle whose valid entries conflict with referenceSolution cannot be completed.
+    return { session, hint: null };
   } else {
     const completion = findCompatibleCompletion(boardWithValidEntries, session.state.puzzle.geometry);
     if (!completion.hasCompletion) {
@@ -638,10 +650,14 @@ function resolveSmartHintCell(state: SudokuSessionState, cell: CellPosition | nu
 
 /** Begin Auto Complete only when its correctness threshold is met. */
 export function startAutoComplete(session: GameSession): GameSession {
+  const { puzzle, entries } = session.state;
   if (
     !isInProgress(session) ||
     session.state.autoComplete !== 'idle' ||
-    !isAutoCompleteEligible(session.state.puzzle.givens, session.state.entries, session.state.puzzle.geometry)
+    !isAutoCompleteEligible(puzzle.givens, entries, puzzle.geometry, {
+      referenceSolution: puzzle.referenceSolution,
+      solutionCount: puzzle.solutionCount,
+    })
   ) {
     return session;
   }
@@ -656,9 +672,18 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
   }
 
   const { state } = session;
-  const completion = findCompatibleCompletion(getBoardWithValidEntries(state), state.puzzle.geometry);
-  if (!completion.hasCompletion) {
+  const boardWithValidEntries = getBoardWithValidEntries(state);
+  let solutionBoard: SudokuBoard;
+  if (matchesReferenceSolution(boardWithValidEntries, state.puzzle)) {
+    solutionBoard = state.puzzle.referenceSolution!;
+  } else if (hasTrustedUniqueReference(state.puzzle)) {
     return { ...session, state: { ...state, autoComplete: 'idle' } };
+  } else {
+    const completion = findCompatibleCompletion(boardWithValidEntries, state.puzzle.geometry);
+    if (!completion.hasCompletion) {
+      return { ...session, state: { ...state, autoComplete: 'idle' } };
+    }
+    solutionBoard = completion.completion;
   }
 
   const entries: EntriesGrid = state.entries.map((row, rowIndex) =>
@@ -669,7 +694,7 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
       if (entry?.validity === 'valid') {
         return entry;
       }
-      const value = completion.completion[rowIndex]?.[columnIndex];
+      const value = solutionBoard[rowIndex]?.[columnIndex];
       return value === null || value === undefined ? null : { value, validity: 'valid', source: 'auto-complete' };
     }),
   );
@@ -805,27 +830,17 @@ function markWinIfComplete(state: SudokuSessionState, completedAt: number): Sudo
   return state;
 }
 
+function hasTrustedUniqueReference(puzzle: SudokuPuzzle): boolean {
+  return (
+    puzzle.solutionCount === 1 && isValidReferenceForGivens(puzzle.givens, puzzle.referenceSolution, puzzle.geometry)
+  );
+}
+
 function matchesReferenceSolution(board: (number | null)[][], puzzle: SudokuPuzzle): boolean {
-  const reference = puzzle.referenceSolution;
-  if (!reference || reference.length !== puzzle.geometry.size) {
+  if (!isValidReferenceForGivens(puzzle.givens, puzzle.referenceSolution, puzzle.geometry)) {
     return false;
   }
-
-  for (let row = 0; row < puzzle.geometry.size; row += 1) {
-    const referenceRow = reference[row];
-    const boardRow = board[row];
-    if (!referenceRow || referenceRow.length !== puzzle.geometry.size || !boardRow) {
-      return false;
-    }
-    for (let column = 0; column < puzzle.geometry.size; column += 1) {
-      const value = boardRow[column];
-      if (value !== null && value !== referenceRow[column]) {
-        return false;
-      }
-    }
-  }
-
-  return isWinningBoard(reference, puzzle.geometry);
+  return boardMatchesReference(board, puzzle.referenceSolution, puzzle.geometry.size);
 }
 
 function getBoardWithValidEntries(state: SudokuSessionState, omitCell?: CellPosition): (number | null)[][] {
