@@ -11,11 +11,11 @@ export interface EmptyCellRange {
 
 export const EMPTY_CELL_RANGE_BY_MODE: Readonly<Record<DifficultyMode, EmptyCellRange>> = {
   beginner: { min: 30, max: 36 },
-  easy: { min: 36, max: 44 },
-  medium: { min: 45, max: 51 },
-  hard: { min: 52, max: 56 },
-  expert: { min: 56, max: 60 },
-  extreme: { min: 60, max: 64 },
+  easy: { min: 36, max: 43 },
+  medium: { min: 43, max: 49 },
+  hard: { min: 48, max: 54 },
+  expert: { min: 52, max: 57 },
+  extreme: { min: 55, max: 61 },
 };
 
 export const MIN_UNIT_CLUES_BY_MODE: Partial<Readonly<Record<DifficultyMode, number>>> = {
@@ -26,11 +26,11 @@ export const MIN_UNIT_CLUES_BY_MODE: Partial<Readonly<Record<DifficultyMode, num
 /** Soft upper empty-cell caps used under --relax-ranges so progression stays smooth visually. */
 export const RELAXED_MAX_EMPTY_BY_MODE: Readonly<Record<DifficultyMode, number>> = {
   beginner: 36,
-  easy: 44,
-  medium: 51,
-  hard: 56,
-  expert: 60,
-  extreme: 64,
+  easy: 43,
+  medium: 49,
+  hard: 54,
+  expert: 57,
+  extreme: 61,
 };
 
 export const TECHNIQUE_MODE: Readonly<Record<SolvingTechnique, DifficultyMode>> = {
@@ -40,15 +40,15 @@ export const TECHNIQUE_MODE: Readonly<Record<SolvingTechnique, DifficultyMode>> 
   pointing: 'medium',
   claiming: 'medium',
   'naked-pair': 'medium',
-  'naked-triple': 'medium',
+  'naked-triple': 'hard',
   'hidden-pair': 'hard',
   'hidden-triple': 'hard',
   'x-wing': 'hard',
-  skyscraper: 'hard',
+  skyscraper: 'expert',
   swordfish: 'expert',
   'xy-wing': 'expert',
-  'xyz-wing': 'expert',
-  'unique-rectangle': 'expert',
+  'xyz-wing': 'extreme',
+  'unique-rectangle': 'extreme',
   jellyfish: 'extreme',
   'w-wing': 'extreme',
 };
@@ -165,11 +165,20 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
   };
 
   const signatures = new Set<string>(options.excludeSignatures ?? []);
+  const harvestedCounts: Record<DifficultyMode, Partial<Record<SolvingTechnique, number>>> = {
+    beginner: {},
+    easy: {},
+    medium: {},
+    hard: {},
+    expert: {},
+    extreme: {},
+  };
   for (const mode of DIFFICULTY_MODES) {
     for (const puzzle of pools[mode]) {
       signatures.add(boardSignature(puzzle.givens));
     }
   }
+  const expertSkyscraperCap = targets.expert >= 50 ? Math.ceil(targets.expert * 0.55) : Number.POSITIVE_INFINITY;
 
   const countSnapshot = (): Record<DifficultyMode, number> => ({
     beginner: pools.beginner.length,
@@ -200,7 +209,7 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
     let maxUsefulEmpty = 0;
     for (const mode of activeModes) {
       if (!stillNeeds(mode)) continue;
-      const rangeMax = relaxRanges ? 64 : EMPTY_CELL_RANGE_BY_MODE[mode].max;
+      const rangeMax = relaxRanges ? RELAXED_MAX_EMPTY_BY_MODE[mode] : EMPTY_CELL_RANGE_BY_MODE[mode].max;
       if (rangeMax > maxUsefulEmpty) maxUsefulEmpty = rangeMax;
     }
 
@@ -258,6 +267,13 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
       const solveResult = solveWithTechniques(board);
       const mode = classifyTechniqueMode(solveResult);
       if (!candidateModes.includes(mode)) continue;
+      if (
+        mode === 'expert' &&
+        solveResult.hardestTechnique === 'skyscraper' &&
+        (harvestedCounts.expert.skyscraper ?? 0) >= expertSkyscraperCap
+      ) {
+        continue;
+      }
 
       const minUnitClues = MIN_UNIT_CLUES_BY_MODE[mode];
       if (minUnitClues !== undefined && !hasMinCluesPerUnit(board, minUnitClues)) continue;
@@ -267,6 +283,8 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
 
       signatures.add(signature);
       harvestedThisBoard.add(mode);
+      harvestedCounts[mode][solveResult.hardestTechnique] =
+        (harvestedCounts[mode][solveResult.hardestTechnique] ?? 0) + 1;
       pools[mode].push({
         difficulty: mode,
         givens: board.map((row) => [...row]),

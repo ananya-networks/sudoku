@@ -11,11 +11,11 @@ The number of empty cells in a standard 9x9 Sudoku puzzle (81 total cells) gives
 | Difficulty Mode | Empty Cells (out of 81) | Given Clues | Solving Techniques Required |
 | :--- | :--- | :--- | :--- |
 | **Beginner** | ~30 – 36 | 45 – 51 | **Full House / Last Digit** (only one empty cell in a row, column, or 3x3 box), **Naked Singles** (a cell has only one possible number left). |
-| **Easy** | ~36 – 44 | 37 – 45 | Beginner rules + **Hidden Singles** (a number can only go in one specific cell within a row, column, or box, even if that cell has other candidates). |
-| **Medium** | ~45 – 51 | 30 – 36 | Easy rules + **Naked Pairs/Triples** (two/three cells share the exact same two/three candidates) and **Locked Candidates** (Pointing Pairs/Box-Line Reduction). |
-| **Hard** | ~52 – 56 | 25 – 29 | Medium rules + **Hidden Pairs/Triples** and basic single-digit patterns like **X-Wing** or **Skyscraper**. |
-| **Expert** | ~56 – 60 | 21 – 25 | Hard rules + **Swordfish**, **XY-Wing (Y-Wing)**, **XYZ-Wing**, and **Unique Rectangles**. |
-| **Extreme** | ~60 – 64 | 17 – 21 | Expert rules + **Jellyfish**, **W-Wing**, **Alternating Inference Chains (AIC)**, **Forcing Chains**, or **Nishio** (trial and error/bifurcation). |
+| **Easy** | ~36 – 43 | 38 – 45 | Beginner rules + **Hidden Singles** (a number can only go in one specific cell within a row, column, or box, even if that cell has other candidates). |
+| **Medium** | ~43 – 49 | 32 – 38 | Easy rules + **Locked Candidates** (Pointing Pairs/Box-Line Reduction) and **Naked Pairs** (two cells share the exact same two candidates). |
+| **Hard** | ~48 – 54 | 27 – 33 | Medium rules + **Naked Triples**, **Hidden Pairs/Triples**, and basic **X-Wing**. |
+| **Expert** | ~52 – 57 | 24 – 29 | Hard rules + **Skyscraper**, **Swordfish**, and **XY-Wing (Y-Wing)**. |
+| **Extreme** | ~55 – 61 | 20 – 26 | Expert rules + **XYZ-Wing**, **Unique Rectangles**, **Jellyfish**, **W-Wing**, **Alternating Inference Chains (AIC)**, **Forcing Chains**, or **Nishio** (trial and error/bifurcation). |
 
 ---
 
@@ -32,14 +32,14 @@ To build a reliable Sudoku generator, simply removing random cells won't guarant
 ### 2. Grade by Solver Technique, Not Just Empty Cells
 Write a rule-based human solver (separate from your backtracking solver) that tries techniques in order of difficulty—from *Naked Singles* up to *Forcing Chains*.
 * **Beginner / Easy:** The puzzle is valid for this mode only if your human solver can finish it **using only Singles** (no pairs, triples, or wings required).
-* **Medium:** The puzzle must require **at least one** Naked Pair/Triple or Locked Candidate to solve, and must not require anything harder.
-* **Hard / Expert / Extreme:** The generator keeps removing cells until the puzzle **cannot** be solved by lower-tier techniques and strictly forces the player to use that mode's signature logic (e.g., X-Wing for Hard, XY-Wing for Expert).
+* **Medium:** The puzzle must require **at least one** Locked Candidate (Pointing/Claiming) or Naked Pair to solve, and must not require anything harder.
+* **Hard / Expert / Extreme:** The generator keeps removing cells until the puzzle **cannot** be solved by lower-tier techniques and strictly forces the player to use that mode's signature logic (e.g., Naked Triple / Hidden Pair / X-Wing for Hard; Skyscraper / Swordfish / XY-Wing for Expert; XYZ-Wing / Unique Rectangle / W-Wing / Jellyfish / chains for Extreme).
 
 ### 3. Apply Symmetry (Visual Quality)
 * Most high-quality Sudoku generators remove cells in **180-degree rotational symmetry** (if you remove cell `(r, c)`, you also remove `(8-r, 8-c)`).
 * This makes the generated grid look balanced and intentional to the player.
 
-### 4. Restrict Minimum Clues per Row/Column/Box (Beginner–Medium)
+### 4. Restrict Minimum Clues per Row/Column/Box (Beginner–Easy)
 * For Beginner and Easy modes, avoid leaving an entire 3x3 box, row, or column completely empty (or with only 1 clue), as it tends to frustrate newer players even if the puzzle is technically solvable.
 
 ---
