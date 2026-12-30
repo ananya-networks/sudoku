@@ -5,7 +5,7 @@ import { themes, type ThemeId } from '../theme/tokens';
 import { ClassicModeStats } from './ProfileComponents';
 
 describe('ClassicModeStats', () => {
-  const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
+  const themeIds: ThemeId[] = Object.keys(themes) as ThemeId[];
 
   it.each(themeIds)('renders Classic Mode stats and excludes deferred items for %s theme', async (themeId) => {
     const statusByMode = createInitialGameStatusByMode();

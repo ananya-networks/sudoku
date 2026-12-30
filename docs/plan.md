@@ -318,20 +318,20 @@
 
 ## Workstream 12 — UI and integration tests
 
-**Status:** Not started  
+**Status:** Complete  
 **Depends on:** Workstreams 3–11
 
 ### Tasks
 
-- [ ] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
-- [ ] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, in-memory Auto Notes toggle, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
-- [ ] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, Sage, Rose, and Lavender, stats reconciliation, and congrats/loss flows).
-- [ ] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
+- [x] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection).
+- [x] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, in-memory Auto Notes toggle, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause).
+- [x] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, Sage, Rose, and Lavender, stats reconciliation, and congrats/loss flows).
+- [x] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state).
 
 ### Exit criteria
 
-- [ ] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native`.
-- [ ] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals.
+- [x] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native`.
+- [x] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals. *(Real device/native SQLite/E2E verification tracked under TODO Maestro E2E and Workstream 13.)*
 
 ---
 
@@ -365,6 +365,7 @@
 - [ ] **Undo persistence:** Store the last 10 undo steps in the database (`v1_active_game`) so undo history survives app relaunch.
 - [ ] **Combo `bonusScore` persistence:** Persist `bonusScore` in `v1_active_game` alongside `score` so combo bonus points earned before an app relaunch are retained in the Win screen `+N PTS` / `Added to Score` breakdown rather than resetting to `0` on hydration.
 - [ ] **Win sound effect (`expo-audio`):** Re-install and configure the `expo-audio` plugin in `app.json`, specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and integration with the enabled-by-default Settings toggle.
+- [ ] **Maestro E2E UI testing:** Set up Maestro flows for critical on-device journeys (Home Continue/New Game confirmation, Game Board Cell First/Digit First play, pause/background timer resume, Smart Hint, Undo/Erase, Win/Game Over outcomes, Settings/theme persistence, Profile stats, and real `expo-sqlite` relaunch restoration) once a development build / simulator environment is ready.
 - [x] **Auto Complete board tap guard:** Updated `SudokuBoard9x9` `onCellPress`, `gameControl`, and `InputModeGroup` `onChange` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused`.
 - [x] **Win screen bottom navigation active state:** Omitted `activeHref="/"` on `BottomNavigation` in `WinOutcomeView` so the `Home` tab does not display a selected indicator while viewing `/game` win results.
 - [x] **Uniform `isInProgress` / `autoComplete === 'running'` guard:** Exported `isInProgress` and `isSessionStateInProgress` in `src/domain/sudoku/session.ts` and applied them uniformly across `canEraseSelectedCell`, `canEraseAction`, and `gameStore.ts` (`tapCell`, `tapDigit`, `togglePencil`, `autoNotes`, `eraseSelected`, `undo`, `smartHint`, and `persistElapsedTime`).

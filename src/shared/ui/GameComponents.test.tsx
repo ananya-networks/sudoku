@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Text, View } from 'react-native';
 import {
   createGameSession,
   enterValue,
@@ -16,6 +16,7 @@ import {
   GameControls,
   GamePausedOverlay,
   GameStatus,
+  InputModeGroup,
   InputTooltipBanner,
   SudokuBoard9x9,
 } from './GameComponents';
@@ -626,5 +627,139 @@ describe('GameComponents accessibility and invalid non-color cues', () => {
       />,
     );
     expect(screen.queryByText('+70', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('renders Smart Hint count badge, dispatches smart-hint, and disables at 0 hints', async () => {
+    const onAction = jest.fn();
+    const { rerender } = await render(
+      <GameControls
+        colors={themes.default}
+        pencilEnabled={false}
+        eraseEnabled={false}
+        undoEnabled={false}
+        hintEnabled={true}
+        hintCount={5}
+        onAction={onAction}
+      />,
+    );
+
+    const hintButton = screen.getByLabelText('Smart Hint, 5 remaining');
+    expect(within(hintButton).getByText('5')).toBeTruthy();
+    expect(hintButton.props.accessibilityState).toEqual({ selected: false, disabled: false });
+    await fireEvent.press(hintButton);
+    expect(onAction).toHaveBeenCalledWith('smart-hint');
+
+    onAction.mockClear();
+    await rerender(
+      <GameControls
+        colors={themes.default}
+        pencilEnabled={false}
+        eraseEnabled={false}
+        undoEnabled={false}
+        hintEnabled={false}
+        hintCount={0}
+        onAction={onAction}
+      />,
+    );
+
+    const disabledHintButton = screen.getByLabelText('Smart Hint, 0 remaining');
+    expect(within(disabledHintButton).getByText('0')).toBeTruthy();
+    expect(disabledHintButton.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    await fireEvent.press(disabledHintButton);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('renders InputModeGroup toggle, respects disabled state, and formats GameStatus with or without mistake limit', async () => {
+    const onChange = jest.fn();
+    const { rerender } = await render(<InputModeGroup mode="cell-first" colors={themes.default} onChange={onChange} />);
+
+    expect(screen.getByText('Remaining')).toBeTruthy();
+    expect(screen.getByLabelText('Cell First').props.accessibilityState).toEqual({ selected: true, disabled: false });
+    expect(screen.getByLabelText('Digit First').props.accessibilityState).toEqual({ selected: false, disabled: false });
+    await fireEvent.press(screen.getByLabelText('Digit First'));
+    expect(onChange).toHaveBeenCalledWith('digit-first');
+
+    onChange.mockClear();
+    await rerender(<InputModeGroup mode="digit-first" colors={themes.default} disabled={true} onChange={onChange} />);
+    await fireEvent.press(screen.getByLabelText('Cell First'));
+    expect(onChange).not.toHaveBeenCalled();
+
+    const limitedSession = enterValue(createGameSession(puzzle9, { mistakeLimit: 5 }), { row: 0, column: 2 }, 5, 100);
+    const unlimitedSession = enterValue(
+      createGameSession(puzzle9, { mistakeLimit: null }),
+      { row: 0, column: 2 },
+      5,
+      100,
+    );
+    const { rerender: rerenderStatus } = await render(
+      <GameStatus session={limitedSession} elapsedSeconds={65} colors={themes.default} />,
+    );
+    expect(screen.getByText('1/5')).toBeTruthy();
+    expect(screen.getByText('01:05')).toBeTruthy();
+
+    await rerenderStatus(<GameStatus session={unlimitedSession} elapsedSeconds={65} colors={themes.default} />);
+    expect(screen.getByText('1')).toBeTruthy();
+    expect(screen.queryByText('1/5')).toBeNull();
+  });
+
+  it('respects AccessibilityInfo.isReduceMotionEnabled on conflict feedback animations', async () => {
+    jest.useFakeTimers();
+    const reduceMotionSpy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled');
+    const sequenceSpy = jest.spyOn(Animated, 'sequence');
+    try {
+      const conflictSession = enterValue(createGameSession(puzzle9), { row: 0, column: 2 }, 5, 100);
+
+      // Reduced motion enabled: omits Animated.sequence (uses static pulse fallback and no shake wrapper).
+      reduceMotionSpy.mockResolvedValue(true);
+      const reducedView = await render(
+        <SudokuBoard9x9
+          session={conflictSession}
+          boardWidth={360}
+          numberScale={1}
+          selectedDigit={null}
+          colors={themes.default}
+          onCellPress={jest.fn()}
+        />,
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      sequenceSpy.mockClear();
+      await reducedView.rerender(
+        <SudokuBoard9x9
+          session={enterValue(conflictSession, { row: 0, column: 2 }, 3, 101)}
+          boardWidth={360}
+          numberScale={1}
+          selectedDigit={null}
+          colors={themes.default}
+          onCellPress={jest.fn()}
+        />,
+      );
+      expect(sequenceSpy).not.toHaveBeenCalled();
+      await reducedView.unmount();
+
+      // Reduced motion disabled: runs Animated.sequence for conflict pulse and shake.
+      reduceMotionSpy.mockResolvedValue(false);
+      sequenceSpy.mockClear();
+      const motionView = await render(
+        <SudokuBoard9x9
+          session={conflictSession}
+          boardWidth={360}
+          numberScale={1}
+          selectedDigit={null}
+          colors={themes.default}
+          onCellPress={jest.fn()}
+        />,
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(sequenceSpy).toHaveBeenCalled();
+      await motionView.unmount();
+    } finally {
+      sequenceSpy.mockRestore();
+      reduceMotionSpy.mockRestore();
+      jest.useRealTimers();
+    }
   });
 });

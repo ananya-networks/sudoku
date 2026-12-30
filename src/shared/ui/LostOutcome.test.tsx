@@ -26,7 +26,7 @@ function createLostSession() {
 }
 
 describe('LostOutcomeModal', () => {
-  const themeIds: ThemeId[] = ['default', 'midnight', 'warm-cream', 'sage'];
+  const themeIds: ThemeId[] = Object.keys(themes) as ThemeId[];
 
   it.each(themeIds)(
     'renders Game Over popup, progress bar, encouraging message, and actions for %s theme',
