@@ -87,6 +87,8 @@ export interface SudokuPuzzle {
   readonly rating?: PuzzleRating;
   /** Optional canonical solution for catalog integrity checks and hints. */
   readonly referenceSolution?: SudokuBoard;
+  /** Verified solution count when proven by the generator (1 = unique solution). */
+  readonly solutionCount?: number;
 }
 
 export type EntryValidity = 'valid' | 'invalid';

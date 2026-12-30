@@ -26,9 +26,12 @@ let eliminationChecks = 0;
 const eliminationsByTech = {};
 
 function verifyPuzzle(puzzle, expectedMode, expectedPrefix) {
-  const { id, givens, referenceSolution, difficulty, rating } = puzzle;
+  const { id, givens, referenceSolution, difficulty, rating, solutionCount } = puzzle;
   if (difficulty !== expectedMode) {
     throw new Error(`${id}: expected mode ${expectedMode}, got ${difficulty}`);
+  }
+  if (solutionCount !== 1) {
+    throw new Error(`${id}: expected solutionCount 1, got ${solutionCount}`);
   }
   if (expectedPrefix && !id.startsWith(`${expectedPrefix}-`)) {
     throw new Error(`${id}: expected prefix ${expectedPrefix}-`);

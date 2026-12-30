@@ -38,6 +38,7 @@ export function exportSinglePuzzle(puzzle: RatedPuzzle, idPrefix?: string): Bund
     difficulty: puzzle.difficulty,
     rating,
     referenceSolution: puzzle.referenceSolution,
+    solutionCount: 1,
   };
 }
 
