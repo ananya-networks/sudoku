@@ -560,13 +560,13 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     const beforeScore = useGameStore.getState().activeSession!.state.score;
 
     // CF-05: invalid duplicate 2 at (1,2) (conflicts with given 2 at (3,2)) retains peer note [2] at (1,3),
-    // charges +1 mistake & -10 score, leaves remaining unchanged, and keeps selectedDigit null.
+    // charges +1 mistake & -10 score (floored at 0), leaves remaining unchanged, and keeps selectedDigit null.
     useGameStore.getState().tapCell({ row: 1, column: 2 });
     useGameStore.getState().tapDigit(2);
     let state = useGameStore.getState();
     expect(state.activeSession?.state.entries[1]?.[2]).toEqual({ value: 2, validity: 'invalid', source: 'player' });
     expect(state.activeSession?.state.mistakes).toBe(1);
-    expect(state.activeSession?.state.score).toBe(beforeScore - 10);
+    expect(state.activeSession?.state.score).toBe(Math.max(0, beforeScore - 10));
     expect(state.activeSession?.state.notes[1]?.[3]).toEqual([2]);
     expect(getRemainingDigitCounts(state.activeSession!.state)[1]!.remaining).toBe(beforeRemaining2);
     expect(state.selectedDigit).toBeNull();
@@ -610,7 +610,8 @@ describe('gameStore cell-first and digit-first input behavior', () => {
       ],
     };
     useGameStore.setState({ activeSession: createGameSession(partialPuzzle), selectedDigit: null });
-    const startScore = useGameStore.getState().activeSession!.state.score;
+    // Score starts at 0 with floor 0.
+    expect(useGameStore.getState().activeSession?.state.score).toBe(0);
 
     // Enter invalid 3 at (0,1).
     useGameStore.getState().tapCell({ row: 0, column: 1 });
@@ -621,9 +622,9 @@ describe('gameStore cell-first and digit-first input behavior', () => {
     useGameStore.getState().tapDigit(3);
     expect(useGameStore.getState().activeSession?.undoStack.length).toBe(undoDepthAfterFirst);
     expect(useGameStore.getState().activeSession?.state.mistakes).toBe(1);
-    expect(useGameStore.getState().activeSession?.state.score).toBe(startScore - 10);
+    expect(useGameStore.getState().activeSession?.state.score).toBe(0);
 
-    // CF-12: tapping a different invalid digit 4 replaces value, charges +1 mistake and -10 score, emits conflict.
+    // CF-12: tapping a different invalid digit 4 replaces value, charges +1 mistake (score stays floored at 0), emits conflict.
     const conflictIdBefore = useGameStore.getState().activeSession?.lastConflict?.id ?? 0;
     useGameStore.getState().tapDigit(4);
     expect(useGameStore.getState().activeSession?.state.entries[0]?.[1]).toEqual({
@@ -632,7 +633,7 @@ describe('gameStore cell-first and digit-first input behavior', () => {
       source: 'player',
     });
     expect(useGameStore.getState().activeSession?.state.mistakes).toBe(2);
-    expect(useGameStore.getState().activeSession?.state.score).toBe(startScore - 20);
+    expect(useGameStore.getState().activeSession?.state.score).toBe(0);
     expect(useGameStore.getState().activeSession?.lastConflict?.id).toBe(conflictIdBefore + 1);
 
     // CF-11: tapping valid digit 2 replaces invalid 4 without refunding mistakes and keeps selectedDigit null.

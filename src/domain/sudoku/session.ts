@@ -67,14 +67,19 @@ export const MAX_UNDO_STEPS = 10;
 export const COMBO_STEP_BONUS = 20;
 export const MAX_COMBO_STEP_BONUS = 100;
 
-export const BASE_SCORE: Readonly<Record<DifficultyMode, number>> = {
-  beginner: 100,
-  easy: 200,
-  medium: 400,
-  hard: 650,
-  expert: 900,
-  extreme: 1200,
+export const CELL_SCORE: Readonly<Record<DifficultyMode, number>> = {
+  beginner: 50,
+  easy: 100,
+  medium: 150,
+  hard: 200,
+  expert: 250,
+  extreme: 300,
 };
+
+/** Return the base points awarded for each newly credited valid cell in a difficulty mode. */
+export function getCellScore(difficulty: DifficultyMode): number {
+  return CELL_SCORE[difficulty];
+}
 
 export const STREAK_WINDOW_SECONDS: Readonly<Record<DifficultyMode, number>> = {
   beginner: 10,
@@ -104,7 +109,7 @@ export function getPerfectWinBonus(difficulty: DifficultyMode): number {
   return PERFECT_WIN_BONUS[difficulty];
 }
 
-/** Create an in-progress session with its difficulty-based starting score. */
+/** Create an in-progress session starting at a score of 0. */
 export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessionOptions = {}): GameSession {
   if (!validateBoard(puzzle.givens, puzzle.geometry).isValid) {
     throw new Error('Cannot start a session with an invalid puzzle board.');
@@ -113,7 +118,6 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
   const size = puzzle.geometry.size;
   const entries: EntriesGrid = Array.from({ length: size }, () => Array.from({ length: size }, () => null));
   const notes: NotesGrid = Array.from({ length: size }, () => Array.from({ length: size }, () => []));
-  const emptyCells = puzzle.givens.flat().filter((value) => value === null).length;
   const mistakeLimit = normalizeMistakeLimit(options.mistakeLimit);
 
   return {
@@ -124,7 +128,7 @@ export function createGameSession(puzzle: SudokuPuzzle, options: CreateGameSessi
       selectedCell: null,
       mistakes: 0,
       mistakeLimit,
-      score: BASE_SCORE[puzzle.difficulty] + emptyCells * 5,
+      score: 0,
       bonusScore: 0,
       streakCount: 0,
       lastCorrectElapsedSeconds: null,
@@ -708,6 +712,9 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
     solutionBoard = completion.completion;
   }
 
+  const existingCreditedKeys = session.creditedStreakCellKeys ?? [];
+  const nextCreditedKeys = [...existingCreditedKeys];
+  let newlySolvedCells = 0;
   const entries: EntriesGrid = state.entries.map((row, rowIndex) =>
     row.map((entry, columnIndex) => {
       if (state.puzzle.givens[rowIndex]?.[columnIndex] !== null) {
@@ -717,19 +724,30 @@ export function finishAutoComplete(session: GameSession, completedAt = Date.now(
         return entry;
       }
       const value = solutionBoard[rowIndex]?.[columnIndex];
-      return value === null || value === undefined ? null : { value, validity: 'valid', source: 'auto-complete' };
+      if (value === null || value === undefined) {
+        return null;
+      }
+      const cellKey = `${rowIndex}:${columnIndex}`;
+      if (!existingCreditedKeys.includes(cellKey)) {
+        newlySolvedCells += 1;
+        nextCreditedKeys.push(cellKey);
+      }
+      return { value, validity: 'valid', source: 'auto-complete' };
     }),
   );
   const notes: NotesGrid = state.notes.map((row) => row.map(() => []));
+  const autoCompletePoints = newlySolvedCells * getCellScore(state.puzzle.difficulty);
 
   return {
     ...session,
     lastConflict: null,
+    creditedStreakCellKeys: newlySolvedCells > 0 ? nextCreditedKeys : existingCreditedKeys,
     state: finalizeWinState(
       {
         ...state,
         entries,
         notes,
+        score: state.score + autoCompletePoints,
         autoComplete: 'idle',
       },
       completedAt,
@@ -810,7 +828,7 @@ function resolveStreakScoring(
 ): Pick<SudokuSessionState, 'score' | 'bonusScore' | 'streakCount' | 'lastCorrectElapsedSeconds'> {
   if (!isValidEntry) {
     return {
-      score: Math.max(50, state.score - 10),
+      score: Math.max(0, state.score - 10),
       bonusScore: state.bonusScore,
       streakCount: 0,
       lastCorrectElapsedSeconds: null,
@@ -828,7 +846,7 @@ function resolveStreakScoring(
   const comboBonus = withinComboWindow ? Math.min(MAX_COMBO_STEP_BONUS, (streakCount - 1) * COMBO_STEP_BONUS) : 0;
 
   return {
-    score: state.score + comboBonus,
+    score: state.score + getCellScore(state.puzzle.difficulty) + comboBonus,
     bonusScore: state.bonusScore + comboBonus,
     streakCount,
     lastCorrectElapsedSeconds: state.elapsedSeconds,

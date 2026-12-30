@@ -175,7 +175,7 @@
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add bounded Undo (last 10 actions), including mistakes and hints, without refunding hints; disable it during Auto Complete.
 - [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 13)*.
-- [x] Apply the difficulty-based starting score formula, invalid-entry penalties, score floor, and time-independent scoring.
+- [x] Apply score starting at `0` with difficulty-scaled per-cell points, invalid-entry penalties, `0`-point score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
 - [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 13)*.
 - [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI; full win/loss outcome screens moved to Workstream 6)*.
