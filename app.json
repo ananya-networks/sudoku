@@ -46,6 +46,21 @@
           "disableAutoUpload": true
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "headers": {
+          "Cross-Origin-Embedder-Policy": "credentialless",
+          "Cross-Origin-Opener-Policy": "same-origin"
+        },
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "ac277d36-7a14-438c-b7d8-088627fefff7"
+      }
+    },
+    "owner": "baladharma"
   }
 }
