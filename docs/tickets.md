@@ -1,7 +1,7 @@
 # Classic Sudoku — Open Repository Tickets
 
-**Last reviewed:** 2026-12-30 (against `HEAD` `21f910a`)  
-**Verification baseline:** `npx tsc --noEmit` (0 errors), `npx eslint src metro.config.js` (0 errors, 0 warnings), `npm run format:check` (pass), `npm --prefix tools/puzzle-generator test` (4,650 puzzles verified, 0 false eliminations; independent uniqueness check confirmed 4,650/4,650 unique solutions, 0 ID/technique/geometry mismatches).
+**Last reviewed:** 2026-12-30 (against `HEAD` `f71bacd`)  
+**Verification baseline:** `npx tsc --noEmit` (0 errors), `npx eslint src metro.config.js` (0 errors, 0 warnings), `npm run format:check` (pass), `npx jest src/shared/ui --no-coverage` (**FAIL**: `WinOutcome.test.tsx` 7/7 failed — see `SUDOKU-059`; `LostOutcome.test.tsx` 1/4 timed out under parallel load — see `SUDOKU-077`).
 
 ---
 
@@ -10,10 +10,10 @@
 | Priority | Open Count | Notes |
 | --- | ---: | --- |
 | **High** | 0 | All High-severity tickets resolved |
-| **Medium** | 22 | Release config, Sentry redaction, `autoNotesGrid` / hydration / timer races, unapplied UI/contrast/layout fixes, and generator CLI/range checks |
-| **Low** | 33 | Defensive guards across domain/persistence/generator, minor a11y/UI polish, `verify.mjs` gaps, and test coverage |
+| **Medium** | 32 | Release config, SQLite pre-release migration note, `ScorePopupItem` clipping/overflow/contrast, `Mistake → Undo` Perfect Win behavior, `parseCreditedStreakCellKeys`, stale `lastScoreFeedback`, `autoNotesGrid` / hydration / timer races, unapplied UI/contrast/layout fixes, and generator CLI/docs |
+| **Low** | 45 | Defensive guards across domain/persistence/generator, `ScoreFeedback` polish & tests, minor a11y/UI polish, doc drift, and test harness |
 
-*(Only items confirmed present on `HEAD` `21f910a` are listed under **Recently Resolved** at the bottom.)*
+*(Only items confirmed present on `HEAD` `f71bacd` are listed under **Recently Resolved** at the bottom.)*
 
 ---
 
@@ -46,28 +46,28 @@
 ### SUDOKU-004 — Wrap `loadSnapshot()` cleanup writes in a transaction
 - **Status:** Open
 - **Area:** Data / Persistence
-- **Location:** [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L296-L378)
+- **Location:** [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L310), [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L384-L399)
 - **Issue:** `loadSnapshot()` calls `clearActiveGame()` and `saveModeProgress(reconciled)` outside a transaction and outside `enqueue()`. A crash mid-hydration can leave `v1_active_game` deleted while `v1_mode_progress` is only partially reconciled.
 - **Fix:** Group cleanup writes in `loadSnapshot()` inside a single transaction (and serialize via `enqueue()` if re-hydration is ever triggered at runtime).
 
 ### SUDOKU-005 — Fix `toggleAutoNote` returning `autoNotesMutated: true` when digit already present on invalid cell
 - **Status:** Open
 - **Area:** Domain / Auto Notes
-- **Location:** [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L375-L386)
+- **Location:** [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L410-L422)
 - **Issue:** On an invalid cell where `autoNotesGrid[cell]` already contains `digit` (`noteIndex >= 0`), `toggleAutoNote` leaves `digit` unchanged, clears the invalid entry, and still returns `autoNotesMutated: true`.
 - **Fix:** Compute `const noteAdded = noteIndex < 0;`, avoid cloning when nothing changed, and return `autoNotesMutated: noteAdded`.
 
 ### SUDOKU-006 — Avoid double `isValidReferenceForGivens` validation on every move / hint
 - **Status:** Open
 - **Area:** Domain / Performance
-- **Location:** [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L221-L223), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L566-L568), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L677-L679), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L833-L841)
+- **Location:** [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L232-L234), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L601-L603), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L718-L720), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L889-L904)
 - **Issue:** On misses (and every call to `enterValue`), `matchesReferenceSolution` calls `isValidReferenceForGivens` (which runs `isWinningBoard(referenceSolution)`), and `hasTrustedUniqueReference` calls it a second time. `puzzle.referenceSolution` is immutable for the life of the puzzle.
 - **Fix:** Compute `isValidReferenceForGivens` once per call (or cache per `puzzle` via `WeakMap<SudokuBoard, boolean>`).
 
 ### SUDOKU-007 — Optimize `findCompatibleCompletion` for non-unique / fallback boards
 - **Status:** Open
 - **Area:** Domain / Performance
-- **Location:** [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L168)
+- **Location:** [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L236-L283)
 - **Issue:** For unique catalog puzzles (`solutionCount === 1`), `findCompatibleCompletion` is now bypassed in normal play. However, for multi-solution or untagged boards, `solveBoard` still allocates arrays at every recursion node and has no propagation loop.
 - **Fix:** Replace per-node `number[]` allocations with flat `Int8Array`/`Int32Array` bitmasks + trail-based naked-single propagation when time permits.
 
@@ -120,7 +120,7 @@
 ### SUDOKU-035 — `undo()` and erasing a valid entry leave `autoNotesGrid` stale when Auto Notes is ON
 - **Status:** Open
 - **Area:** State / Auto Notes
-- **Location:** [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L845-L866)
+- **Location:** [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L847-L870)
 - **Issue:** After placing a valid digit `d` (or using `smartHint`) with Auto Notes ON, `d` is cleared from the cell and all 20 peers. Pressing **Undo** (or **Erase** on that valid entry) leaves `d` missing from the cell and all 20 peers until Auto Notes is toggled off and back on.
 - **Fix:** Recompute `autoNotesGrid` (or restore/re-add `d` on affected peers) on `undo()` / valid-entry erase while Auto Notes is ON, and keep `docs/design-document.md` Section 4.4 aligned.
 
@@ -164,8 +164,8 @@
 - **Area:** UI / Accessibility / Theme
 - **Location:** [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L674-L682), [SettingsComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/SettingsComponents.tsx#L81), [tokens.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/theme/tokens.ts)
 - **Issue:**
-  - `hintBadge` (`hintCount === 0`) renders `#FFFFFF` on `colors.disabled`: **2.21–2.88:1** across all 5 light themes.
-  - `Switch` uses `thumbColor={colors.surface}`: **1.37:1** against `midnight` OFF track (`#32383F`) and **1.35–1.41:1** against light-theme OFF tracks (`colors.border`).
+  - `hintBadge` (`hintCount === 0`) renders `#FFFFFF` on `colors.disabled`: `default` **2.21:1**, `sage` **2.56:1**, `rose` **2.67:1**, `lavender` **2.70:1**, `warm-cream` **2.88:1** (`midnight` passes at **4.89:1**).
+  - `Switch` uses `thumbColor={colors.surface}` vs `colors.border` OFF track across all 6 themes: `default` **1.50:1**, `warm-cream` **1.41:1**, `rose` **1.38:1**, `lavender` **1.38:1**, `midnight` **1.37:1**, `sage` **1.35:1**.
 - **Fix:** Re-apply `backgroundColor: colors.border` + `color: colors.textPrimary` (or `peerCell`/`textSecondary`) for `hintCount === 0`, add `switchThumb: '#FFFFFF'` across themes, and wire `thumbColor={colors.switchThumb}`.
 
 ### SUDOKU-042 — Unapplied UI fixes on `HEAD` (`21f910a`): `GamePausedOverlay` fixed height & `SettingSegmentedRow` wrap
@@ -184,12 +184,89 @@
 - **Issue:** Missing `maxFontSizeMultiplier` caps and compact `<360px` font/padding adjustments across `DifficultyModeCard` (~72px text column on 320px), `ContinuePuzzleCard` `Resume` button, `SudokuBoardCell` (`cellValue`/`note`), `DigitKeypad` (`adjustsFontSizeToFit` no-op on web; `remainingText` lacks `minimumFontScale`), `InputModeGroup.modeRow` (no `flexWrap: 'wrap'`), `GameStatus` `statusEnd` squeezing `00:00` beside 48px pause target, and `WinOutcome` (`SCORE` / `"Hints Used"` / `152×152` `trophyWrap`).
 - **Fix:** Re-apply `maxFontSizeMultiplier` caps and compact `<360px` sizing, add `flexWrap: 'wrap'` to `InputModeGroup.modeRow`, and scale `trophyWrap` / `primaryStatsCard` padding on short/narrow screens.
 
-### SUDOKU-044 — Unapplied theme contrast fix on `HEAD` (`21f910a`): `bonusBanner` highlight & `sage.error`
-- **Status:** Open *(confirmed missing on `21f910a`)*
+### SUDOKU-044 — Unapplied theme contrast fix on `HEAD` (`f71bacd`): `bonusBanner` highlight & `error` on gradient stops
+- **Status:** Open *(confirmed missing on `f71bacd`)*
 - **Area:** UI / Accessibility / Theme
-- **Location:** [WinOutcome.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/WinOutcome.tsx#L171-L194), [tokens.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/theme/tokens.ts#L35), [tokens.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/theme/tokens.ts#L219)
-- **Issue:** `default.difficultyAccents.medium` (`#9C5705`) over `#9C57051C` composited onto `pageGradient[2]` (`#F2F7FD`) is **4.44:1** (< 4.5:1; **3.94:1** over `pageGradient[1]`). `sage.error` (`#AE3D32`) on `pageGradient[1]` (`#CDE2D7`) is **4.40:1**.
-- **Fix:** Darken `default.difficultyAccents.medium` (e.g., `#8A4B04`), darken `sage.error` (e.g., `#9C3128`), and consider an opaque `colors.surface` base under `bonusBanner` tint.
+- **Location:** [WinOutcome.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/WinOutcome.tsx#L171-L194), [tokens.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/theme/tokens.ts#L35), [tokens.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/theme/tokens.ts#L207)
+- **Issue:**
+  - `bonusHighlight` (`difficultyAccents.medium` over `${medium}1C` composited on upper gradient stops) fails 4.5:1 on all 5 light themes (`default`: `grad[0]` **3.30:1**, `grad[1]` **3.94:1**, `grad[2]` **4.44:1**; `warm-cream`: **3.68 / 4.22**; `sage`: **3.28 / 4.32**; `rose`: **3.04 / 3.69**; `lavender`: **3.11 / 3.68**).
+  - `error` on `pageGradient[0]` fails 4.5:1 on 4 light themes (`default` **4.41:1**, `sage` **3.30:1** and `grad[1]` **4.40:1**, `rose` **4.00:1**, `lavender` **4.11:1**).
+- **Fix:** Add an opaque `colors.surface` base under `bonusBanner`, darken `default.difficultyAccents.medium` (e.g., `#8A4B04`), darken `sage.error` (e.g., `#9C3128`), and avoid placing raw `error` text over `grad[0]`.
+
+### SUDOKU-060 — Missing SQLite migration for 4 new `v1_active_game` columns (pre-release note)
+- **Status:** Open *(deferred during local dev — clear DB to rerun; required before updating existing installs)*
+- **Area:** Data / SQLite
+- **Location:** [database.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/database.ts#L5), [database.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/database.ts#L58-L61), [database.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/database.ts#L73-L82)
+- **Issue:** `f71bacd` added `bonus_score`, `streak_count`, `last_correct_elapsed_seconds`, and `credited_streak_cell_keys_json` to `initialSchemaSql` while keeping `schemaVersion = 1`. Existing pre-`f71bacd` databases fail `loadSnapshot()` with `no such column: bonus_score` (leaving `persistenceRepository = null`).
+- **Fix:** Before releasing to existing installs, bump `schemaVersion` and add a transactional `ALTER TABLE v1_active_game ADD COLUMN ...` migration (plus a migration test).
+
+### SUDOKU-061 — `ScorePopupItem` lacks horizontal clamping and clips on edge columns (`0`/`8`)
+- **Status:** Open
+- **Area:** UI / Layout
+- **Location:** [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L13-L14), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L297-L300), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L333), [game.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/game.tsx#L321-L328)
+- **Issue:** Fixed `SCORE_POPUP_WIDTH = 64` centered on `centerX` extends past the board/viewport on columns `0` and `8`: at `boardWidth = 280` (`-15.22px` / `+15.22px`, clipped by `horizontalBoardScroll`), at `312px` (`9.44px` past viewport), and at `352px` (`7.22px` past viewport). Row `8` bottom also extends `+1.32px` past a `280px` board.
+- **Fix:** Clamp `left` to `[0, boardWidth - SCORE_POPUP_WIDTH]` (and `top` to `[0, boardWidth - SCORE_POPUP_HEIGHT]`).
+
+### SUDOKU-062 — `ScorePopupItem` Dynamic Type wrapping, digit overlap, and low pill border contrast
+- **Status:** Open
+- **Area:** UI / Accessibility / Theme
+- **Location:** [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L300), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L350), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L984-L1007)
+- **Issue:**
+  - `scorePopupText` (`fontSize: 14, lineHeight: 17`) has no `numberOfLines={1}` or `maxFontSizeMultiplier` inside a fixed `64×22` box (clips/wraps at Dynamic Type ≥ 1.3×).
+  - `anchorTop` overlaps the placed digit on both `280px` phones and `620px` tablets as it drifts upward `-12px`.
+  - `scorePopupPill` has no border, leaving `surface` vs `peerCell` contrast at **1.06–1.10:1** on light themes and **1.29:1** on `midnight`.
+- **Fix:** Add `numberOfLines={1}` + `maxFontSizeMultiplier={1.2}`, adjust `anchorTop` / travel direction so the digit stays unobstructed, and add `borderWidth: borderWidths.hairline, borderColor: colors.border` on `scorePopupPill`.
+
+### SUDOKU-063 — `midnight` `LostOutcomeModal` `progressFill` fails 3:1 contrast against `progressTrack`
+- **Status:** Open
+- **Area:** UI / Accessibility / Theme
+- **Location:** [LostOutcome.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/LostOutcome.tsx#L48-L63), [tokens.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/theme/tokens.ts#L72-L75)
+- **Issue:** On `midnight`, `colors.accent` (`#1D74DF`) over `colors.border` (`#32383F`) has **2.60:1** contrast (< 3:1 WCAG non-text contrast).
+- **Fix:** Use `colors.highlightText` (`#5AA4FA`) for `midnight` progress fill (or adjust the track token).
+
+### SUDOKU-064 — Tablet layout stretches game chrome up to 300px wider than the board
+- **Status:** Open
+- **Area:** UI / Layout
+- **Location:** [AppScreen.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/AppScreen.tsx#L76), [game.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/game.tsx#L288)
+- **Issue:** On tablets (768–1024px+), `AppScreen` caps content at `maxWidth: 920` while `GameRoute` caps `boardWidth` at `620`, leaving `GameHeader`, `GameStatus`, `GameControls`, `InputModeGroup`, and `DigitKeypad` up to 150px wider on each side than the centered board.
+- **Fix:** Add a `contentMaxWidth` prop on `AppScreen` (or wrap the game column in `maxWidth: 620, width: '100%', alignSelf: 'center'`).
+
+### SUDOKU-065 — `GameStatus` squeezes timer on 320px viewports and elevated Dynamic Type
+- **Status:** Open
+- **Area:** UI / Layout / Dynamic Type
+- **Location:** [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L935-L955)
+- **Issue:** On a 320px screen, `statusMiddle` (`Score: 1,250`, no `flexShrink`/`numberOfLines`/`maxFontSizeMultiplier`) leaves only ~40–46px for `00:00` beside the 48px `pauseTouchTarget`, causing wrapping/clipping at Dynamic Type ≥ 1.2× or 3-digit minutes.
+- **Fix:** Allow `statusMiddle` to shrink (`flexShrink: 1`), add `numberOfLines={1}` + `maxFontSizeMultiplier`, and tighten `<360px` spacing/font sizes.
+
+### SUDOKU-066 — `Mistake → Undo` awards Perfect Win bonus while keeping `-10` penalty and broken streak
+- **Status:** Open *(confirm product intent)*
+- **Area:** Domain / Scoring
+- **Location:** [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L25-L30), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L573-L580), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L872-L879)
+- **Issue:** Because `UndoFrame` restores `mistakes` to `0` while excluding `score`/`bonusScore`/`streakCount`, undoing a mistake lets the player finish with `isPerfectWin === true` (`+PERFECT_WIN_BONUS`, 100% accuracy, `perfectWins += 1`) despite a permanent `-10` deduction and reset streak.
+- **Fix:** Either track irreversible `mistakesMade` for Perfect Win / accuracy, or explicitly document in `docs/scoring-streak.md` that undoing a mistake keeps `-10` and the streak reset while restoring Perfect Win eligibility.
+
+### SUDOKU-067 — `parseCreditedStreakCellKeys` coerces empty/whitespace/signed/decimal strings into valid cell keys
+- **Status:** Open
+- **Area:** Data / Persistence
+- **Location:** [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L523-L538)
+- **Issue:** `Number(parts[0])` / `Number(parts[1])` turns `""` and `"   "` into `0`, `"1.0"` / `"+1"` into `1`, and `"00"` into `0`. A malformed payload like `[":", ":3", " 1 :2.0"]` produces valid-looking keys that lock uncredited cells out of score/combo credit after reload.
+- **Fix:** Validate both parts against `/^(?:0|[1-9]\d*)$/` before calling `Number(...)`.
+
+### SUDOKU-068 — `lastScoreFeedback` remains stale on several non-scoring action paths
+- **Status:** Open
+- **Area:** State / Domain
+- **Location:** [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L653-L699), [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L753-L759), [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L830-L845), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L328-L331), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L404-L409), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L436-L441)
+- **Issue:** `lastScoreFeedback` is not cleared on Cell First `tapDigit` (no `selectedCell` tooltip, given/valid cell, Pencil + Auto Notes empty cell toggle), Digit First completed digit tap, `eraseSelected` (Auto Notes empty cell / no target), duplicate-conflict note paths (`togglePencilNote`, `toggleAutoNote`), empty-stack `undo`, `!result.hint` `smartHint`, or `setInputMode`. *(Remount replay is guarded by `initialScoreFeedbackRef`, but stale feedback stays on `activeSession`.)*
+- **Fix:** Clear `lastScoreFeedback: null` on mutating non-scoring paths (and conflict returns if the invariant is "any action clears `lastScoreFeedback`").
+
+### SUDOKU-069 — Generator `--append` extensionless file bypass & `sudoku_generation_rules.md` `--relax-ranges` default drift
+- **Status:** Open
+- **Area:** Generator / Docs
+- **Location:** [cli.mjs](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/cli.mjs#L27), [cli.mjs](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/cli.mjs#L221-L224), [sudoku_generation_rules.md](file:///home/kavitha/Documents/apps/sudoku/docs/sudoku_generation_rules.md#L9)
+- **Issue:**
+  - Passing `--append --output existing-file` (no `.json` suffix) bypasses the extension guard, generates all 4,500 puzzles, and only then fails at `mkdir(outputPath)` with `EEXIST`.
+  - `docs/sudoku_generation_rules.md:9` states `--relax-ranges` is enabled by default, but `cli.mjs:27` defaults `relaxRanges: false`.
+- **Fix:** Reject non-directory paths via `stat(outputPath)` before generating when `--append` is set (share with `SUDOKU-038`), and correct `docs/sudoku_generation_rules.md:9`.
 
 ---
 
@@ -205,10 +282,10 @@
 - **SUDOKU-019** — [progression.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/progression.ts#L40): Ensure `assignedPuzzleId` is present in `usedPuzzleIds` on the early return path in `assignNextPuzzle`.
 - **SUDOKU-045** — [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L20-L23), [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L320-L334): Add `default: return null;` to `getSupportedBoxDimensions` and guard `Boolean(geometry.box)` in `validateBoard` so unsupported runtime `size` returns `{ isValid: false, ... }` instead of throwing `TypeError`.
 - **SUDOKU-046** — [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L131-L158): Check `givens.length !== geometry.size` in `isValidReferenceForGivens` so extra rows in `givens` aren't silently ignored.
-- **SUDOKU-047** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L285-L304): `togglePencilNote` clears an `invalid` entry even when *removing* an existing note (`noteIndex >= 0`); Section 4.4 specifies clearing only when *adding* a conflict-free note.
-- **SUDOKU-048** — [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L117-L123), [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L285-L318): Guard `rowValue`/`columnValue`/`boxValue` with `Number.isInteger(v) && v >= 1 && v <= geometry.size` in `getCellCandidates` before shifting `1 << (v - 1)` (prevents mod-32 truncation masking valid digits on malformed boards).
-- **SUDOKU-049** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L151-L160): Clear `lastConflict: null` on the `'lost'` transition inside `setMistakeLimit`.
-- **SUDOKU-050** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L322), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L425), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L497): Use `!= null` / `== null` (or `?? null`) after optional chaining on `entries[r]?.[c]` in `getAutoNotesGrid`, `canEraseSelectedCell`, and `eraseCell` so `undefined` is not treated as occupied.
+- **SUDOKU-047** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L325-L341): `togglePencilNote` clears an `invalid` entry even when *removing* an existing note (`noteIndex >= 0`); Section 4.4 specifies clearing only when *adding* a conflict-free note.
+- **SUDOKU-048** — [engine.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/engine.ts#L285-L318): Guard `rowValue`/`columnValue`/`boxValue` with `Number.isInteger(v) && v >= 1 && v <= geometry.size` in `getCellCandidates` before shifting `1 << (v - 1)` (prevents mod-32 truncation masking valid digits on malformed boards).
+- **SUDOKU-049** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L160-L170): Clear `lastConflict: null` on the `'lost'` transition inside `setMistakeLimit`.
+- **SUDOKU-050** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L358), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L473), [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L546): Use `!= null` / `== null` (or `?? null`) after optional chaining on `entries[r]?.[c]` in `getAutoNotesGrid`, `canEraseSelectedCell`, and `eraseCell` so `undefined` is not treated as occupied.
 
 ### Data / Sentry / Config
 - **SUDOKU-020** — [database.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/database.ts#L70), [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts): Verify all 5 expected `v1_*` tables in `initializeDatabase` (not just `v1_active_game`), and consider upserts instead of `UPDATE` for singleton/keyed tables.
@@ -250,12 +327,29 @@
   - Reconcile `generator.ts:239` skipping `solveWithTechniques` when `emptyCount < 30` with `--relax-ranges` help text.
   - Consider replacing `import.meta.dirname` in `verify.mjs` with `dirname(fileURLToPath(import.meta.url))` to match `cli.mjs`.
 
+### Scoring / Popup / Persistence / Tests (`f71bacd` review)
+- **SUDOKU-070** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L291-L302), [game.tsx](file:///home/kavitha/Documents/apps/sudoku/src/app/game.tsx#L275), [scoring-streak.md](file:///home/kavitha/Documents/apps/sudoku/docs/scoring-streak.md#L40-L43): Winning move computes `lastScoreFeedback` (including Perfect Win bonus, even if the final cell was already in `creditedStreakCellKeys`) right before `game.tsx` immediately unmounts `SudokuBoard9x9` for `WinOutcomeView`, so the popup is never shown. Either skip emitting on `won` or align doc wording.
+- **SUDOKU-071** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L296): `ScoreFeedback.id` reads cleared `null` after `selectCell`/`togglePencil`/`pauseTimer`, resetting to `1` on almost every move (harmless in `GameComponents`, which uses `popupKeyRef`, but misleading if consumers treat `id` as globally monotonic).
+- **SUDOKU-072** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L693-L707): `startAutoComplete` does not clear `lastScoreFeedback: null`.
+- **SUDOKU-073** — [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L153), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L178-L192), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L269-L294): `reduceMotion` starts `false` until async `AccessibilityInfo.isReduceMotionEnabled()` resolves, causing an in-flight popup or conflict pulse to stop and restart a full static timer if reduced motion is enabled.
+- **SUDOKU-074** — [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L148), [GameComponents.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.tsx#L297-L301), [GameComponents.test.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/GameComponents.test.tsx#L577-L629): Format `ScorePopupItem` label with `.toLocaleString()`, note minor ~0.55px border-box vs content-box drift on `620px` boards, and add popup tests for `onDone` unmount, `reduceMotion`, edge cols `0`/`8`, rapid consecutive popups, and hidden a11y attributes.
+- **SUDOKU-075** — [session.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.ts#L38), [session.test.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.test.ts#L446-L521), [session.test.ts](file:///home/kavitha/Documents/apps/sudoku/src/domain/sudoku/session.test.ts#L619), [plan.md](file:///home/kavitha/Documents/apps/sudoku/docs/plan.md#L366): Update stale comments (`creditedStreakCellKeys` "In-memory", `session.test.ts:619` "restore bonusScore/score", `plan.md:366` combo `bonusScore` persistence TODO now done) and add missing assertions (`bonusScore` in Perfect Win test, `lastScoreFeedback` after `selectCell` / on Perfect Win / on `finishAutoComplete`).
+- **SUDOKU-076** — [gameStore.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/state/gameStore.ts#L790-L791), [persistence.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.ts#L488-L550), [persistence.test.ts](file:///home/kavitha/Documents/apps/sudoku/src/shared/data/persistence.test.ts#L545-L602): Call `getTimedSession(get)` in `autoNotes()`, clamp `bonusScore <= score` on corrupt persisted rows, and add malformed `credited_streak_cell_keys_json` tests.
+- **SUDOKU-077** — [LostOutcome.test.tsx](file:///home/kavitha/Documents/apps/sudoku/src/shared/ui/LostOutcome.test.tsx#L31): First `it.each` case (`default` theme) timed out (>5000ms) under parallel Jest worker load.
+- **SUDOKU-078** — [cli.mjs](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/cli.mjs#L73-L81): `loadSignaturesFromPath` crashes on JSON `null`, non-array `pools` values, or `.json`-named directories.
+- **SUDOKU-079** — [cli.mjs](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/cli.mjs#L47-L58), [export.ts](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/export.ts#L87): Reject whitespace-only `--seed "   "` / `--id-prefix "   "` and validate `--id-prefix` slug format (avoids `daily--beginner-...`).
+- **SUDOKU-080** — [cli.mjs](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/cli.mjs#L96-L114), [generator.ts](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/generator.ts#L85-L95), [export.ts](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/export.ts#L25): Validate `difficulty === mode` and array shapes in `loadExistingCatalogPools`; verify `9×9` dimensions in `hasRotationalSymmetry`; reject negative `rating.score` in `exportSinglePuzzle`.
+- **SUDOKU-081** — [verify.mjs](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/verify.mjs#L61-L75), [puzzle-rating.md](file:///home/kavitha/Documents/apps/sudoku/docs/puzzle-rating.md#L62-L68), [sudoku_generation_rules.md](file:///home/kavitha/Documents/apps/sudoku/docs/sudoku_generation_rules.md#L33), [generator.ts](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/generator.ts#L264), [techniques.ts](file:///home/kavitha/Documents/apps/sudoku/tools/puzzle-generator/src/techniques.ts#L660): Verify empty-cell bounds & placed-digit soundness in `verify.mjs`, note `>= 30` floor & `solutionCount: 1` in `puzzle-rating.md`, update `"Forcing Chains"` → `"W-Wing"` in `sudoku_generation_rules.md:33`, and note minor perf optimizations in `generator.ts` / `techniques.ts`.
+
 ---
 
-## Recently Resolved (verified on `HEAD` `21f910a`)
+## Recently Resolved (verified on `HEAD` `f71bacd`)
+
+- **SUDOKU-059** — Updated `WinOutcome.test.tsx` score/bonus expectations to derive from `CELL_SCORE.beginner` and `PERFECT_WIN_BONUS.beginner` (`100` / `50`).
+- **Scoring & Streak overhaul (`e497742`, `2b5556c`, `f71bacd`)** — Started `score` at `0`, scaled `CELL_SCORE` (`50..300`), widened `STREAK_WINDOW_SECONDS` (`15..180s`), set mistake floor to `0`, kept Smart Hint at `+0`, scored uncredited `finishAutoComplete` cells, removed `score`/`bonusScore` from `UndoFrame` (fixing lost-points-on-Undo bug), persisted `bonus_score` / `streak_count` / `last_correct_elapsed_seconds` / `credited_streak_cell_keys_json` in SQLite `v1_active_game`, and added the static `GameStatus` + board-level floating `ScorePopupItem` (`{ id, cell, amount }`). *(Note: see `SUDOKU-060`–`SUDOKU-062` and `SUDOKU-066`–`SUDOKU-068` for follow-ups.)*
 
 - **SUDOKU-032 & SUDOKU-033** — Set `enableNative: false` (pure JS transport through `beforeSend` / `beforeBreadcrumb`), omitted `tracesSampleRate`, and explicitly disabled `enableAutoPerformanceTracing`, `enableNativeFramesTracking`, `enableAppStartTracking`, and `enableStallTracking` (`sentry.ts`, `sentry.test.tsx`).
-- **SUDOKU-001** — Prevented combo-score farming via Undo, Erase, and Smart Hint + Erase by tracking in-memory `creditedStreakCellKeys` per `GameSession` (`session.ts`, `scoring-streak.md`, `session.test.ts`).
+- **SUDOKU-001** — Prevented combo-score farming via Undo, Erase, and Smart Hint + Erase by tracking `creditedStreakCellKeys` per `GameSession` (now persisted in SQLite `v1_active_game` as of `f71bacd`; `session.ts`, `scoring-streak.md`, `persistence.ts`, `session.test.ts`).
 - Hydration overwriting SQLite defaults when `loadSnapshot()` throws (`gameStore.ts`).
 - Sentry `error.stack` sanitization and native crash handling flags disabled (`sentry.ts`).
 - `app.json` `@sentry/react-native` `disableAutoUpload: true` and `expo-router` COEP/COOP headers for web.

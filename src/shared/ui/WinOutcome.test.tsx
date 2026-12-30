@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { createGameSession, enterValue } from '../../domain/sudoku/session';
+import { CELL_SCORE, createGameSession, enterValue, PERFECT_WIN_BONUS } from '../../domain/sudoku/session';
 import type { GridGeometry, SudokuPuzzle } from '../../domain/sudoku/types';
 import { themes, type ThemeId } from '../theme/tokens';
 import { WinOutcomeView } from './WinOutcome';
@@ -71,8 +71,8 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('TIME')).toBeTruthy();
     expect(screen.getByText('01:03')).toBeTruthy();
     expect(screen.getByText('SCORE')).toBeTruthy();
-    expect(screen.getByText('155')).toBeTruthy();
-    expect(screen.getByText('Bonus: +50 pts')).toBeTruthy();
+    expect(screen.getByText(String(CELL_SCORE.beginner + PERFECT_WIN_BONUS.beginner))).toBeTruthy();
+    expect(screen.getByText(`Bonus: +${PERFECT_WIN_BONUS.beginner} pts`)).toBeTruthy();
     expect(screen.getByText(/added to score/i)).toBeTruthy();
     expect(screen.getByText('100%')).toBeTruthy();
     expect(screen.getByText('Accuracy')).toBeTruthy();
@@ -116,7 +116,7 @@ describe('WinOutcomeView', () => {
     expect(screen.getByText('WELL PLAYED!')).toBeTruthy();
     expect(screen.getByText('Beginner • Lv 3')).toBeTruthy();
     expect(screen.getByText('04:05')).toBeTruthy();
-    expect(screen.getByText('95')).toBeTruthy();
+    expect(screen.getByText(String(CELL_SCORE.beginner))).toBeTruthy();
     expect(screen.queryByText(/Bonus:/i)).toBeNull();
     expect(screen.queryByText(/added to score/i)).toBeNull();
     expect(screen.getByText('50%')).toBeTruthy();
