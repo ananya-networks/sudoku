@@ -108,7 +108,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Provide a separate app, distinct from the mobile game, that generates 750 solvable Sudoku puzzles for each of the six difficulty modes (4,500 puzzles total).
 - Validate and pre-rate the puzzles for their assigned difficulty mode.
 - Keep each mode's 750 puzzles as one pool. Rate each puzzle for its assigned mode and include a suitable range of ratings within that mode; do not divide a mode's pool into levels or sequential batches.
-- Record the solving techniques applied by the puzzle-rating solver and the hardest technique used for each puzzle; technique tags describe the rated solve path and do not restrict other valid solve paths.
+- Record the solving techniques applied by the puzzle-rating solver, the hardest technique used, and `solutionCount: 1` (when uniqueness is verified by the generator) for each puzzle; technique tags describe the rated solve path and do not restrict other valid solve paths.
 - Export the validated, rated, technique-tagged puzzle data in a format the mobile game can bundle for offline play.
 
 #### 3.5.3 Puzzle technique tags
@@ -149,7 +149,7 @@ This section defines gameplay behavior independently from the presentation of th
 
 - The Version 1 game board and bundled puzzle catalog use a 9×9 grid. The UI-independent Sudoku engine must also support 4×4, 6×6, and 8×8 grids.
 - A grid of size N uses digits 1–N, with no repeats in a row, column, or box. Use 2×2 boxes for 4×4, 2×3 boxes for 6×6, 2×4 boxes for 8×8, and 3×3 boxes for 9×9. Represent grid size and box dimensions as puzzle/domain data so engine rules do not hardcode 9×9 dimensions.
-- Multiple valid solutions are allowed. Any completely filled board that obeys Sudoku rules is a win, including a valid solution different from the puzzle's stored canonical solution.
+- Multiple valid solutions are allowed. Any completely filled board that obeys Sudoku rules is a win, including a valid solution different from the puzzle's stored canonical solution. When a catalog puzzle declares `solutionCount: 1` and includes a valid `referenceSolution`, entry validation, Smart Hints, and Auto Complete may check `referenceSolution` directly without running `findCompatibleCompletion` backtracking (falling back to `findCompatibleCompletion` if `solutionCount !== 1` or `referenceSolution` is missing/invalid).
 - Puzzle selection must avoid repeats within a mode's pool until that pool is exhausted. On exhaustion, reshuffle and reuse from the pool.
 
 

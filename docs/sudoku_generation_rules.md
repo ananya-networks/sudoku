@@ -26,6 +26,7 @@ To build a reliable Sudoku generator, simply removing random cells won't guarant
 ### 1. Enforce a Unique Solution (All Modes)
 * Every valid Sudoku puzzle must have **exactly one solution**.
 * After removing each cell (or pair of symmetrical cells), run a fast backtracking solver to confirm the puzzle cannot be solved in two different ways. If it creates a second solution, restore that cell and try another.
+* Record `solutionCount: 1` on every exported puzzle whose uniqueness has been verified so the mobile app can validate entries, hints, and Auto Complete directly against `referenceSolution` in O(1) without running `findCompatibleCompletion` backtracking (falling back to `findCompatibleCompletion` when `solutionCount` is absent or not `1`, or when `referenceSolution` is missing/invalid).
 * *Note: The mathematical minimum number of clues required for a unique 9x9 Sudoku is **17**, meaning the maximum possible empty cells is **64**.*
 
 ### 2. Grade by Solver Technique, Not Just Empty Cells
