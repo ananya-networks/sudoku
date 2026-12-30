@@ -312,4 +312,60 @@ describe('isAutoCompleteEligible', () => {
     expect(isAutoCompleteEligible(givens, createEntries(19, false), largeGeometry)).toBe(true);
     expect(isAutoCompleteEligible(givens, createEntries(18, true), largeGeometry)).toBe(false);
   });
+
+  it('uses referenceSolution when solutionCount is 1 and falls back otherwise', () => {
+    const geometry9: GridGeometry = { size: 9, box: { rows: 3, columns: 3 } };
+    const referenceSolution: SudokuBoard = Array.from({ length: 9 }, (_, row) =>
+      Array.from({ length: 9 }, (_, column) => ((row * 3 + Math.floor(row / 3) + column) % 9) + 1),
+    );
+    // Global 1 <-> 2 swap produces a distinct valid completion.
+    const alternateSolution: SudokuBoard = referenceSolution.map((row) =>
+      row.map((value) => (value === 1 ? 2 : value === 2 ? 1 : value)),
+    );
+    // Single given not equal to 1 or 2 so both solutions match givens (80 editable cells; 76/80 = 95%).
+    const nineGivens: SudokuBoard = referenceSolution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex === 0 && columnIndex === 2 ? value : null)),
+    );
+
+    const buildEntries = (source: SudokuBoard, filledCount: number): EntriesGrid => {
+      let editableIndex = 0;
+      return source.map((row, rowIndex) =>
+        row.map((value, columnIndex) => {
+          if (nineGivens[rowIndex]?.[columnIndex] !== null || value === null) {
+            return null;
+          }
+          const index = editableIndex;
+          editableIndex += 1;
+          return index < filledCount ? { value, validity: 'valid', source: 'player' } : null;
+        }),
+      );
+    };
+
+    const matchingEntries = buildEntries(referenceSolution, 76);
+    const alternateEntries = buildEntries(alternateSolution, 76);
+    const invalidReference: SudokuBoard = referenceSolution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex === 0 && columnIndex === 2 ? 9 : value)),
+    );
+
+    // Unique fast-path: accepts entries matching referenceSolution and rejects divergent entries even though an alternate completion exists.
+    expect(
+      isAutoCompleteEligible(nineGivens, matchingEntries, geometry9, { referenceSolution, solutionCount: 1 }),
+    ).toBe(true);
+    expect(
+      isAutoCompleteEligible(nineGivens, alternateEntries, geometry9, { referenceSolution, solutionCount: 1 }),
+    ).toBe(false);
+
+    // Fallback: when solutionCount !== 1 or referenceSolution is missing/invalid, alternate valid completions are still eligible.
+    expect(
+      isAutoCompleteEligible(nineGivens, alternateEntries, geometry9, { referenceSolution, solutionCount: 2 }),
+    ).toBe(true);
+    expect(isAutoCompleteEligible(nineGivens, alternateEntries, geometry9, { referenceSolution })).toBe(true);
+    expect(isAutoCompleteEligible(nineGivens, alternateEntries, geometry9, { solutionCount: 1 })).toBe(true);
+    expect(
+      isAutoCompleteEligible(nineGivens, alternateEntries, geometry9, {
+        referenceSolution: invalidReference,
+        solutionCount: 1,
+      }),
+    ).toBe(true);
+  });
 });

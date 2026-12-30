@@ -30,7 +30,7 @@
 - **Area:** Config / EAS
 - **Location:** [app.json](file:///home/kavitha/Documents/apps/sudoku/app.json#L10-L24)
 - **Issue:** `ios.bundleIdentifier` and `android.package` are missing. Both are required for `eas build`, native prebuild, and App Store / Google Play submission.
-- **Fix:** Add the real reverse-DNS identifier for both iOS and Android before creating EAS build profiles in Workstream 12.
+- **Fix:** Add the real reverse-DNS identifier for both iOS and Android before creating EAS build profiles in Workstream 13.
 
 ### SUDOKU-003 — Add missing `solutionCount === 1` unit and catalog tests (Workstream 10 final task)
 - **Status:** Open
@@ -99,12 +99,12 @@
 - **Issue:** `docs/puzzle-rating.md` describes `modeBase` as keeping mode tiers monotonic, but generated scores overlap across modes (`medium` max `3358` > `extreme` min `3038`; `hard` max `7920` > `expert` max `5791`).
 - **Fix:** Either widen `MODE_BASE_RATING` spacing / cap effort terms, or document in `docs/puzzle-rating.md` that scores are only comparable within a mode.
 
-### SUDOKU-012 — Run full Workstream 12 release checks & device verification
+### SUDOKU-012 — Run full Workstream 13 release checks & device verification
 - **Status:** Open
 - **Area:** Release / QA
 - **Location:** [plan.md](file:///home/kavitha/Documents/apps/sudoku/docs/plan.md)
 - **Issue:** `npx expo-doctor`, real `expo-sqlite` on iOS/Android/web OPFS, VoiceOver/TalkBack focus order, `adjustsFontSizeToFit`, `Switch` contrast, `SafeAreaView` inside Android `statusBarTranslucent` `Modal`, and 320px/Dynamic Type rendering have not yet been verified on physical devices or simulators.
-- **Fix:** Complete Workstream 12 checks and record real results in `docs/plan.md` (and configure EAS build profiles once `SUDOKU-002` is set).
+- **Fix:** Complete Workstream 13 checks and record real results in `docs/plan.md` (and configure EAS build profiles once `SUDOKU-002` is set).
 
 ### SUDOKU-034 — `sanitizeDiagnosticText` bypasses for mixed/nested arrays, JS-style objects, and dotted URL paths
 - **Status:** Open

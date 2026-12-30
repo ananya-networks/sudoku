@@ -54,6 +54,7 @@ describe('offline puzzle catalog and pool rotation', () => {
         seenIds.add(puzzle.id);
 
         expect(validateBoard(puzzle.givens, puzzle.geometry).isValid).toBe(true);
+        expect(puzzle.solutionCount).toBe(1);
         expect(puzzle.referenceSolution).toBeDefined();
         if (puzzle.referenceSolution) {
           expect(isWinningBoard(puzzle.referenceSolution, puzzle.geometry)).toBe(true);

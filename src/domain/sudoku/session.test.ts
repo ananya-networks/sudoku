@@ -1043,4 +1043,170 @@ describe('game session transitions', () => {
     const selected = selectCell(move1, { row: 0, column: 0 });
     expect(selected.lastScoreFeedback).toBeNull();
   });
+
+  it('skips findCompatibleCompletion on unique puzzles (solutionCount === 1) and falls back otherwise', () => {
+    const geometry9: GridGeometry = { size: 9, box: { rows: 3, columns: 3 } };
+    const referenceSolution: SudokuBoard = Array.from({ length: 9 }, (_, row) =>
+      Array.from({ length: 9 }, (_, column) => ((row * 3 + Math.floor(row / 3) + column) % 9) + 1),
+    );
+    const alternateSolution: SudokuBoard = referenceSolution.map((row) =>
+      row.map((value) => (value === 1 ? 2 : value === 2 ? 1 : value)),
+    );
+    // Keep only (0, 2) = 3 as a given so both referenceSolution and alternateSolution satisfy givens.
+    const nineGivens: SudokuBoard = referenceSolution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex === 0 && columnIndex === 2 ? value : null)),
+    );
+    const invalidReference: SudokuBoard = referenceSolution.map((row, rowIndex) =>
+      row.map((value, columnIndex) => (rowIndex === 0 && columnIndex === 2 ? 9 : value)),
+    );
+
+    const makePuzzle = (overrides: Partial<SudokuPuzzle> = {}): SudokuPuzzle => ({
+      id: 'uniqueness-fast-path-9x9',
+      geometry: geometry9,
+      difficulty: 'medium',
+      givens: nineGivens,
+      referenceSolution,
+      solutionCount: 1,
+      ...overrides,
+    });
+
+    const fillCells = (
+      session: ReturnType<typeof createGameSession>,
+      source: SudokuBoard,
+      count: number,
+    ): ReturnType<typeof createGameSession> => {
+      let filled = 0;
+      const entries = session.state.entries.map((row, rowIndex) =>
+        row.map((entry, columnIndex) => {
+          if (nineGivens[rowIndex]?.[columnIndex] !== null || filled >= count) {
+            return entry;
+          }
+          const value = source[rowIndex]?.[columnIndex];
+          if (value === null || value === undefined) {
+            return entry;
+          }
+          filled += 1;
+          return { value, validity: 'valid' as const, source: 'player' as const };
+        }),
+      );
+      return { ...session, state: { ...session.state, entries } };
+    };
+
+    const spy = jest.spyOn(engine, 'findCompatibleCompletion');
+    try {
+      // 1. enterValue: invalid move (alternate digit at (0, 0) where ref is 1, alt is 2) skips backtracking when solutionCount === 1.
+      const uniquePuzzle = makePuzzle();
+      const uniqueSession = createGameSession(uniquePuzzle, { availableHints: 2 });
+      const invalidUniqueMove = enterValue(uniqueSession, { row: 0, column: 0 }, 2, 100);
+      expect(invalidUniqueMove.state.entries[0]?.[0]).toEqual({
+        value: 2,
+        validity: 'invalid',
+        source: 'player',
+      });
+      expect(invalidUniqueMove.state.mistakes).toBe(1);
+      expect(spy).not.toHaveBeenCalled();
+
+      // 2. enterValue: non-unique or missing/invalid reference falls back to findCompatibleCompletion.
+      for (const fallbackPuzzle of [
+        makePuzzle({ solutionCount: 2 }),
+        makePuzzle({ solutionCount: undefined }),
+        makePuzzle({ referenceSolution: undefined }),
+        makePuzzle({ referenceSolution: invalidReference }),
+      ]) {
+        spy.mockClear();
+        const fallbackMove = enterValue(createGameSession(fallbackPuzzle), { row: 0, column: 0 }, 2, 101);
+        expect(fallbackMove.state.entries[0]?.[0]?.validity).toBe('valid');
+        expect(spy).toHaveBeenCalled();
+      }
+
+      // 3. useSmartHint: unique puzzle skips backtracking both when matching and when diverged (returns null).
+      spy.mockClear();
+      const fastHint = useSmartHint(uniqueSession, { row: 0, column: 0 }, 102);
+      expect(fastHint.hint?.digit).toBe(1);
+      expect(spy).not.toHaveBeenCalled();
+
+      spy.mockClear();
+      const divergedUnique = fillCells(uniqueSession, alternateSolution, 1);
+      const blockedHint = useSmartHint(divergedUnique, { row: 0, column: 1 }, 103);
+      expect(blockedHint.hint).toBeNull();
+      expect(spy).not.toHaveBeenCalled();
+
+      // useSmartHint fallback when solutionCount !== 1 or referenceSolution is invalid/missing.
+      const assertHintFallback = (fallbackHint: ReturnType<typeof useSmartHint>) => {
+        expect(fallbackHint.hint).not.toBeNull();
+        expect(fallbackHint.hint?.cell).toEqual({ row: 0, column: 1 });
+        expect([1, 4, 5, 6, 7, 8, 9]).toContain(fallbackHint.hint?.digit);
+        expect(spy).toHaveBeenCalled();
+      };
+
+      const nonUniqueHintPuzzle = makePuzzle({ solutionCount: 2 });
+      spy.mockClear();
+      assertHintFallback(
+        useSmartHint(
+          fillCells(createGameSession(nonUniqueHintPuzzle, { availableHints: 1 }), alternateSolution, 1),
+          { row: 0, column: 1 },
+          104,
+        ),
+      );
+
+      const missingRefHintPuzzle = makePuzzle({ referenceSolution: undefined });
+      spy.mockClear();
+      assertHintFallback(
+        useSmartHint(
+          fillCells(createGameSession(missingRefHintPuzzle, { availableHints: 1 }), alternateSolution, 1),
+          { row: 0, column: 1 },
+          104,
+        ),
+      );
+
+      const invalidRefHintPuzzle = makePuzzle({ referenceSolution: invalidReference });
+      spy.mockClear();
+      assertHintFallback(
+        useSmartHint(
+          fillCells(createGameSession(invalidRefHintPuzzle, { availableHints: 1 }), alternateSolution, 1),
+          { row: 0, column: 1 },
+          104,
+        ),
+      );
+
+      // 4. Auto Complete: unique puzzle matching reference wins without backtracking; diverged unique puzzle refuses/aborts without backtracking.
+      spy.mockClear();
+      const uniqueReady = fillCells(uniqueSession, referenceSolution, 76);
+      const uniqueRunning = startAutoComplete(uniqueReady);
+      expect(uniqueRunning.state.autoComplete).toBe('running');
+      const uniqueWon = finishAutoComplete(uniqueRunning, 105);
+      expect(uniqueWon.state.completion.status).toBe('won');
+      expect(spy).not.toHaveBeenCalled();
+
+      spy.mockClear();
+      const divergedUniqueReady = fillCells(uniqueSession, alternateSolution, 76);
+      expect(startAutoComplete(divergedUniqueReady)).toBe(divergedUniqueReady);
+      const forcedRunningUnique = {
+        ...divergedUniqueReady,
+        state: { ...divergedUniqueReady.state, autoComplete: 'running' as const },
+      };
+      const abortedUnique = finishAutoComplete(forcedRunningUnique, 106);
+      expect(abortedUnique.state.completion.status).toBe('in-progress');
+      expect(abortedUnique.state.autoComplete).toBe('idle');
+      expect(spy).not.toHaveBeenCalled();
+
+      // Auto Complete fallback: non-unique or missing/invalid reference falls back to findCompatibleCompletion and wins with alternate completion.
+      for (const fallbackPuzzle of [
+        makePuzzle({ solutionCount: 2 }),
+        makePuzzle({ solutionCount: undefined }),
+        makePuzzle({ referenceSolution: undefined }),
+        makePuzzle({ referenceSolution: invalidReference }),
+      ]) {
+        spy.mockClear();
+        const fallbackReady = fillCells(createGameSession(fallbackPuzzle), alternateSolution, 76);
+        const fallbackRunning = startAutoComplete(fallbackReady);
+        expect(fallbackRunning.state.autoComplete).toBe('running');
+        const fallbackWon = finishAutoComplete(fallbackRunning, 107);
+        expect(fallbackWon.state.completion.status).toBe('won');
+        expect(spy).toHaveBeenCalled();
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

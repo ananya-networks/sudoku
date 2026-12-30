@@ -29,8 +29,8 @@
 | 9   | Local persistence                          | 3–8        |
 | 10  | Technique-gated puzzle generator & catalog | 2          |
 | 11  | Integration                                | 3–10       |
-| 12  | Release checks                             | 9–11       |
-| 13  | UI and integration tests                   | 3–12       |
+| 12  | UI and integration tests                   | 3–11       |
+| 13  | Release checks                             | 9–12       |
 
 ---
 
@@ -168,22 +168,22 @@
 
 ### Tasks
 
-- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears `selectedDigit` to `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 13)*.
+- [x] Add Digit First input and its no-digit-selected cell-selection behavior through the grouped buttons above the keypad *(clears `selectedDigit` to `null` when its 9th valid digit is placed; UI/store tests tracked in Workstream 12)*.
 - [x] Add row/column/box peer highlights for selected cells (empty or filled) and same-digit board highlights for valid filled-cell selection.
 - [x] Add Pencil notes, in-memory Auto Notes toggle overlay, and Erase.
-- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 13)*.
+- [x] Add valid/invalid entry feedback: normal color for valid entries; error/warning color, non-color overlap precedence, and non-blocking conflict animation (using React Native `Animated`, respecting reduced motion) for duplicate conflicts or cell-only invalid entries *(valid entries use accent color per Section 4.3; invalid entries take error precedence without `!` or blended selection colors, animate conflicting peers or cell-only invalid entries once via `Animated` with reduced-motion fallback, and UI tests are tracked in Workstream 12)*.
 - [x] Remove matching candidate notes from peer cells after valid entries; retain them after invalid entries.
 - [x] Add bounded Undo (last 10 actions), including mistakes and hints, without refunding hints; disable it during Auto Complete.
-- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 13)*.
+- [x] Implement the five-mistake default limit and its Settings override *(default 5-mistake limit and `gameStore` Settings override wiring are implemented; Settings UI toggle is in Workstream 7; UI/store tests in Workstream 12)*.
 - [x] Apply score starting at `0` with difficulty-scaled per-cell points, invalid-entry penalties, `0`-point score floor, and time-independent scoring.
 - [x] Pause the timer while the app is backgrounded.
-- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 13)*.
+- [x] Add Smart Hint, default 5-hint balance, hint earning/spending limits, auto-picking a solvable empty cell when no editable cell is selected, and a count badge on the Smart Hint button *(explanation detail & banner placement moved to TODO; SQLite persistence in Workstream 9; UI tests in Workstream 12)*.
 - [x] Connect controls and outcome screens to the game-session domain; keep rule validation, scoring, undo, hint, and progression decisions outside the UI *(controls, Smart Hint, Settings mistake-limit override, and basic `OutcomeNotice` are connected via `gameStore` without rule validation in UI; full win/loss outcome screens moved to Workstream 6)*.
 
 ### Exit criteria
 
 - [x] Gameplay controls and basic outcomes match Sections 4–5 of the design document *(full win/loss outcome screens moved to Workstream 6)*.
-- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 13; relaunch persistence in Workstream 9)*.
+- [x] Hints, score, mistakes, timer, and progress remain consistent through undo, loss, restart, and app backgrounding *(UI/store integration tests tracked in Workstream 12; relaunch persistence in Workstream 9)*.
 - [x] Valid alternate solutions still win; domain Auto Complete uses a compatible completion.
 
 ---
@@ -266,7 +266,7 @@
 
 ## Workstream 10 — Technique-gated puzzle generator & catalog
 
-**Status:** In progress  
+**Status:** Complete  
 **Depends on:** Workstream 2
 
 **Purpose:** Align `tools/puzzle-generator/` and the bundled catalog under `src/shared/data/catalog/` with [sudoku_generation_rules.md](./sudoku_generation_rules.md) before production launch (so real players do not have in-progress `v1_active_game` puzzle IDs invalidated by regeneration).
@@ -286,14 +286,14 @@
 - [x] Add optional `solutionCount?: number` to `SudokuPuzzle` in `src/domain/sudoku/types.ts` and emit `solutionCount: 1` in `tools/puzzle-generator/src/export.ts` (and verify it in `tools/puzzle-generator/src/verify.mjs`).
 - [x] Update domain checks (`enterValue`, `useSmartHint`, `isAutoCompleteEligible`, `finishAutoComplete`) to skip `findCompatibleCompletion` when `puzzle.solutionCount === 1` and `referenceSolution` is valid (falling back to `findCompatibleCompletion` otherwise).
 - [x] Backfill `solutionCount: 1` into the existing bundled catalog (`src/shared/data/catalog/<mode>.json`) and extra Daily/Tournament pools after verifying `countSolutions === 1`, preserving all puzzle IDs, `givens`, and ratings verbatim.
-- [ ] Add unit and catalog tests confirming `solutionCount === 1` is present across all 4,500 bundled puzzles and that invalid moves, Smart Hints, and Auto Complete skip `findCompatibleCompletion` on unique puzzles while still falling back on non-unique puzzles.
+- [x] Add unit and catalog tests confirming `solutionCount === 1` is present across all 4,500 bundled puzzles and that invalid moves, Smart Hints, and Auto Complete skip `findCompatibleCompletion` on unique puzzles while still falling back on non-unique puzzles.
 
 ### Exit criteria
 
 - [x] Every exported puzzle is uniquely solvable, meets the agreed symmetry and unit-clue rules, and matches its mode's required technique tier.
 - [x] Regenerated Classic catalog (4,500 puzzles) loads offline in the mobile app with updated tests and aligned docs passing.
 - [x] Separate Daily Challenge (100 puzzles) and Tournament (50 puzzles) pools are generated with zero overlap against the 4,500 Classic Mode puzzles.
-- [ ] Unique catalog puzzles carry `solutionCount: 1` and bypass `findCompatibleCompletion` backtracking during normal gameplay with tests passing.
+- [x] Unique catalog puzzles carry `solutionCount: 1` and bypass `findCompatibleCompletion` backtracking during normal gameplay with tests passing.
 
 ---
 
@@ -312,32 +312,14 @@
 
 - [x] Offline gameplay, bundled catalog loading, and hydrated end-to-end navigation flows work without network access.
 - [x] Sentry failure cannot block gameplay and telemetry excludes puzzle contents and player values.
-- [x] Phone portrait layout is verified across all integrated screens and outcome states *(automated render/layout checks complete; visual device check remains part of Workstream 12 release verification / dev build)*.
+- [x] Phone portrait layout is verified across all integrated screens and outcome states *(automated render/layout checks complete; visual device check remains part of Workstream 13 release verification / dev build)*.
 
 ---
 
-## Workstream 12 — Release checks
+## Workstream 12 — UI and integration tests
 
 **Status:** Not started  
-**Depends on:** Workstreams 9–11
-
-### Tasks
-
-- [ ] Use CodeRabbit to review implementation changes and resolve or document actionable findings.
-- [ ] Run the repository's lint (`npx expo lint`), typecheck (`npx tsc --noEmit`), formatting (`npm run format:check`), and `npx expo-doctor` checks; record their actual results.
-- [ ] Prepare and verify the EAS build configuration used for Version 1 distribution.
-
-### Exit criteria
-
-- [ ] Code review, lint, typecheck, formatting, and Expo config check outcomes are recorded truthfully.
-- [ ] EAS build configuration is verified for Version 1 distribution.
-
----
-
-## Workstream 13 — UI and integration tests
-
-**Status:** Not started  
-**Depends on:** Workstreams 3–12
+**Depends on:** Workstreams 3–11
 
 ### Tasks
 
@@ -350,6 +332,24 @@
 
 - [ ] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native`.
 - [ ] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals.
+
+---
+
+## Workstream 13 — Release checks
+
+**Status:** Not started  
+**Depends on:** Workstreams 9–12
+
+### Tasks
+
+- [ ] Use Antigravity to review implementation changes and resolve or document actionable findings.
+- [ ] Run the repository's lint (`npx expo lint`), typecheck (`npx tsc --noEmit`), formatting (`npm run format:check`), and `npx expo-doctor` checks; record their actual results.
+- [ ] Prepare and verify the EAS build configuration used for Version 1 distribution.
+
+### Exit criteria
+
+- [ ] Code review, lint, typecheck, formatting, and Expo config check outcomes are recorded truthfully.
+- [ ] EAS build configuration is verified for Version 1 distribution.
 
 ---
 
