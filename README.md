@@ -66,9 +66,11 @@ Build profiles are defined in [`eas.json`](./eas.json) with `"appVersionSource":
 | `preview` | Standalone QA / test builds on real devices | Internal | APK on Android; internal ad-hoc / registered devices on iOS |
 | `production` | App Store / Google Play release binaries | Store | `autoIncrement: true` (remote build numbers) |
 
-### Upload Size Optimization (`.easignore`)
+### Upload Size Optimization (`.easignore`) & Android APK Size
 
 [`.easignore`](./.easignore) overrides `.gitignore` for EAS uploads and excludes non-build paths (`.git`, `/docs`, `/prompts`, `/tools`, `/.agents`, `/.claude`, `/assets/brand`) so the cloud build archive stays small (~6 MB instead of 150+ MB).
+
+`expo-build-properties` in [`app.json`](./app.json) restricts Android `buildArchs` to `["arm64-v8a", "armeabi-v7a"]`, dropping `x86` and `x86_64` emulator `.so` libraries from universal APKs to roughly halve the APK size and speed up native builds. *(To target modern 64-bit devices only for an even smaller APK, set `buildArchs` to `["arm64-v8a"]`. Note: ARM-only APKs will not install on `x86_64` Android emulators. For Play Store `.aab` production builds, Google Play automatically delivers only the user's device ABI.)*
 
 > **Important:** Any asset imported in app code (`require(...)`) must live outside ignored directories (e.g., `assets/*.webp`, `assets/icon.png`, `assets/gold-cup.png`, `assets/audio/*.wav`).
 
