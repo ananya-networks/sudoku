@@ -69,7 +69,7 @@ export default function HomeRoute() {
       <View style={styles.greetingBlock}>
         <View style={styles.brandGreetingRow}>
           <View style={styles.brandGreetingLeft}>
-            <BrandLogoMark colors={theme} />
+            <BrandLogoMark themeId={themeId} />
             <Text style={[styles.heading, { color: theme.textPrimary }]}>{getGreeting()}</Text>
           </View>
           <SettingsIconButton colors={theme} onPress={() => router.push('/settings')} />

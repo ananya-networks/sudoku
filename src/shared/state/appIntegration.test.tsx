@@ -32,6 +32,16 @@ jest.mock('expo', () => ({
   isRunningInExpoGo: jest.fn(() => false),
 }));
 
+jest.mock('expo-audio', () => ({
+  setAudioModeAsync: jest.fn(async () => undefined),
+  useAudioPlayer: jest.fn((source: number) => ({
+    source,
+    volume: 1,
+    seekTo: jest.fn(async () => undefined),
+    play: jest.fn(),
+  })),
+}));
+
 jest.mock('expo-router', () => ({
   router: {
     push: (...args: unknown[]) => mockPush(...args),

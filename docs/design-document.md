@@ -25,7 +25,7 @@ This document defines the Version 1 product behavior, Sudoku rules, game-board e
 - Six named difficulty modes: Beginner, Easy, Medium, Hard, Expert, and Extreme.
 - A bundled, offline puzzle catalog; its allocation is defined in Section 3.5.2.
 - Player-facing scope is grouped into the four page requirements in Section 3.
-- A short congratulatory sound effect on puzzle wins, with a player setting to turn sound effects on or off *(`expo-audio` package/plugin and playback moved to TODO in [`plan.md`](./plan.md))*.
+- Local bundled gameplay sound effects (valid entry, mistake, Smart Hint, 9th-digit completion, puzzle win, and UI toggles), controlled by the global **Sound Effects** setting — specified in [`audio.md`](./audio.md) *(tracked in Workstream 13 of [`plan.md`](./plan.md))*.
 - Optional Sentry error/crash reporting. Telemetry must be best-effort, limited to diagnostics, and must not include puzzle contents or player-entered values.
 
 ### 2.2 Out of scope
@@ -70,7 +70,7 @@ This is the Version 1 plan-level feature inventory: four page requirements—Hom
 - Keep digits 1–9 visible in a single horizontal row on the keypad. Disable a digit once all nine correct occurrences are placed.
 - Show below each digit how many more correct occurrences the player needs to place. Count clues and valid player entries as placed; invalid entries do not reduce the count.
 - Support multiple themes. Keep interactive controls at least 48 points high where layout permits, keep text scalable, and distinguish selected/invalid overlap with more than color alone.
-- A win opens the congrats page, displays the completed puzzle's difficulty/level badge, Time, Score, Accuracy, Mistakes, and Hints Used without page animation, and plays a short congratulatory sound when sound effects are enabled and system audio policy allows it *(congratulatory sound and `expo-audio` playback moved to TODO in [`plan.md`](./plan.md))*. Provide a **Next Puzzle** primary action to immediately start the next unused puzzle in the same difficulty mode alongside the primary bottom tab navigation (`Home`, disabled `Explore`, and `Personal`).
+- A win opens the congrats page, displays the completed puzzle's difficulty/level badge, Time, Score, Accuracy, Mistakes, and Hints Used without page animation, and plays `puzzle_complete` when sound effects are enabled and system audio policy allows it — full SFX inventory and precedence rules live in [`audio.md`](./audio.md) *(tracked in Workstream 13 of [`plan.md`](./plan.md))*. Provide a **Next Puzzle** primary action to immediately start the next unused puzzle in the same difficulty mode alongside the primary bottom tab navigation (`Home`, disabled `Explore`, and `Personal`).
 - Reaching the enabled mistake limit ends the attempt and displays a Game Over popup over the game board showing Current Progress, an encouraging message, and **Restart**, **New Game**, and **Back to Home** actions.
 - Restart behavior follows Sections 4.2 and 4.7. Attempts that end in a loss or abandonment are not stored.
 
@@ -285,7 +285,7 @@ All scoring rules—including starting at `0`, difficulty-scaled points per vali
 
 - The device is the source of truth. Save and restore the active puzzle, settings (including mistake limit, sound effects, input mode, and theme), hint balance, game status, and per-mode puzzle progress locally.
 - Do not retain records for lost, abandoned, or won games. The active game is saved only while it is in progress. On relaunch, resuming an in-progress puzzle restores the board and resumes the timer without restoring a temporary Digit First keypad selection (`selectedDigit`) or in-memory undo history *(persisting the last 10 undo steps is tracked in TODO in [`plan.md`](./plan.md))*.
-- Persist the sound-effects setting locally and apply it to the congratulatory sound on wins.
+- Persist the sound-effects setting locally and apply it to all gameplay sound effects defined in [`audio.md`](./audio.md) (respecting device silent mode and mixing with other audio).
 - Uninstalling may erase local data. Do not add accounts, a backend, or cross-device sync.
 - Do not save lost or abandoned attempts or build a win-by-win results history.
 - Do not include puzzle contents or player-entered values in Sentry telemetry. Error reporting is optional and must not block play or require connectivity.

@@ -30,7 +30,8 @@
 | 10  | Technique-gated puzzle generator & catalog | 2          |
 | 11  | Integration                                | 3–10       |
 | 12  | UI and integration tests                   | 3–11       |
-| 13  | Release checks                             | 9–12       |
+| 13  | Sound effects and audio                    | 0, 5, 6, 7 |
+| 14  | Release checks                             | 9–13       |
 
 ---
 
@@ -45,7 +46,7 @@
 - [x] Add Expo Router and its required SDK-compatible peer packages using `npx expo install`; establish routes under `src/app/`.
 - [x] Keep domain modules and reusable UI outside route files.
 - [x] Establish the app shell for Home, Gameplay, Settings, and Profile.
-- *(Moved to TODO)* Install and configure `expo-audio` (`app.json` plugin and playback) when the Audio TODO is implemented (`expo-audio`, `react-native-reanimated`, and `react-native-worklets` removed).
+- *(Tracked in Workstream 13)* Install and configure `expo-audio` (`app.json` plugin and playback) per [`audio.md`](./audio.md) (`expo-audio`, `react-native-reanimated`, and `react-native-worklets` removed earlier).
 - [x] Add Expo SQLite through `npx expo install` and Zustand through npm; use SQLite for durable local data and Zustand for in-memory shared game/session state.
 - [x] Define the Version 1 SQLite schema for active game state, settings, hint balance, game status, and per-mode puzzle progress. Keep the schema at version 1 until production.
 - [x] Add Jest 30 with `jest-expo` and React Native Testing Library 14 or later as the unit/component test stack.
@@ -312,7 +313,7 @@
 
 - [x] Offline gameplay, bundled catalog loading, and hydrated end-to-end navigation flows work without network access.
 - [x] Sentry failure cannot block gameplay and telemetry excludes puzzle contents and player values.
-- [x] Phone portrait layout is verified across all integrated screens and outcome states *(automated render/layout checks complete; visual device check remains part of Workstream 13 release verification / dev build)*.
+- [x] Phone portrait layout is verified across all integrated screens and outcome states *(automated render/layout checks complete; visual device check remains part of Workstream 14 release verification / dev build)*.
 
 ---
 
@@ -326,19 +327,42 @@
 - [x] Add React Native Testing Library component and screen tests for Home (greeting, Continue card, Resume navigation, active-puzzle replacement confirmation, disabled Explore tab, and difficulty mode selection) *(`src/shared/state/homeRoute.test.tsx`, `src/shared/state/appIntegration.test.tsx`)*.
 - [x] Add UI and store integration tests for Game Board gameplay features (Cell First and Digit First input including clearing `selectedDigit` on the 9th valid digit, row/column/box peer highlights for selected cells, valid-cell same-digit highlights, Pencil notes, in-memory Auto Notes toggle, Erase, conflict/invalid feedback and `Animated` reduced-motion fallback, Smart Hint auto-selection, count badge, and earning/daily cap/balance limits, bounded Undo (last 10 actions), five-mistake limit and Settings override, and `AppState` background timer pause) *(`src/shared/ui/GameComponents.test.tsx`, `src/shared/state/gameRouteIntegration.test.tsx`, `src/shared/state/gameRouteExit.test.tsx`, `src/shared/state/gameStoreInput.test.ts`, `src/domain/sudoku/hints.test.ts`)*.
 - [x] Add UI and store tests for Settings, Profile / Personal Stats, and win/loss outcome screens (mistake-limit toggle, theme switching across Default, Midnight, Warm Cream, Sage, Rose, and Lavender, stats reconciliation, and congrats/loss flows) *(`src/shared/state/settingsRoute.test.tsx`, `src/shared/ui/SettingsComponents.test.tsx`, `src/shared/ui/ProfileComponents.test.tsx`, `src/shared/ui/WinOutcome.test.tsx`, `src/shared/ui/LostOutcome.test.tsx`, `src/shared/state/gameStoreStats.test.ts`)*.
-- [x] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state) *(`src/shared/data/persistence.test.ts`, `src/shared/state/gameRouteIntegration.test.tsx`, `src/shared/state/appIntegration.test.tsx`; uses `node:sqlite` in Jest, with real `expo-sqlite` device/web verification tracked under Workstream 13 and TODO Maestro E2E)*.
+- [x] Add integration tests for SQLite persistence and relaunch restoration (active puzzle, entries, notes, elapsed time, hint inventory, `v1_game_status`, and per-mode pool state) *(`src/shared/data/persistence.test.ts`, `src/shared/state/gameRouteIntegration.test.tsx`, `src/shared/state/appIntegration.test.tsx`; uses `node:sqlite` in Jest, with real `expo-sqlite` device/web verification tracked under Workstream 14 and TODO Maestro E2E)*.
 
 ### Exit criteria
 
 - [x] All UI, store, and persistence integration tests pass via `npm test` using `jest-expo` and `@testing-library/react-native` *(verified: 21/21 suites, 157/157 tests passed via `npm test -- --no-coverage --runInBand`, `npx tsc --noEmit` 0 errors, `npm run format:check` clean)*.
-- [x] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals. *(Real device/native SQLite/E2E verification tracked under TODO Maestro E2E and Workstream 13.)*
+- [x] User-visible interactions, edge cases, and non-color states are verified without relying on private component internals. *(Real device/native SQLite/E2E verification tracked under TODO Maestro E2E and Workstream 14.)*
 
 ---
 
-## Workstream 13 — Release checks
+## Workstream 13 — Sound effects and audio
 
-**Status:** Complete  
-**Depends on:** Workstreams 9–12
+**Status:** In progress  
+**Depends on:** Workstreams 0, 5, 6, and 7  
+**Specification:** [`audio.md`](./audio.md)
+
+### Tasks
+
+- [x] Install SDK-compatible `expo-audio` via `npx expo install expo-audio` and configure its `app.json` plugin with `microphonePermission: false`, `recordAudioAndroid: false`, `enableBackgroundPlayback: false`, and `enableBackgroundRecording: false`.
+- [x] Add normalized, bundled local audio assets under `assets/audio/` (target ≤ 250 KB total) for the 6 core effects (`place_valid`, `mistake`, `hint_used`, `digit_complete`, `puzzle_complete`, `ui_toggle`), with license notes in `assets/audio/README.md` *(mono 22.05 kHz 16-bit PCM `.wav`, 153.4 KB total; `cell_select`, `erase`, and `undo` removed; `place_valid`/`digit_complete`/`puzzle_complete` use Zen palette and `mistake` uses Warm Kalimba palette)*.
+- [x] Implement a centralized, non-blocking audio playback helper under `src/shared/audio/` using `useAudioPlayer` and SDK-matched `setAudioModeAsync` (`playsInSilentMode: false`, mix with other apps' audio, foreground-only via `AppState === 'active'`, `seekTo(0)` before replay, silent `try/catch` fallback).
+- [x] Wire gameplay triggers and precedence rules (`puzzle_complete` > `mistake` > `digit_complete` > `hint_used` > `place_valid`; no replay on remount/re-render) in the UI layer while keeping `src/domain/sudoku/*` audio-free and respecting the global **Sound Effects** toggle (`v1_settings.sound_effects_enabled`).
+- [x] Add Jest / RNTL tests with mocked `expo-audio` covering enabled/disabled toggle, event mapping, precedence, remount deduplication, background suppression, and playback-error safety *(`src/shared/audio/soundEffects.test.tsx` 6/6, `gameRouteExit.test.tsx` 4/4, `gameRouteIntegration.test.tsx` 4/4; `homeRoute.test.tsx` and `appIntegration.test.tsx` currently blocked by missing `assets/logo.webp`)*.
+- [ ] Verify audio behavior on real iOS and Android devices in a new dev/preview build (no microphone permission, iOS silent switch mutes effects, mixes with background music/podcasts, rapid-tap latency, interruptions).
+
+### Exit criteria
+
+- [x] Core sound effects (and any included optional effects) play once per action with correct precedence and zero impact on gameplay or persistence if playback fails *(verified in Jest with mocked `expo-audio`)*.
+- [x] Disabled **Sound Effects** setting, device silent mode, and backgrounded `AppState` suppress all playback; no microphone or background-audio permissions are added *(config & unit-tested; device check pending)*.
+- [ ] Automated Jest tests pass and real-device verification outcomes are recorded *(real-device verification pending; restore `assets/logo.webp` & `assets/icon.png` before running full suite/build)*.
+
+---
+
+## Workstream 14 — Release checks
+
+**Status:** Complete *(re-run `npx expo-doctor`, checks, and native build after Workstream 13 installs `expo-audio`)*  
+**Depends on:** Workstreams 9–13
 
 ### Tasks
 
@@ -364,7 +388,6 @@
 - [ ] **Streaks:** Implement consecutive win-streak milestones (3, 5, 10, and 20 wins, then every 10 wins thereafter without a maximum), per-mode `Best Win Streak`, and `Daily Streak` (Auto Complete wins count toward win streaks).
 - [ ] **Undo persistence:** Store the last 10 undo steps in the database (`v1_active_game`) so undo history survives app relaunch.
 - [ ] **Combo `bonusScore` persistence:** Persist `bonusScore` in `v1_active_game` alongside `score` so combo bonus points earned before an app relaunch are retained in the Win screen `+N PTS` / `Added to Score` breakdown rather than resetting to `0` on hydration.
-- [ ] **Win sound effect (`expo-audio`):** Re-install and configure the `expo-audio` plugin in `app.json`, specify and implement the short local congratulatory sound asset, playback trigger when a win occurs and sound effects are enabled, duplicate-trigger handling, failure/background behavior, and integration with the enabled-by-default Settings toggle.
 - [ ] **Maestro E2E UI testing:** Set up Maestro flows for critical on-device journeys (Home Continue/New Game confirmation, Game Board Cell First/Digit First play, pause/background timer resume, Smart Hint, Undo/Erase, Win/Game Over outcomes, Settings/theme persistence, Profile stats, and real `expo-sqlite` relaunch restoration) once a development build / simulator environment is ready.
 - [x] **Auto Complete board tap guard:** Updated `SudokuBoard9x9` `onCellPress`, `gameControl`, and `InputModeGroup` `onChange` in `GameRoute` to check `!controlsLocked` (`!paused && !isAutoCompleteRunning`) instead of `!paused`.
 - [x] **Win screen bottom navigation active state:** Omitted `activeHref="/"` on `BottomNavigation` in `WinOutcomeView` so the `Home` tab does not display a selected indicator while viewing `/game` win results.

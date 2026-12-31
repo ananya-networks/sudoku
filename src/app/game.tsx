@@ -18,6 +18,7 @@ import {
 import { LostOutcomeModal } from '../shared/ui/LostOutcome';
 import { WinOutcomeView } from '../shared/ui/WinOutcome';
 import { themes, spacing, type ThemeColors } from '../shared/theme/tokens';
+import { resolveMoveSoundEffect, useGameSoundEffects } from '../shared/audio/soundEffects';
 import { ELAPSED_PERSIST_INTERVAL_SECONDS, useGameStore } from '../shared/state/gameStore';
 
 function ConnectedGameStatus({
@@ -144,6 +145,7 @@ export default function GameRoute() {
   const restartActiveGame = useGameStore((state) => state.restartActiveGame);
   const abandonActiveGame = useGameStore((state) => state.abandonActiveGame);
   const abandonOutcomeSession = useGameStore((state) => state.abandonOutcomeSession);
+  const { playSound } = useGameSoundEffects(session);
   const theme = themes[themeId];
   const completion = session?.state.completion.status ?? 'in-progress';
   const activePuzzleId = session?.state.puzzle.id;
@@ -190,21 +192,30 @@ export default function GameRoute() {
 
   const handleCellPress = useCallback(
     (cell: CellPosition) => {
-      if (!controlsLocked) tapCell(cell);
+      if (controlsLocked) return;
+      const prev = useGameStore.getState();
+      tapCell(cell);
+      const sound = resolveMoveSoundEffect(prev, useGameStore.getState(), false);
+      if (sound) playSound(sound);
     },
-    [controlsLocked, tapCell],
+    [controlsLocked, tapCell, playSound],
   );
 
   const handleDigitPress = useCallback(
     (digit: number) => {
-      if (!controlsLocked) tapDigit(digit);
+      if (controlsLocked) return;
+      const prev = useGameStore.getState();
+      tapDigit(digit);
+      const sound = resolveMoveSoundEffect(prev, useGameStore.getState(), false);
+      if (sound) playSound(sound);
     },
-    [controlsLocked, tapDigit],
+    [controlsLocked, tapDigit, playSound],
   );
 
   const handleTogglePause = useCallback(() => {
+    playSound('ui_toggle');
     setPausedPuzzleId((current) => (current === activePuzzleId ? null : (activePuzzleId ?? null)));
-  }, [activePuzzleId]);
+  }, [activePuzzleId, playSound]);
 
   if (!session) {
     return (
@@ -222,9 +233,11 @@ export default function GameRoute() {
     switch (action) {
       case 'pencil':
         togglePencil();
+        playSound('ui_toggle');
         break;
       case 'auto-notes':
         autoNotes();
+        playSound('ui_toggle');
         break;
       case 'erase':
         eraseSelected();
@@ -232,9 +245,13 @@ export default function GameRoute() {
       case 'undo':
         undo();
         break;
-      case 'smart-hint':
+      case 'smart-hint': {
+        const prev = useGameStore.getState();
         smartHint();
+        const sound = resolveMoveSoundEffect(prev, useGameStore.getState(), true);
+        if (sound) playSound(sound);
         break;
+      }
     }
   };
 
@@ -321,7 +338,14 @@ export default function GameRoute() {
               onTogglePause={handleTogglePause}
             />
             {paused ? (
-              <GamePausedOverlay boardWidth={boardWidth} colors={theme} onResume={() => setPausedPuzzleId(null)} />
+              <GamePausedOverlay
+                boardWidth={boardWidth}
+                colors={theme}
+                onResume={() => {
+                  playSound('ui_toggle');
+                  setPausedPuzzleId(null);
+                }}
+              />
             ) : width < 288 ? (
               <ScrollView
                 horizontal
@@ -353,7 +377,10 @@ export default function GameRoute() {
               colors={theme}
               disabled={controlsLocked}
               onChange={(nextMode) => {
-                if (!controlsLocked) setInputMode(nextMode);
+                if (!controlsLocked) {
+                  if (nextMode !== inputMode) playSound('ui_toggle');
+                  setInputMode(nextMode);
+                }
               }}
             />
             <View style={styles.keypadWrap}>

@@ -20,6 +20,16 @@ const mockDismissTo = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 
+jest.mock('expo-audio', () => ({
+  setAudioModeAsync: jest.fn(async () => undefined),
+  useAudioPlayer: jest.fn((source: number) => ({
+    source,
+    volume: 1,
+    seekTo: jest.fn(async () => undefined),
+    play: jest.fn(),
+  })),
+}));
+
 jest.mock('expo-router', () => ({
   router: {
     dismissTo: (...args: unknown[]) => mockDismissTo(...args),

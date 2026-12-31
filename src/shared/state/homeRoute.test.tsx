@@ -6,6 +6,7 @@ import { createDifficultyProgress } from '../../domain/sudoku/progression';
 import { createGameSession, enterValue } from '../../domain/sudoku/session';
 import { createInitialGameStatusByMode } from '../../domain/sudoku/status';
 import { DIFFICULTY_MODES, type DifficultyMode, type GridGeometry, type SudokuPuzzle } from '../../domain/sudoku/types';
+import { themes, type ThemeId } from '../theme/tokens';
 import { setPersistenceRepository, useGameStore } from './gameStore';
 
 const mockPush = jest.fn();
@@ -22,6 +23,13 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   usePathname: () => '/',
 }));
+
+jest.mock('../../../assets/default.webp', () => 'default.webp');
+jest.mock('../../../assets/midnight.webp', () => 'midnight.webp');
+jest.mock('../../../assets/warm-cream.webp', () => 'warm-cream.webp');
+jest.mock('../../../assets/sage.webp', () => 'sage.webp');
+jest.mock('../../../assets/rose.webp', () => 'rose.webp');
+jest.mock('../../../assets/lavender.webp', () => 'lavender.webp');
 
 const geometry4: GridGeometry = { size: 4, box: { rows: 2, columns: 2 } };
 const activePuzzle: SudokuPuzzle = {
@@ -149,5 +157,12 @@ describe('HomeRoute screen behavior', () => {
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: '/game', params: expect.objectContaining({ mode: 'easy' }) }),
     );
+  });
+
+  it.each(Object.keys(themes) as ThemeId[])('renders the matching logo asset for %s theme', async (themeId) => {
+    useGameStore.setState({ theme: themeId });
+    await render(<HomeRoute />);
+
+    expect(screen.getByLabelText('Sudoku logo').props.source).toBe(`${themeId}.webp`);
   });
 });

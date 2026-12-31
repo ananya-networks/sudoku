@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { Brain, CircleDot, Flame, PlayIcon, Smile, Sprout, Zap, type LucideIcon } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { DifficultyMode } from '../../domain/sudoku/types';
-import type { ThemeColors } from '../theme/tokens';
+import type { ThemeColors, ThemeId } from '../theme/tokens';
 import { borderWidths, radii, shadows, sizes, spacing, typography } from '../theme/tokens';
 
 const difficultyLabels: Record<DifficultyMode, string> = {
@@ -23,26 +23,29 @@ const difficultyIcons: Record<DifficultyMode, LucideIcon> = {
   extreme: Zap,
 };
 
-const logoGridIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+const brandLogoImages: Record<ThemeId, ImageSourcePropType> = {
+  default: require('../../../assets/default.webp'),
+  midnight: require('../../../assets/midnight.webp'),
+  'warm-cream': require('../../../assets/warm-cream.webp'),
+  sage: require('../../../assets/sage.webp'),
+  rose: require('../../../assets/rose.webp'),
+  lavender: require('../../../assets/lavender.webp'),
+};
 
-export function BrandLogoMark({ colors }: { colors: ThemeColors }) {
+interface BrandLogoMarkProps {
+  themeId: ThemeId;
+}
+
+export function BrandLogoMark({ themeId }: BrandLogoMarkProps) {
   return (
-    <View style={styles.logoMark} accessibilityLabel="Sudoku logo">
-      {logoGridIndices.map((index) => {
-        const isDiagonal = index === 0 || index === 4 || index === 8;
-        return (
-          <View
-            key={index}
-            style={[
-              styles.logoCell,
-              isDiagonal
-                ? { backgroundColor: colors.accent }
-                : { borderWidth: borderWidths.medium, borderColor: colors.boxLine },
-            ]}
-          />
-        );
-      })}
-    </View>
+    <Image
+      source={brandLogoImages[themeId]}
+      style={styles.logoMark}
+      resizeMode="contain"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="Sudoku logo"
+    />
   );
 }
 
@@ -152,18 +155,8 @@ export function DifficultyModeCard({ colors, mode, level, selected, onPress }: D
 
 const styles = StyleSheet.create({
   logoMark: {
-    width: 34,
-    height: 34,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xxs,
-    alignContent: 'center',
-    justifyContent: 'center',
-  },
-  logoCell: {
-    width: 9.5,
-    height: 9.5,
-    borderRadius: spacing.xxs,
+    width: 40,
+    height: 40,
   },
   card: {
     flexDirection: 'row',
