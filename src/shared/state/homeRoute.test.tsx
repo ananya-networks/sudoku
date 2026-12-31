@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import HomeRoute from '../../app/index';
 import { createHintInventory } from '../../domain/sudoku/hints';
@@ -6,10 +6,12 @@ import { createDifficultyProgress } from '../../domain/sudoku/progression';
 import { createGameSession, enterValue } from '../../domain/sudoku/session';
 import { createInitialGameStatusByMode } from '../../domain/sudoku/status';
 import { DIFFICULTY_MODES, type DifficultyMode, type GridGeometry, type SudokuPuzzle } from '../../domain/sudoku/types';
+import { getRandomQuote, INSPIRATIONAL_QUOTES } from '../data/quotes';
 import { themes, type ThemeId } from '../theme/tokens';
 import { setPersistenceRepository, useGameStore } from './gameStore';
 
 const mockPush = jest.fn();
+let mockFocusCallback: (() => void | (() => void)) | null = null;
 
 jest.mock('expo-router', () => ({
   router: {
@@ -18,6 +20,7 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
+    mockFocusCallback = callback;
     React.useEffect(() => callback(), [callback]);
   },
   useIsFocused: () => true,
@@ -87,7 +90,7 @@ describe('HomeRoute screen behavior', () => {
     await render(<HomeRoute />);
 
     expect(screen.getByText('Good morning')).toBeTruthy();
-    expect(screen.getByText('A little focus goes a long way.')).toBeTruthy();
+    expect(INSPIRATIONAL_QUOTES.some((candidate) => screen.queryByText(candidate) !== null)).toBe(true);
     expect(screen.queryByText('CONTINUE PUZZLE')).toBeNull();
     expect(screen.getByLabelText('Explore').props.accessibilityState).toEqual({ disabled: true });
 
@@ -164,5 +167,26 @@ describe('HomeRoute screen behavior', () => {
     await render(<HomeRoute />);
 
     expect(screen.getByLabelText('Sudoku logo').props.source).toBe(`${themeId}.webp`);
+  });
+
+  it('picks a fresh random inspirational quote each time the user navigates back to Home', async () => {
+    const randomSpy = jest.spyOn(Math, 'random');
+    randomSpy.mockReturnValueOnce(0).mockReturnValueOnce(0);
+
+    await render(<HomeRoute />);
+    const firstQuote = INSPIRATIONAL_QUOTES[0]!;
+    expect(screen.getByText(firstQuote)).toBeTruthy();
+
+    // Even when Math.random returns 0 again, excluding the previous quote selects the next quote.
+    await act(async () => {
+      mockFocusCallback?.();
+    });
+    const secondQuote = INSPIRATIONAL_QUOTES[1]!;
+    expect(secondQuote).not.toBe(firstQuote);
+    expect(screen.getByText(secondQuote)).toBeTruthy();
+
+    expect(INSPIRATIONAL_QUOTES).toHaveLength(58);
+    expect(getRandomQuote(firstQuote)).not.toBe(firstQuote);
+    expect(INSPIRATIONAL_QUOTES).toContain(getRandomQuote());
   });
 });

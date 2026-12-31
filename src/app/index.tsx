@@ -6,6 +6,7 @@ import { BottomNavigation } from '../shared/ui/BottomNavigation';
 import { BrandLogoMark, ContinuePuzzleCard, DifficultyModeCard } from '../shared/ui/HomeComponents';
 import { SettingsIconButton } from '../shared/ui/SettingsComponents';
 import { DIFFICULTY_MODES, type DifficultyMode } from '../domain/sudoku/types';
+import { getRandomQuote } from '../shared/data/quotes';
 import { useGameStore } from '../shared/state/gameStore';
 import { themes, spacing, typography } from '../shared/theme/tokens';
 
@@ -24,6 +25,8 @@ export default function HomeRoute() {
   const theme = themes[themeId];
   const [displayedSession, setDisplayedSession] = useState(activeSession);
   const [displayedLevels, setDisplayedLevels] = useState(levelsByMode);
+  const [quote, setQuote] = useState(() => getRandomQuote());
+  const hasMountedRef = useRef(false);
   const leavingForNewGameRef = useRef(false);
 
   useFocusEffect(
@@ -32,6 +35,11 @@ export default function HomeRoute() {
       const currentState = useGameStore.getState();
       setDisplayedSession(currentState.activeSession);
       setDisplayedLevels(currentState.levelsByMode);
+      if (hasMountedRef.current) {
+        setQuote((previous) => getRandomQuote(previous));
+      } else {
+        hasMountedRef.current = true;
+      }
     }, []),
   );
 
@@ -81,7 +89,7 @@ export default function HomeRoute() {
           </View>
           <SettingsIconButton colors={theme} onPress={() => router.push('/settings')} />
         </View>
-        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>A little focus goes a long way.</Text>
+        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{quote}</Text>
       </View>
 
       <View style={styles.bottomSection}>
