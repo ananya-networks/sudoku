@@ -157,6 +157,7 @@ const styles = StyleSheet.create({
   logoMark: {
     width: 40,
     height: 40,
+    flexShrink: 0,
   },
   card: {
     flexDirection: 'row',
