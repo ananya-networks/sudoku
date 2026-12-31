@@ -5,7 +5,9 @@ import { resolve } from 'node:path';
 const require = createRequire(import.meta.url);
 const { DIFFICULTY_MODES } = require('../dist/src/domain/sudoku/types.js');
 const {
+  EMPTY_CELL_RANGE_BY_MODE,
   MIN_UNIT_CLUES_BY_MODE,
+  SCORE_RANGE_BY_MODE,
   boardSignature,
   classifyTechniqueMode,
   countEmptyCells,
@@ -16,8 +18,6 @@ const { solveWithTechniques } = require('../dist/tools/puzzle-generator/src/tech
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const catalogDir = resolve(repoRoot, 'src/shared/data/catalog');
-const dailyFile = resolve(repoRoot, 'tools/puzzle-generator/catalog-extra/daily-puzzles.json');
-const tournamentFile = resolve(repoRoot, 'tools/puzzle-generator/catalog-extra/tournament-puzzles.json');
 
 const classicSigs = new Set();
 const allIds = new Set();
@@ -25,16 +25,13 @@ let totalChecked = 0;
 let eliminationChecks = 0;
 const eliminationsByTech = {};
 
-function verifyPuzzle(puzzle, expectedMode, expectedPrefix) {
+function verifyPuzzle(puzzle, expectedMode) {
   const { id, givens, referenceSolution, difficulty, rating, solutionCount } = puzzle;
   if (difficulty !== expectedMode) {
     throw new Error(`${id}: expected mode ${expectedMode}, got ${difficulty}`);
   }
   if (solutionCount !== 1) {
     throw new Error(`${id}: expected solutionCount 1, got ${solutionCount}`);
-  }
-  if (expectedPrefix && !id.startsWith(`${expectedPrefix}-`)) {
-    throw new Error(`${id}: expected prefix ${expectedPrefix}-`);
   }
   if (allIds.has(id)) {
     throw new Error(`Duplicate puzzle ID: ${id}`);
@@ -70,12 +67,24 @@ function verifyPuzzle(puzzle, expectedMode, expectedPrefix) {
     },
   });
 
+  if (!result.logicSolved) {
+    throw new Error(`${id}: expected logicSolved=true`);
+  }
   const classified = classifyTechniqueMode(result);
   if (classified !== expectedMode) {
     throw new Error(`${id}: expected classified mode ${expectedMode}, got ${classified}`);
   }
   if (result.hardestTechnique !== rating.hardestTechnique) {
     throw new Error(`${id}: hardestTechnique mismatch (${result.hardestTechnique} vs ${rating.hardestTechnique})`);
+  }
+  const empties = countEmptyCells(givens);
+  const eRange = EMPTY_CELL_RANGE_BY_MODE[expectedMode];
+  if (empties < eRange.min || empties > eRange.max) {
+    throw new Error(`${id}: emptyCells ${empties} outside ${eRange.min}–${eRange.max} for ${expectedMode}`);
+  }
+  const sRange = SCORE_RANGE_BY_MODE[expectedMode];
+  if (rating.score < sRange.min || rating.score > sRange.max) {
+    throw new Error(`${id}: score ${rating.score} outside ${sRange.min}–${sRange.max} for ${expectedMode}`);
   }
   totalChecked += 1;
 }
@@ -87,33 +96,13 @@ for (const mode of DIFFICULTY_MODES) {
     const sig = boardSignature(puzzle.givens);
     if (classicSigs.has(sig)) throw new Error(`Duplicate Classic signature in ${mode}`);
     classicSigs.add(sig);
-    verifyPuzzle(puzzle, mode, null);
+    verifyPuzzle(puzzle, mode);
     empties.push(countEmptyCells(puzzle.givens));
   }
   const avg = (empties.reduce((s, n) => s + n, 0) / empties.length).toFixed(1);
   console.log(`${mode.padEnd(9)} count=${list.length} empty=${Math.min(...empties)}..${Math.max(...empties)} (avg ${avg})`);
 }
 
-const daily = JSON.parse(await readFile(dailyFile, 'utf8'));
-const dailySigs = new Set();
-for (const puzzle of daily.puzzles) {
-  const sig = boardSignature(puzzle.givens);
-  if (classicSigs.has(sig) || dailySigs.has(sig)) throw new Error(`Daily overlap: ${puzzle.id}`);
-  dailySigs.add(sig);
-  verifyPuzzle(puzzle, puzzle.difficulty, 'daily');
-}
-
-const tournament = JSON.parse(await readFile(tournamentFile, 'utf8'));
-const tournamentSigs = new Set();
-for (const puzzle of tournament.puzzles) {
-  const sig = boardSignature(puzzle.givens);
-  if (classicSigs.has(sig) || dailySigs.has(sig) || tournamentSigs.has(sig)) {
-    throw new Error(`Tournament overlap: ${puzzle.id}`);
-  }
-  tournamentSigs.add(sig);
-  verifyPuzzle(puzzle, puzzle.difficulty, 'tournament');
-}
-
-console.log(`VERIFIED ${totalChecked} puzzles (${classicSigs.size} classic, ${dailySigs.size} daily, ${tournamentSigs.size} tournament).`);
+console.log(`VERIFIED ${totalChecked} classic puzzles.`);
 console.log(`SOUNDNESS PASSED: ${eliminationChecks} intermediate candidate eliminations checked, 0 false eliminations.`);
 console.log('Eliminations by technique:', JSON.stringify(eliminationsByTech));

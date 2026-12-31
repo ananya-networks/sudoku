@@ -32,12 +32,12 @@ techniqueScore = Σ (technique weight × number of times applied)
 | Naked Triple | 7 | Hard |
 | Hidden Pair | 8 | Hard |
 | Hidden Triple | 9 | Hard |
-| X-Wing | 10 | Hard |
+| X-Wing | 10 | Expert |
 | Skyscraper | 11 | Expert |
-| Swordfish | 12 | Expert |
+| Swordfish | 12 | Extreme |
 | XY-Wing | 13 | Expert |
 | XYZ-Wing | 14 | Extreme |
-| Unique Rectangle (Type 1) | 14 | Extreme |
+| Unique Rectangle (Type 1) | 14 | Expert |
 | Jellyfish | 16 | Extreme |
 | W-Wing | 16 | Extreme |
 
@@ -53,16 +53,15 @@ The uniqueness checker uses a recursive solver that selects an empty cell with t
 
 The checker stops after finding two solutions. A catalog puzzle is accepted only when it finds exactly one.
 
-The technique solver applies the 17 canonical techniques in the exact table order above. The `techniques` array stores each technique ID once, in its first-use order. `hardestTechnique` is the highest-ranked technique used from that ordered list. If the technique solver stalls, `logicSolved` is `false` in generator diagnostics; the puzzle is still proven uniquely solvable and routed to **Extreme** (fallback representation for Nishio, AIC, and Forcing Chains).
+The technique solver applies the 17 canonical techniques in the exact table order above. The `techniques` array stores each technique ID once, in its first-use order. `hardestTechnique` is the highest-ranked technique used from that ordered list. All Classic Mode puzzles must satisfy `logicSolved === true`; stalled boards (including step-0 stalls where no canonical technique applies) are discarded by the generator.
 
 ## Difficulty modes and interpretation
 
 Every generated puzzle has **180° rotational symmetry** and **exactly one unique solution**. Beginner and Easy puzzles also require at least **2 clues in every row, column, and 3×3 box**.
 
-Difficulty modes are assigned by **technique tier** (not fixed blank counts), with soft upper empty-cell caps under `--relax-ranges` (`Beginner: 30–36`, `Easy: <=43`, `Medium: <=49`, `Hard: <=54`, `Expert: <=57`, `Extreme: <=61`) so visual density progresses smoothly:
-- **Beginner–Expert:** require `logicSolved === true` and match `hardestTechnique` to the tier in the table above.
-- **Extreme:** accepts `logicSolved === true` puzzles needing `xyz-wing` / `unique-rectangle` / `jellyfish` / `w-wing`, as well as uniquely solvable puzzles with `logicSolved === false`.
+Difficulty modes are assigned by **technique tier** and bounded by strict empty-cell and score ranges (`Beginner: 30–36 / 180–400`, `Easy: 30–43 / 550–1,200`, `Medium: 36–49 / 1,150–2,600`, `Hard: 44–51 / 1,800–3,300`, `Expert: 47–54 / 2,600–4,800`, `Extreme: 50–57 / 3,500–7,500`) so difficulty climbs smoothly without excessive overlap:
+- **All six modes (Beginner–Extreme):** require `logicSolved === true`, a matching `hardestTechnique` tier, and an empty count and score within the mode's configured bounds.
 
-Classic Mode stores **750 puzzles per mode (4,500 total)** under `src/shared/data/catalog/`. Separate excluded pools for **Daily Challenge (100 puzzles)** and **Tournament (50 puzzles)** are generated outside the mobile bundle under `tools/puzzle-generator/catalog-extra/`. See [`sudoku_generation_rules.md`](./sudoku_generation_rules.md) for the current catalog breakdown.
+Classic Mode stores **750 puzzles per mode (4,500 total)** under `src/shared/data/catalog/`. See [`sudoku_generation_rules.md`](./sudoku_generation_rules.md) for the current catalog breakdown.
 
 The score is a repeatable generator estimate, not a predicted solving time. The exported mobile catalog keeps `rating.score`, `rating.techniques`, `rating.hardestTechnique`, and `solutionCount: 1`; detailed diagnostics such as candidate counts, individual technique counts, logic-solver completion, search-node count, and branch depth stay in the generator.

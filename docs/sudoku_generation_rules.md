@@ -6,16 +6,16 @@ The number of empty cells in a standard 9x9 Sudoku puzzle (81 total cells) gives
 
 ## Difficulty Modes: Empty Cells & Required Techniques
 
-*Note: Cell counts vary slightly across different Sudoku apps and websites; the ranges below reflect typical industry standards. In Version 1, `tools/puzzle-generator/` gates modes primarily by solved technique tier (with `--relax-ranges` enabled by default when regenerating the 750-per-mode symmetric catalog) so empty-cell counts serve as guidance rather than hard cutoffs.*
+*Note: Strict mode enforcement is enabled by default in `tools/puzzle-generator/` (both `generator.ts` and `rating.ts` reject `logicSolved === false` and enforce per-mode empty-cell and score ranges).*
 
-| Difficulty Mode | Empty Cells (out of 81) | Given Clues | Solving Techniques Required |
-| :--- | :--- | :--- | :--- |
-| **Beginner** | ~30 – 36 | 45 – 51 | **Full House / Last Digit** (only one empty cell in a row, column, or 3x3 box), **Naked Singles** (a cell has only one possible number left). |
-| **Easy** | ~36 – 43 | 38 – 45 | Beginner rules + **Hidden Singles** (a number can only go in one specific cell within a row, column, or box, even if that cell has other candidates). |
-| **Medium** | ~43 – 49 | 32 – 38 | Easy rules + **Locked Candidates** (Pointing Pairs/Box-Line Reduction) and **Naked Pairs** (two cells share the exact same two candidates). |
-| **Hard** | ~48 – 54 | 27 – 33 | Medium rules + **Naked Triples**, **Hidden Pairs/Triples**, and basic **X-Wing**. |
-| **Expert** | ~52 – 57 | 24 – 29 | Hard rules + **Skyscraper**, **Swordfish**, and **XY-Wing (Y-Wing)**. |
-| **Extreme** | ~55 – 61 | 20 – 26 | Expert rules + **XYZ-Wing**, **Unique Rectangles**, **Jellyfish**, **W-Wing**, **Alternating Inference Chains (AIC)**, **Forcing Chains**, or **Nishio** (trial and error/bifurcation). |
+| Difficulty Mode | Empty Cells (out of 81) | Given Clues | Score Range | Solving Techniques Required |
+| :--- | :--- | :--- | :--- | :--- |
+| **Beginner** | `30 – 36` | `45 – 51` | `180 – 400` | **Full House / Last Digit**, **Naked Singles** (cell has only one possible number left). |
+| **Easy** | `30 – 43` | `38 – 51` | `550 – 1,200` | Beginner rules + **Hidden Singles** (number can only go in one cell within a row, column, or box). |
+| **Medium** | `36 – 49` | `32 – 45` | `1,150 – 2,600` | Easy rules + **Locked Candidates** (Pointing/Claiming) and **Naked Pairs**. |
+| **Hard** | `44 – 51` | `30 – 37` | `1,800 – 3,300` | Medium rules + **Naked Triples**, **Hidden Pairs**, and **Hidden Triples**. |
+| **Expert** | `47 – 54` | `27 – 34` | `2,600 – 4,800` | Hard rules + **X-Wing**, **Skyscraper**, **XY-Wing**, and **Unique Rectangle (Type 1)**. |
+| **Extreme** | `50 – 57` | `24 – 31` | `3,500 – 7,500` | Expert rules + **W-Wing**, **XYZ-Wing**, **Swordfish**, and **Jellyfish** (`logicSolved: true` only). |
 
 ---
 
@@ -33,7 +33,7 @@ To build a reliable Sudoku generator, simply removing random cells won't guarant
 Write a rule-based human solver (separate from your backtracking solver) that tries techniques in order of difficulty—from *Naked Singles* up to *Forcing Chains*.
 * **Beginner / Easy:** The puzzle is valid for this mode only if your human solver can finish it **using only Singles** (no pairs, triples, or wings required).
 * **Medium:** The puzzle must require **at least one** Locked Candidate (Pointing/Claiming) or Naked Pair to solve, and must not require anything harder.
-* **Hard / Expert / Extreme:** The generator keeps removing cells until the puzzle **cannot** be solved by lower-tier techniques and strictly forces the player to use that mode's signature logic (e.g., Naked Triple / Hidden Pair / X-Wing for Hard; Skyscraper / Swordfish / XY-Wing for Expert; XYZ-Wing / Unique Rectangle / W-Wing / Jellyfish / chains for Extreme).
+* **Hard / Expert / Extreme:** The generator keeps removing cells until the puzzle **cannot** be solved by lower-tier techniques and strictly forces the player to use that mode's signature logic (e.g., Naked Triple / Hidden Pair / Hidden Triple for Hard; X-Wing / Skyscraper / XY-Wing / Unique Rectangle for Expert; W-Wing / XYZ-Wing / Swordfish / Jellyfish for Extreme). **Stalled puzzles (`logicSolved: false`) are discarded** across all modes, including Extreme.
 
 ### 3. Apply Symmetry (Visual Quality)
 * Most high-quality Sudoku generators remove cells in **180-degree rotational symmetry** (if you remove cell `(r, c)`, you also remove `(8-r, 8-c)`).
@@ -59,35 +59,47 @@ The offline solver in `tools/puzzle-generator/src/techniques.ts` applies these *
 | Naked Triple | `naked-triple` | Hard |
 | Hidden Pair | `hidden-pair` | Hard |
 | Hidden Triple | `hidden-triple` | Hard |
-| X-Wing | `x-wing` | Hard |
+| X-Wing | `x-wing` | Expert |
 | Skyscraper | `skyscraper` | Expert |
-| Swordfish | `swordfish` | Expert |
+| Swordfish | `swordfish` | Extreme |
 | XY-Wing | `xy-wing` | Expert |
 | XYZ-Wing | `xyz-wing` | Extreme |
-| Unique Rectangle (Type 1) | `unique-rectangle` | Extreme |
+| Unique Rectangle (Type 1) | `unique-rectangle` | Expert |
 | Jellyfish | `jellyfish` | Extreme |
 | W-Wing | `w-wing` | Extreme |
 
 ---
 
+## Technique Caps (750-Puzzle Bank)
+
+Configured in `TECHNIQUE_CAPS_AT_750` inside `tools/puzzle-generator/src/generator.ts` to prevent repetition:
+
+- **Hard (`750`):** `naked-triple` `410` (~55%), `hidden-pair` `265` (~35%), `hidden-triple` `75` (~10%)
+- **Expert (`750`):** `x-wing` `265` (~35%), `skyscraper` `225` (30%, lowered from 55%), `xy-wing` `190` (~25%), `unique-rectangle` `75` (~10%)
+- **Extreme (`750`, `logicSolved: true` only):** `w-wing` `320` (scaled from 35%), `xyz-wing` `270` (scaled from 30%), `swordfish` `160` (scaled from 20%), `jellyfish` `15` (≤ 2% hard cap)
+
+*Note: During the 2026-12-31 migration/backfill from the previous catalog, strict `logicSolved: true`, empty-cell ranges, score ranges, and hard caps on `hidden-triple` (`75`), `x-wing` (`265`), `skyscraper` (`225`), `xy-wing` (`190`), `unique-rectangle` (`75`), `swordfish` (`160`), and `jellyfish` (`15`) were enforced while rare caps (`naked-triple`, `hidden-pair`, `w-wing`, `xyz-wing`) were relaxed so all 4,500 puzzles completed cleanly.*
+
+---
+
 ## Current Classic Catalog Breakdown
 
-Latest regeneration (`--count 750 --seed 20261217 --relax-ranges`, verified with `tools/puzzle-generator/src/verify.mjs`): **4,500 Classic puzzles** (`solutionCount: 1`), plus **100 Daily Challenge** and **50 Tournament** puzzles in `tools/puzzle-generator/catalog-extra/`. Soundness check passed: **24,024** intermediate candidate eliminations checked, **0** false eliminations.
+Latest migration & backfill (verified with `tools/puzzle-generator/src/verify.mjs`, manifest seeds `[20261217, 20261231, 20271231]`): **4,500 Classic puzzles** (`solutionCount: 1`, `logicSolved: true` across all 6 modes). Soundness check passed: **25,660** intermediate candidate eliminations checked, **0** false eliminations.
 
-| Mode | Count | Empty Range *(Avg)* | Score Range | Hardest Technique Breakdown |
-| :--- | ---: | :--- | :--- | :--- |
-| **Beginner** | `750` | `30–36` *(33.2)* | `187–367` | `naked-single`: 750 |
-| **Easy** | `750` | `30–43` *(41.2)* | `587–1,157` | `hidden-single`: 750 |
-| **Medium** | `750` | `36–49` *(47.7)* | `1,174–3,051` | `pointing`: 494, `naked-pair`: 143, `claiming`: 113 |
-| **Hard** | `750` | `40–54` *(51.7)* | `1,671–3,967` | `naked-triple`: 487, `x-wing`: 172, `hidden-pair`: 73, `hidden-triple`: 18 |
-| **Expert** | `750` | `37–57` *(51.3)* | `2,259–5,791` | `skyscraper`: 413 *(55% cap)*, `xy-wing`: 334, `swordfish`: 3 |
-| **Extreme** | `750` | `41–57` *(52.4)* | `3,038–8,104` | `205` fully solved by logic, `545` stalled (`logicSolved: false`); top tags reached include `w-wing`: 229, `unique-rectangle`: 70, `xyz-wing`: 68, `jellyfish`: 1 *(others stalled earlier at lower-tier tags)* |
+| Mode | Count | Empty Range *(Avg)* | Score Range *(Median)* | Logic-Solved | Hardest Technique Breakdown |
+| :--- | ---: | :--- | :--- | ---: | :--- |
+| **Beginner** | `750` | `30–36` *(33.2)* | `187–367` *(262)* | `750` | `naked-single`: 750 |
+| **Easy** | `750` | `30–43` *(41.2)* | `587–1,157` *(782)* | `750` | `hidden-single`: 750 |
+| **Medium** | `750` | `36–49` *(47.7)* | `1,174–2,331` *(1,450)* | `750` | `pointing`: 494, `naked-pair`: 142, `claiming`: 114 |
+| **Hard** | `750` | `44–51` *(49.9)* | `1,810–3,278` *(2,107.5)* | `750` | `naked-triple`: 635, `hidden-pair`: 102, `hidden-triple`: 13 |
+| **Expert** | `750` | `47–54` *(51.7)* | `2,600–4,623` *(2,805.5)* | `750` | `x-wing`: 260, `skyscraper`: 225, `xy-wing`: 190, `unique-rectangle`: 75 |
+| **Extreme** | `750` | `50–57` *(52.8)* | `3,500–6,654` *(3,779.5)* | `750` | `w-wing`: 615, `xyz-wing`: 123, `swordfish`: 12 |
 
 ---
 
 ## TODO — Heavy / Fallback Techniques
 
-These advanced techniques are not yet implemented; until implemented, puzzles where the logical solver stalls (while still passing uniqueness) can be classified via fallback (`logicSolved === false`):
+These advanced techniques are not yet implemented. The Classic catalog currently rejects stalled puzzles (`logicSolved === false`); adding these techniques later will enable even harder fully logic-solved Extreme puzzles:
 
 * [ ] **2-String Kite:** Single-digit strong-link pattern not yet implemented.
 * [ ] **XY-Chain:** Multi-cell bivalue chain not yet implemented.

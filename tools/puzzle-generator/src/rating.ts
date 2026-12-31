@@ -4,13 +4,15 @@ import type { DifficultyMode, SolvingTechnique, SudokuBoard } from '../../../src
 import {
   EMPTY_CELL_RANGE_BY_MODE,
   MIN_UNIT_CLUES_BY_MODE,
-  candidateDigits,
+  SCORE_RANGE_BY_MODE,
   classifyTechniqueMode,
+  computePuzzleScore,
   hasMinCluesPerUnit,
   hasRotationalSymmetry,
+  measureUniqueSolve,
   type GeneratedPuzzle,
 } from './generator';
-import { TECHNIQUE_ORDER, emptyTechniqueCounts, solveWithTechniques } from './techniques';
+import { emptyTechniqueCounts, solveWithTechniques } from './techniques';
 
 export const RATING_METHOD = 'solver-effort+techniques+candidate-pressure-v3' as const;
 
@@ -134,6 +136,9 @@ function ratePuzzle(
   }
 
   const techniqueResult = solveWithTechniques(puzzle.givens);
+  if (!techniqueResult.logicSolved) {
+    throw new Error(`${location} stalled before finishing with logic (logicSolved=false).`);
+  }
   const classifiedMode = classifyTechniqueMode(techniqueResult);
   if (classifiedMode !== expectedMode) {
     throw new Error(
@@ -141,21 +146,27 @@ function ratePuzzle(
     );
   }
 
-  const techniqueScore = TECHNIQUE_ORDER.reduce(
-    (score, technique) => score + TECHNIQUE_WEIGHTS[technique] * techniqueResult.techniqueApplications[technique],
-    0,
-  );
   const initialCandidateCount = calculateCandidates(puzzle.givens, { size: 9, box: { rows: 3, columns: 3 } })
     .flat()
     .reduce((count, candidates) => count + candidates.length, 0);
+  const score = computePuzzleScore(
+    expectedMode,
+    techniqueResult.techniqueApplications,
+    initialCandidateCount,
+    effort.forcedPlacements,
+    effort.searchNodes,
+    effort.branchDepth,
+  );
+  if (!options.allowRelaxedEmptyRange) {
+    const scoreRange = SCORE_RANGE_BY_MODE[expectedMode];
+    if (score < scoreRange.min || score > scoreRange.max) {
+      throw new Error(
+        `${location} has score ${score}; expected ${scoreRange.min}–${scoreRange.max} for ${expectedMode}.`,
+      );
+    }
+  }
   const rating: PreRating = {
-    score:
-      MODE_BASE_RATING[expectedMode] +
-      techniqueScore +
-      initialCandidateCount * 3 +
-      effort.forcedPlacements +
-      effort.searchNodes * 2 +
-      effort.branchDepth * 25,
+    score,
     emptyCells,
     initialCandidateCount,
     searchNodes: effort.searchNodes,
@@ -167,60 +178,6 @@ function ratePuzzle(
     method: RATING_METHOD,
   };
   return { ...puzzle, rating };
-}
-
-interface SolveEffort {
-  readonly solutionCount: number;
-  readonly searchNodes: number;
-  readonly forcedPlacements: number;
-  readonly branchDepth: number;
-}
-
-function measureUniqueSolve(givens: SudokuBoard): SolveEffort {
-  let searchNodes = 0;
-  let forcedPlacements = 0;
-  let branchDepth = 0;
-  const board = givens.map((row) => [...row]);
-
-  const countSolutions = (depth: number): number => {
-    let selected: { row: number; column: number; values: readonly number[] } | null = null;
-    for (let row = 0; row < 9; row += 1) {
-      for (let column = 0; column < 9; column += 1) {
-        if (board[row]?.[column] !== null) continue;
-        const values = candidateDigits(board, row, column);
-        if (values.length === 0) return 0;
-        if (selected === null || values.length < selected.values.length) {
-          selected = { row, column, values };
-          if (values.length === 1) break;
-        }
-      }
-      if (selected?.values.length === 1) break;
-    }
-
-    if (selected === null) return 1;
-    if (selected.values.length > 1) {
-      searchNodes += 1;
-      branchDepth = Math.max(branchDepth, depth + 1);
-    } else {
-      forcedPlacements += 1;
-    }
-
-    let count = 0;
-    for (const value of selected.values) {
-      board[selected.row]![selected.column] = value;
-      count += countSolutions(depth + (selected.values.length > 1 ? 1 : 0));
-      board[selected.row]![selected.column] = null;
-      if (count > 1) return 2;
-    }
-    return count;
-  };
-
-  return {
-    solutionCount: countSolutions(0),
-    searchNodes,
-    forcedPlacements,
-    branchDepth,
-  };
 }
 
 function summarizeMode(difficulty: DifficultyMode, puzzles: readonly RatedPuzzle[]): ModeRatingSummary {
@@ -243,35 +200,6 @@ function summarizeMode(difficulty: DifficultyMode, puzzles: readonly RatedPuzzle
     ),
   };
 }
-
-const MODE_BASE_RATING: Readonly<Record<DifficultyMode, number>> = {
-  beginner: 0,
-  easy: 300,
-  medium: 700,
-  hard: 1200,
-  expert: 1800,
-  extreme: 2600,
-};
-
-const TECHNIQUE_WEIGHTS: Readonly<Record<SolvingTechnique, number>> = {
-  'full-house': 1,
-  'naked-single': 2,
-  'hidden-single': 3,
-  pointing: 5,
-  claiming: 5,
-  'naked-pair': 6,
-  'naked-triple': 7,
-  'hidden-pair': 8,
-  'hidden-triple': 9,
-  'x-wing': 10,
-  skyscraper: 11,
-  swordfish: 12,
-  'xy-wing': 13,
-  'xyz-wing': 14,
-  'unique-rectangle': 14,
-  jellyfish: 16,
-  'w-wing': 16,
-};
 
 function range(sortedValues: readonly number[]): { readonly min: number; readonly median: number; readonly max: number } {
   const middle = Math.floor(sortedValues.length / 2);

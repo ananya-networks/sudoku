@@ -9,13 +9,77 @@ export interface EmptyCellRange {
   readonly max: number;
 }
 
+export interface ScoreRange {
+  readonly min: number;
+  readonly max: number;
+}
+
 export const EMPTY_CELL_RANGE_BY_MODE: Readonly<Record<DifficultyMode, EmptyCellRange>> = {
   beginner: { min: 30, max: 36 },
-  easy: { min: 36, max: 43 },
-  medium: { min: 43, max: 49 },
-  hard: { min: 48, max: 54 },
-  expert: { min: 52, max: 57 },
-  extreme: { min: 55, max: 61 },
+  easy: { min: 30, max: 43 },
+  medium: { min: 36, max: 49 },
+  hard: { min: 44, max: 51 },
+  expert: { min: 47, max: 54 },
+  extreme: { min: 50, max: 57 },
+};
+
+export const SCORE_RANGE_BY_MODE: Readonly<Record<DifficultyMode, ScoreRange>> = {
+  beginner: { min: 180, max: 400 },
+  easy: { min: 550, max: 1200 },
+  medium: { min: 1150, max: 2600 },
+  hard: { min: 1800, max: 3300 },
+  expert: { min: 2600, max: 4800 },
+  extreme: { min: 3500, max: 7500 },
+};
+
+export const MODE_BASE_RATING: Readonly<Record<DifficultyMode, number>> = {
+  beginner: 0,
+  easy: 300,
+  medium: 700,
+  hard: 1200,
+  expert: 1800,
+  extreme: 2600,
+};
+
+export const TECHNIQUE_WEIGHTS: Readonly<Record<SolvingTechnique, number>> = {
+  'full-house': 1,
+  'naked-single': 2,
+  'hidden-single': 3,
+  pointing: 5,
+  claiming: 5,
+  'naked-pair': 6,
+  'naked-triple': 7,
+  'hidden-pair': 8,
+  'hidden-triple': 9,
+  'x-wing': 10,
+  skyscraper: 11,
+  swordfish: 12,
+  'xy-wing': 13,
+  'xyz-wing': 14,
+  'unique-rectangle': 14,
+  jellyfish: 16,
+  'w-wing': 16,
+};
+
+/** Per-tag caps for a 750-puzzle bank, scaled proportionally for other pool targets >= 50. */
+export const TECHNIQUE_CAPS_AT_750: Partial<Readonly<Record<DifficultyMode, Partial<Readonly<Record<SolvingTechnique, number>>>>>> = {
+  hard: {
+    'naked-triple': 410,
+    'hidden-pair': 265,
+    'hidden-triple': 75,
+  },
+  expert: {
+    'x-wing': 265,
+    skyscraper: 225,
+    'xy-wing': 190,
+    'unique-rectangle': 75,
+  },
+  extreme: {
+    'w-wing': 320,
+    'xyz-wing': 270,
+    swordfish: 160,
+    jellyfish: 15,
+  },
 };
 
 export const MIN_UNIT_CLUES_BY_MODE: Partial<Readonly<Record<DifficultyMode, number>>> = {
@@ -28,9 +92,9 @@ export const RELAXED_MAX_EMPTY_BY_MODE: Readonly<Record<DifficultyMode, number>>
   beginner: 36,
   easy: 43,
   medium: 49,
-  hard: 54,
-  expert: 57,
-  extreme: 61,
+  hard: 51,
+  expert: 54,
+  extreme: 57,
 };
 
 export const TECHNIQUE_MODE: Readonly<Record<SolvingTechnique, DifficultyMode>> = {
@@ -43,12 +107,12 @@ export const TECHNIQUE_MODE: Readonly<Record<SolvingTechnique, DifficultyMode>> 
   'naked-triple': 'hard',
   'hidden-pair': 'hard',
   'hidden-triple': 'hard',
-  'x-wing': 'hard',
+  'x-wing': 'expert',
   skyscraper: 'expert',
-  swordfish: 'expert',
+  swordfish: 'extreme',
   'xy-wing': 'expert',
   'xyz-wing': 'extreme',
-  'unique-rectangle': 'extreme',
+  'unique-rectangle': 'expert',
   jellyfish: 'extreme',
   'w-wing': 'extreme',
 };
@@ -77,10 +141,114 @@ const BOX_SIZE = 3;
 const ALL_DIGITS_MASK = (1 << GRID_SIZE) - 1;
 const SYMMETRIC_PAIRS: readonly (readonly [number] | readonly [number, number])[] = buildSymmetricPairs();
 
-/** Classify a solved puzzle's technique tier (logicSolved=false routes to extreme). */
+/** Classify a solved puzzle's technique tier (stalled puzzles are rejected by the generator). */
 export function classifyTechniqueMode(result: TechniqueSolveResult): DifficultyMode {
-  if (!result.logicSolved) return 'extreme';
+  if (!result.logicSolved) {
+    throw new Error('Cannot classify a puzzle that stalled before finishing with logic.');
+  }
   return TECHNIQUE_MODE[result.hardestTechnique];
+}
+
+/** Return the deterministic puzzle rating score for a solved unique board. */
+export function computePuzzleScore(
+  mode: DifficultyMode,
+  techniqueApplications: Readonly<Record<SolvingTechnique, number>>,
+  initialCandidateCount: number,
+  forcedPlacements: number,
+  searchNodes: number,
+  branchDepth: number,
+): number {
+  let techniqueScore = 0;
+  for (const [technique, count] of Object.entries(techniqueApplications) as [SolvingTechnique, number][]) {
+    techniqueScore += TECHNIQUE_WEIGHTS[technique] * count;
+  }
+  return (
+    MODE_BASE_RATING[mode] +
+    techniqueScore +
+    initialCandidateCount * 3 +
+    forcedPlacements +
+    searchNodes * 2 +
+    branchDepth * 25
+  );
+}
+
+/** Compute scaled per-tag caps for a given mode target count. */
+export function getTechniqueCapsForMode(
+  mode: DifficultyMode,
+  targetCount: number,
+): Partial<Record<SolvingTechnique, number>> {
+  const baseCaps = TECHNIQUE_CAPS_AT_750[mode];
+  if (!baseCaps || targetCount < 50) return {};
+  if (targetCount === PUZZLES_PER_MODE) return { ...baseCaps };
+  const scaled: Partial<Record<SolvingTechnique, number>> = {};
+  for (const [technique, capAt750] of Object.entries(baseCaps) as [SolvingTechnique, number][]) {
+    scaled[technique] = Math.ceil((capAt750 * targetCount) / PUZZLES_PER_MODE);
+  }
+  return scaled;
+}
+
+export interface SolveEffort {
+  readonly solutionCount: number;
+  readonly searchNodes: number;
+  readonly forcedPlacements: number;
+  readonly branchDepth: number;
+}
+
+export function measureUniqueSolve(givens: SudokuBoard): SolveEffort {
+  let searchNodes = 0;
+  let forcedPlacements = 0;
+  let branchDepth = 0;
+  const board = givens.map((row) => [...row]);
+
+  const countRecursive = (depth: number): number => {
+    let selected: { row: number; column: number; values: readonly number[] } | null = null;
+    for (let row = 0; row < GRID_SIZE; row += 1) {
+      for (let column = 0; column < GRID_SIZE; column += 1) {
+        if (board[row]?.[column] !== null) continue;
+        const values = candidateDigits(board, row, column);
+        if (values.length === 0) return 0;
+        if (selected === null || values.length < selected.values.length) {
+          selected = { row, column, values };
+          if (values.length === 1) break;
+        }
+      }
+      if (selected?.values.length === 1) break;
+    }
+
+    if (selected === null) return 1;
+    if (selected.values.length > 1) {
+      searchNodes += 1;
+      branchDepth = Math.max(branchDepth, depth + 1);
+    } else {
+      forcedPlacements += 1;
+    }
+
+    let count = 0;
+    for (const value of selected.values) {
+      board[selected.row]![selected.column] = value;
+      count += countRecursive(depth + (selected.values.length > 1 ? 1 : 0));
+      board[selected.row]![selected.column] = null;
+      if (count > 1) return 2;
+    }
+    return count;
+  };
+
+  return {
+    solutionCount: countRecursive(0),
+    searchNodes,
+    forcedPlacements,
+    branchDepth,
+  };
+}
+
+function countInitialCandidates(board: (number | null)[][]): number {
+  let total = 0;
+  for (let row = 0; row < GRID_SIZE; row += 1) {
+    for (let col = 0; col < GRID_SIZE; col += 1) {
+      if (board[row]?.[col] === null) total += candidateDigitsCount(board, row, col);
+    }
+  }
+  return total;
 }
 
 /** Return true when the board has exact 180-degree rotational clue symmetry. */
@@ -176,9 +344,23 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
   for (const mode of DIFFICULTY_MODES) {
     for (const puzzle of pools[mode]) {
       signatures.add(boardSignature(puzzle.givens));
+      if (activeModes.includes(mode)) {
+        const result = solveWithTechniques(puzzle.givens);
+        if (result.logicSolved) {
+          harvestedCounts[mode][result.hardestTechnique] =
+            (harvestedCounts[mode][result.hardestTechnique] ?? 0) + 1;
+        }
+      }
     }
   }
-  const expertSkyscraperCap = targets.expert >= 50 ? Math.ceil(targets.expert * 0.55) : Number.POSITIVE_INFINITY;
+  const techniqueCapsByMode: Record<DifficultyMode, Partial<Record<SolvingTechnique, number>>> = {
+    beginner: getTechniqueCapsForMode('beginner', targets.beginner),
+    easy: getTechniqueCapsForMode('easy', targets.easy),
+    medium: getTechniqueCapsForMode('medium', targets.medium),
+    hard: getTechniqueCapsForMode('hard', targets.hard),
+    expert: getTechniqueCapsForMode('expert', targets.expert),
+    extreme: getTechniqueCapsForMode('extreme', targets.extreme),
+  };
 
   const countSnapshot = (): Record<DifficultyMode, number> => ({
     beginner: pools.beginner.length,
@@ -264,14 +446,20 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
       });
       if (candidateModes.length === 0) continue;
 
-      const solveResult = solveWithTechniques(board);
+      let solveResult;
+      try {
+        solveResult = solveWithTechniques(board);
+      } catch {
+        continue; // Discard stalled boards where no canonical technique applies on step 0.
+      }
+      if (!solveResult.logicSolved) {
+        continue; // Discard stalled puzzles; only logicSolved: true puzzles are accepted.
+      }
       const mode = classifyTechniqueMode(solveResult);
       if (!candidateModes.includes(mode)) continue;
-      if (
-        mode === 'expert' &&
-        solveResult.hardestTechnique === 'skyscraper' &&
-        (harvestedCounts.expert.skyscraper ?? 0) >= expertSkyscraperCap
-      ) {
+
+      const modeCap = techniqueCapsByMode[mode][solveResult.hardestTechnique];
+      if (modeCap !== undefined && (harvestedCounts[mode][solveResult.hardestTechnique] ?? 0) >= modeCap) {
         continue;
       }
 
@@ -280,6 +468,21 @@ export function generatePuzzlePools(options: GenerationOptions = {}): Record<Dif
 
       const signature = boardSignature(board);
       if (signatures.has(signature)) continue;
+
+      if (!relaxRanges) {
+        const effort = measureUniqueSolve(board);
+        if (effort.solutionCount !== 1) continue;
+        const score = computePuzzleScore(
+          mode,
+          solveResult.techniqueApplications,
+          countInitialCandidates(board),
+          effort.forcedPlacements,
+          effort.searchNodes,
+          effort.branchDepth,
+        );
+        const scoreRange = SCORE_RANGE_BY_MODE[mode];
+        if (score < scoreRange.min || score > scoreRange.max) continue;
+      }
 
       signatures.add(signature);
       harvestedThisBoard.add(mode);
